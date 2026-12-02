@@ -58,6 +58,8 @@ public:
         bool isChangedAutosave() const;
         /// marks the document as autosaved as it is now
         void autosaved();
+        /// marks the document as saved as it is now
+        void saved();
     };
     /// Takes the whole history out, leaving the handler empty
     State takeState();

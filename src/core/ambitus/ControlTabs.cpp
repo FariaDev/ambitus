@@ -10,14 +10,18 @@
 #include <string>
 #include <utility>
 
+#include "ambitus/Rename.h"
+#include "ambitus/Versions.h"
 #include "control/Control.h"
 #include "control/CrashHandler.h"
+#include "control/RecentManager.h"
 #include "control/ScrollHandler.h"
 #include "control/actions/ActionDatabase.h"
 #include "control/settings/MetadataManager.h"
 #include "control/settings/Settings.h"
 #include "control/xojfile/SaveHandler.h"
 #include "control/zoom/ZoomControl.h"
+#include "gui/dialog/XojSaveDlg.h"
 #include "gui/MainWindow.h"
 #include "model/Document.h"
 #include "model/DocumentHandler.h"
@@ -40,6 +44,13 @@ size_t afterClose(size_t count, size_t active, size_t closed) {
 }
 
 size_t insertAt(size_t count, size_t active) { return active == NO_TAB ? count : active + 1; }
+
+size_t afterParking(size_t active, size_t parked) {
+    if (active == NO_TAB || parked == NO_TAB || active == parked) {
+        return NO_TAB;
+    }
+    return parked;
+}
 
 fs::path autosavePath(const fs::path& file, const fs::path& autosaves, long pid, unsigned serial) {
     fs::path path;
@@ -177,6 +188,208 @@ void Control::deleteTabAutosaves() {
         }
         tab.autosave.clear();
     }
+}
+
+bool Control::isTabModifiedAside(const fs::path& path) const {
+    for (size_t i = 0; i < tabs.size(); i++) {
+        if (i != activeTab && tabs[i].path == path) {
+            return tabs[i].undo.isChanged();
+        }
+    }
+    return false;
+}
+
+void Control::saveTabAside(size_t index, const fs::path& as, std::function<void(bool)> done) {
+    if (index >= tabs.size() || index == activeTab || !tabs[index].doc) {
+        done(false);
+        return;
+    }
+    auto& tab = tabs[index];
+    const fs::path file = tab.path;
+    const unsigned serial = tab.serial;
+    if (!tab.undo.isChanged() && as.empty()) {
+        done(true);
+        return;
+    }
+    if (!as.empty()) {
+        saveTabAsideTo(ambitus::tabs::InactiveTabSave{file, serial}, as);
+        if (as != file) {
+            // another file: the tab goes with the new one, as the tab in the window does in a Save As
+            setTabPathAside(serial, as);
+        }
+        done(true);
+        return;
+    }
+    // the question is the one of a save in the window: a document with a file asks where to save it, one without a file
+    // only the first time; a name chosen here is the name of the tab
+    const fs::path suggested = file.empty() ? saveFolderForTabAside(tab) / saveNameForTabAside(tab) : file;
+    const bool named = file.empty();
+    xoj::SaveExportDialog::showSaveFileDialog(
+            getGtkWindow(), settings, suggested,
+            [ctrl = this, file, serial, named, done = std::move(done)](std::optional<fs::path> chosen) {
+                if (!chosen || chosen->empty()) {
+                    done(false);
+                    return;
+                }
+                ctrl->saveTabAsideTo(ambitus::tabs::InactiveTabSave{file, serial}, *chosen);
+                if (named && *chosen != file) {
+                    ctrl->setTabPathAside(serial, *chosen);  // the tab follows the name it was given
+                }
+                done(true);
+            });
+}
+
+void Control::saveTabAsideTo(const ambitus::tabs::InactiveTabSave& save, const fs::path& target) {
+    ambitus::Tab* tab = findTabAside(save.serial, save.path);
+    if (!tab || !tab->doc) {
+        return;
+    }
+    SaveHandler handler;
+    tab->doc->lock_shared();
+    handler.prepareSave(tab->doc.get(), target);
+    tab->doc->unlock_shared();
+    handler.saveTo(target);
+    if (!handler.getErrorMessage().empty()) {
+        g_warning("Could not save a tab aside: %s", handler.getErrorMessage().c_str());
+        return;
+    }
+    tab->doc->lock();
+    handler.updateDocumentInfo(tab->doc.get());
+    tab->doc->setFilepath(target);
+    tab->doc->unlock();
+    tab->undo.saved();
+    const fs::path autosave = ambitus::tabs::autosavePath(target, {}, 0, 0);
+    if (!tab->autosave.empty() && tab->autosave != autosave) {
+        try {
+            if (fs::exists(tab->autosave)) {
+                fs::remove(tab->autosave);
+            }
+        } catch (const fs::filesystem_error& e) {
+            g_warning("Could not remove the autosave of a tab: %s", e.what());
+        }
+    }
+    tab->autosave = fs::exists(autosave) ? autosave : fs::path{};
+    tabsChanged();
+}
+
+void Control::setTabPathAside(unsigned serial, const fs::path& to) {
+    if (ambitus::Tab* tab = findTabAside(serial, {}); tab && tab->doc) {
+        tab->path = to;
+        tab->doc->lock();
+        tab->doc->setFilepath(to);
+        tab->doc->unlock();
+        tabsChanged();
+    }
+}
+
+auto Control::findTabAside(unsigned serial, const fs::path& path) -> ambitus::Tab* {
+    for (size_t i = 0; i < tabs.size(); i++) {
+        if (i != activeTab && tabs[i].serial == serial && (path.empty() || tabs[i].path == path)) {
+            return &tabs[i];
+        }
+    }
+    return nullptr;
+}
+
+auto Control::saveFolderForTabAside(const ambitus::Tab& tab) -> fs::path {
+    return tab.doc->createSaveFoldername(settings->getLastSavePath());
+}
+
+auto Control::saveNameForTabAside(const ambitus::Tab& tab) -> fs::path {
+    return tab.doc->createSaveFilename(Document::XOPP, settings->getDefaultSaveName());
+}
+
+void Control::parkActiveTabForRename(size_t index, ambitus::Tab& parked) {
+    // the active tab gets an object of its own, as in a tab put aside (parkActiveTab), so that `index` can take the one
+    // in the window with the history as it is; the one that comes back writes its own autosave
+    clearSelectionEndText();
+    resetGeometryTool();
+
+    doc->lock_shared();
+    auto file = doc->getEvMetadataFilename();
+    doc->unlock_shared();
+    metadata->storeMetadata(file, static_cast<int>(getCurrentPageNo()), zoom->getZoomReal());
+    metadata->documentChanged();
+
+    const size_t active = activeTab;
+    auto& current = tabs[active];
+    current.doc = std::make_unique<Document>(quietHandler());
+    current.doc->lock();
+    doc->lock_shared();
+    *current.doc = *doc;
+    parked.path = doc->getFilepath();
+    doc->unlock_shared();
+    current.doc->unlock();
+    current.undo = undoRedo->takeState();
+    keepAutosaveAside(current);
+
+    // the document aside takes the window and its history: the one of the tab aside, that nothing edits, as it is
+    activeTab = index;
+    doc->lock();
+    *doc = *parked.doc;
+    doc->unlock();
+    parked.doc.reset();
+    undoRedo->restoreState(std::move(parked.undo));
+    parked.undo = {};
+    lastAutosaveFilename = std::exchange(parked.autosave, {});
+    setEmergencyDocument(doc);
+    fileLoaded();  // the title and the view show the document that came to the window
+    tabs.erase(tabs.begin() + static_cast<std::ptrdiff_t>(index));
+    activeTab = active - (index < active ? 1 : 0);
+    tabsChanged();
+}
+
+void Control::renameTabAside(size_t index, const fs::path& file, const std::string& name,
+                             std::function<void(bool)> fallback) {
+    if (activeTab == ambitus::NO_TAB || index >= tabs.size() || index == activeTab || tabs[index].path != file) {
+        fallback(true);
+        return;
+    }
+    const bool libraryShown = win && win->isLibraryShown();
+    const fs::path shown = tabs[activeTab].path;
+    const size_t shownTab = tabs[activeTab].serial;
+    const bool board = isBoardOpen();
+
+    // the document aside comes to the window with its history, so that a save of it says that it was saved
+    parkActiveTabForRename(index, tabs[index]);
+
+    // after a save that went through, the tab in the window closes, staying on what it showed (the library, or the
+    // notebook it had, nothing having touched it meanwhile); after one that did not, the tab that was there comes back
+    auto leave = [ctrl = this, shown, shownTab, libraryShown, board, file]() {
+        if (libraryShown) {
+            ctrl->win->showLibrary();
+        } else if (auto* tab = ctrl->findTabAside(shownTab, shown); tab && !tab->undo.isChanged()) {
+            ctrl->activateTab(static_cast<size_t>(tab - ctrl->tabs.data()));
+            if (board) {
+                ctrl->setBoardOpen(true);
+            }
+        } else {
+            ctrl->win->showLibrary();  // the notebook it had changed while the save was asked about
+        }
+        ctrl->tabsChanged();
+    };
+    this->save([ctrl = this, file, name, fallback, leave](bool saved) {
+        bool renamed = false;
+        if (saved) {
+            if (auto to = ambitus::rename::moveNotebook(file, name, ambitus::versions::defaultRoot())) {
+                if (RecentManager::moveRecentFileFilename(file, *to)) {
+                    RecentManager::addRecentFileFilename(*to);
+                }
+                if (ctrl->win) {
+                    ctrl->win->notebookMoved(file, *to);
+                }
+                ctrl->followRenamedFile(file, *to);
+                renamed = true;
+            }
+        }
+        if (!renamed) {
+            fallback(false);
+            leave();  // the tab comes back to what it showed, with the tab aside untouched
+            return;
+        }
+        // the tab aside is left in the window by the save; the notebook renamed follows the file as any other
+        leave();
+    });
 }
 
 void Control::activateTab(size_t index) {

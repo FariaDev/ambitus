@@ -209,6 +209,8 @@ auto UndoRedoHandler::State::isChangedAutosave() const -> bool {
 
 void UndoRedoHandler::State::autosaved() { autosavedUndo = undoList.empty() ? nullptr : undoList.back().get(); }
 
+void UndoRedoHandler::State::saved() { savedUndo = undoList.empty() ? nullptr : undoList.back().get(); }
+
 auto UndoRedoHandler::undoDescription() -> string {
     if (!this->undoList.empty()) {
         UndoAction& a = *this->undoList.back();

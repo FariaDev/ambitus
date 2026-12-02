@@ -146,6 +146,8 @@ public:
 
     /// Ambitus: the notebook library and the editor share the window
     void showLibrary();
+    /// Ambitus: the library makes the renamed notebook its own, as after a rename asked there
+    void notebookMoved(const fs::path& from, const fs::path& to);
     /// Ambitus: a short notice over the page that goes away by itself (see ambitus::Toast)
     void showToast(const std::string& text, bool busy = false);
     /// Ambitus: a card with an action ("Undo") and the seconds left to use it

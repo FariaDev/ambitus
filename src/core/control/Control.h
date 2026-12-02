@@ -122,6 +122,17 @@ public:
     /// Ambitus: a notebook was renamed, its file is at `to` now. The document on screen and the tabs aside that show
     /// it, their autosaves and the page where it was left (the metadata) follow the file.
     void followRenamedFile(const fs::path& from, const fs::path& to);
+    /// Ambitus: the tab aside `index` has changes that are not on its file
+    bool isTabModifiedAside(const fs::path& path) const;
+    /// Ambitus: saves the tab aside `index` without bringing it to the window. `as` is the file to save it to: empty
+    /// asks, as a save in the window does. `done` tells whether the tab was saved (or had nothing to save).
+    void saveTabAside(size_t index, const fs::path& as, std::function<void(bool)> done);
+    /// Ambitus: brings the tab aside `index` to the window so that a question of saving its file is answered in the
+    /// window, the tab it replaces going aside; when `done` says the save went through, the tab asks in the window is
+    /// closed, coming back to the tab that was there. The window stays on what it showed (the library, or a notebook).
+    void renameTabAside(size_t index, const fs::path& file, const std::string& name,
+                        std::function<void(bool)> fallback);
+
     /// Ambitus: bring back the notebook closed most recently (Ctrl+Shift+T)
     void reopenClosedTab();
     bool canReopenClosedTab() const;
@@ -580,6 +591,13 @@ private:
     size_t newTabAfter = ambitus::NO_TAB;
     /// Ambitus tabs: keeps the document in the window aside, in its tab
     void parkActiveTab();
+    /// as parkActiveTab, but `index` takes the document in the window with the history it has, for a rename
+    void parkActiveTabForRename(size_t index, ambitus::Tab& parked);
+    void saveTabAsideTo(const ambitus::tabs::InactiveTabSave& save, const fs::path& target);
+    void setTabPathAside(unsigned serial, const fs::path& to);
+    ambitus::Tab* findTabAside(unsigned serial, const fs::path& path);
+    fs::path saveFolderForTabAside(const ambitus::Tab& tab);
+    fs::path saveNameForTabAside(const ambitus::Tab& tab);
     void keepAutosaveAside(ambitus::Tab& tab);
     /// autosaves the tabs aside changed since their last autosave (the autosave timer)
     void autosaveTabsAside();

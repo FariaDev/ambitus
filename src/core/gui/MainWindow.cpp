@@ -994,13 +994,32 @@ void MainWindow::openRenameCard(const fs::path& file) {
 }
 
 void MainWindow::renameNotebook(const fs::path& file, const std::string& name) {
-    const bool board = library && library->isBoard(file);
-    saveOpenNotebook(file, [this, file, name, board](bool saved) {
+    const auto tabs = control->getTabs();
+    for (size_t i = 0; i < tabs.size(); i++) {
+        if (tabs[i].active || tabs[i].path != file) {
+            continue;
+        }
+        // the tab aside with changes: it is saved in the window, one turn of the main loop after the card closes, and
+        // comes back to what is on screen, here, as a rename from the library does. Nothing of it shows.
+        auto rename = [ctrl = control, i, file, name]() {
+            // a save that did not go through (or was cancelled) drops the rename: no card, the tab is left as it was
+            ctrl->renameTabAside(i, file, name, [](bool) {});
+        };
+        g_idle_add(
+                +[](gpointer d) -> gboolean {
+                    (*static_cast<std::function<void()>*>(d))();
+                    return G_SOURCE_REMOVE;
+                },
+                new std::function<void()>(std::move(rename)));
+        return;
+    }
+    saveOpenNotebook(file, [this, file, name](bool saved) {
         std::optional<fs::path> to;
         if (saved) {
             to = ambitus::rename::moveNotebook(file, name, ambitus::versions::defaultRoot());
         }
         if (!to) {
+            const bool board = library && library->isBoard(file);
             showToastError(board ? _("Could not rename the board.") : _("Could not rename the notebook."),
                            std::string());
             return;
@@ -1025,8 +1044,9 @@ void MainWindow::saveOpenNotebook(const fs::path& file, std::function<void(bool)
         if (!tabs[i].modified) {
             break;
         }
-        // a tab put aside is saved where it is shown: it comes to the front first
-        control->activateTab(i);
+        if (!tabs[i].active) {
+            break;  // the tab aside is saved by renameNotebook, where it is, without coming to the front
+        }
         control->save(std::move(done));
         return;
     }
@@ -1089,6 +1109,12 @@ void MainWindow::showEditor() {
     if (titleBar) {
         titleBar->setEditorShown(true);
         applyEditorMode();
+    }
+}
+
+void MainWindow::notebookMoved(const fs::path& from, const fs::path& to) {
+    if (library) {
+        library->notebookMoved(from, to);
     }
 }
 

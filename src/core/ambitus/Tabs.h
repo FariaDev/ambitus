@@ -52,6 +52,18 @@ size_t insertAt(size_t count, size_t active);
 /// Where the autosave of a document kept aside goes: next to its file, as Xournal++ does, or in `autosaves` (the
 /// cache folder) under a name of its own, for a document without a file
 fs::path autosavePath(const fs::path& file, const fs::path& autosaves, long pid, unsigned serial);
+/// The document of a tab aside, to be saved: `path` is its file (empty for one never saved) and `serial` tells the tabs
+/// without a file apart
+struct InactiveTabSave {
+    fs::path path;
+    unsigned serial = 0;
+};
+
+/// The tab showing the inactive document at `parked`, once the active tab `active` has its own object again (a copy of
+/// `parked`, made while `parked` was in the window), and a saved `parked` takes back the history of the window: the
+/// history of the tab aside becomes the one of the window. Swaps the two indices; NO_TAB when there is no tab in the
+/// window or both are the same.
+size_t afterParking(size_t active, size_t parked);
 }  // namespace tabs
 
 }  // namespace ambitus
