@@ -18,13 +18,15 @@ Ambitus é o Xournal++ modificado do Lucas, irmão do Summa (`FariaDev/summa`). 
 ## Git
 
 - Push, PR, merge, release e qualquer publicação só com ok explícito do Lucas. Nunca abra PR no `xournalpp/xournalpp` sem ele pedir.
-- Commits feitos por agente terminam com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; corpo de PR termina com `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+- Commits feitos por agente terminam com a linha `Co-Authored-By` do modelo que fez o trabalho; corpo de PR termina com `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - O repositório é público: nada de e-mail pessoal nos commits. Worktree sem identidade git: `git -c user.name="Lucas Faria" -c user.email="97044017+FariaDev@users.noreply.github.com" commit ...`, sem mudar a config.
 - Nunca `git stash` puro: o stash é compartilhado entre worktrees.
 - Antes de apagar código que pode voltar: tag anotada empurrada e um doc curto com o mapa e como recuperar.
 - Siga o estilo do Xournal++ nos arquivos dele (`.clang-format` e `.clang-tidy` na raiz). Não reformate arquivos inteiros, para o merge com o upstream continuar limpo.
 
 ## Delegados
+
+Esta seção vale quando o Lucas pedir delegação; sem pedido, faça o trabalho na própria sessão.
 
 - Modelo: só DeepSeek V4.1 Flash, target `{"providerInstanceId":"opencode","model":"opencode-go/deepseek-v4.1-flash","options":{"variant":"max","agent":"build"}}`. Nunca Claude, MiMo nem Nemotron. No máximo 5 ao mesmo tempo. Chame `orchestrator_capabilities` antes do primeiro `delegate_task`.
 - Divisão: o delegado faz estrutura, código mecânico, testes e capturas; quem orquestra faz o brief, o juízo, o acabamento visual e a conferência final.
