@@ -60,7 +60,7 @@ public:
     TitleBar& operator=(const TitleBar&) = delete;
 
     /// px, as in ambitus.css
-    static constexpr int HEIGHT = 44;
+    static constexpr int HEIGHT = 46;
 
     /// What goes in the title bar of the window
     GtkWidget* getWidget() const { return holder; }
@@ -86,7 +86,7 @@ public:
     /// What sends to Summa: where the part that was sent goes
     GtkWidget* checkButton() const { return check; }
     /// Only the page is on screen: the bar goes, with the buttons of the window
-    void setHidden(bool hidden);
+    void setHidden(bool hide);
 
     /// The tabs of the documents; the library tab is active when none of them is
     void setTabs(std::vector<TabItem> items);
@@ -140,6 +140,7 @@ private:
     bool editorShown = true;
     bool board = false;
     bool checkShown = true;
+    bool hidden = false;  ///< Only the page is on screen
 };
 
 }  // namespace ambitus

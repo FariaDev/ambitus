@@ -279,7 +279,8 @@ void TitleBar::setCheckShown(bool shown) {
     refreshEditorButtons();
 }
 
-void TitleBar::setHidden(bool hidden) {
+void TitleBar::setHidden(bool hide) {
+    hidden = hide;
     gtk_widget_set_visible(holder, !hidden);
 #ifdef __APPLE__
     macwindow::setSystemButtonsHidden(window, hidden);
@@ -543,7 +544,8 @@ void TitleBar::setSystemFullscreen(bool on) {
     auto* style = gtk_widget_get_style_context(bar);
     if (on) {
         gtk_style_context_add_class(style, "amb-fullscreen");
-        gtk_widget_show(contentTop);
+        // F11 leaves only the page on screen, and tells it before the system starts to go full screen
+        gtk_widget_set_visible(contentTop, !hidden);
     } else {
         gtk_style_context_remove_class(style, "amb-fullscreen");
         gtk_widget_hide(contentTop);
