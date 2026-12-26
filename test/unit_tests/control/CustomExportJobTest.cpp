@@ -55,7 +55,7 @@ TEST(CustomExportJobTest, DeliversWriteErrorToAfterRun) {
         }
         return;
     }
-    ASSERT_EQ(Util::getConfigFolder(), fs::path(g_getenv("XOJ_CUSTOM_EXPORT_TEST_CONFIG")) / "xournalpp");
+    ASSERT_EQ(Util::getConfigFolder(), fs::path(g_getenv("XOJ_CUSTOM_EXPORT_TEST_CONFIG")) / "ambitus");
     if (!gtk_init_check(nullptr, nullptr)) {
         GTEST_SKIP() << "Requires a GTK display";
     }
