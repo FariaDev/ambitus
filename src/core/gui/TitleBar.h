@@ -47,7 +47,20 @@ public:
     /// menu: the model of the menu bar; the "⋯" takes the shortcuts that only it knows
     TitleBar(GtkWindow* window, GMenuModel* menu, std::function<void(EditorMode)> onMode);
 
-    GtkWidget* getWidget() const { return bar; }
+    ~TitleBar();
+    TitleBar(const TitleBar&) = delete;
+    TitleBar& operator=(const TitleBar&) = delete;
+
+    /// px, as in ambitus.css
+    static constexpr int HEIGHT = 44;
+
+    /// What goes in the title bar of the window
+    GtkWidget* getWidget() const { return holder; }
+
+#ifdef __APPLE__
+    /// An empty box at the top of the window, where the bar goes while the window has the whole screen
+    void setContentTop(GtkWidget* box) { contentTop = box; }
+#endif
 
     /// The library hides what only makes sense in the editor
     void setEditorShown(bool editor);
@@ -67,17 +80,29 @@ public:
     void setBesideCallback(std::function<void(size_t)> beside);
 
 private:
+    static constexpr int MIN_TABS_WIDTH = 120;  ///< px of the strip when the window is at its narrowest
+    static constexpr double SCROLL_STEP = 40;   ///< px per notch of the wheel over the tabs
     static constexpr int MENU_WIDTH = 292;  ///< px of the column of the "⋯" menu (300 with the padding, as in the r6)
 
     void openMenu();
     /// The menu of a document tab (right button): close it
     void openTabMenu(GtkWidget* tab, size_t index);
     void rebuildTabs();
+    /// Scrolls the strip until the active tab is all in sight
+    void revealActiveTab();
+#ifdef __APPLE__
+    void setSystemFullscreen(bool on);
+#endif
     void closeLater(size_t index);
 
     GtkWindow* window;
+    GtkWidget* holder = nullptr;  ///< around the bar, so the bar can leave the title of the window (macOS)
+    [[maybe_unused]] GtkWidget* contentTop = nullptr;
     GtkWidget* bar = nullptr;
+    GtkWidget* scroller = nullptr;
     GtkWidget* strip = nullptr;
+    GtkWidget* activeTab = nullptr;
+    guint revealId = 0;
     GtkWidget* libraryTab = nullptr;
     std::vector<TabItem> items;
     std::function<void(size_t)> onActivate;

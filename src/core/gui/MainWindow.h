@@ -335,6 +335,7 @@ private:
     GtkWidget* viewStack = nullptr;
     /// Ambitus: over the library and the editor alike, for what is shown over the whole window
     GtkWidget* windowOverlay = nullptr;
+    [[maybe_unused]] GtkWidget* contentTop = nullptr;  ///< above it, for the title bar in full screen (macOS)
     std::unique_ptr<ambitus::library::LibraryView> library;
     /// Ambitus: "+5 cm" on the page edges
     std::unique_ptr<ambitus::PageGrowHandle> growHandle;

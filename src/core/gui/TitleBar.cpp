@@ -1,5 +1,7 @@
 #include "TitleBar.h"
 
+#include <algorithm>
+
 #include "util/i18n.h"
 #ifdef __APPLE__
 #include "ambitus/MacWindowButtons.h"
@@ -11,7 +13,10 @@ namespace {
 void addClass(GtkWidget* w, const char* c) { gtk_style_context_add_class(gtk_widget_get_style_context(w), c); }
 
 #ifdef __APPLE__
-void useSystemButtonsOf(GtkWidget* window, gpointer) { macwindow::useSystemWindowButtons(GTK_WINDOW(window)); }
+void useSystemButtonsOf(GtkWidget* window, TitleBar* self) {
+    macwindow::useSystemWindowButtons(GTK_WINDOW(window), TitleBar::HEIGHT,
+                                      [self](bool on) { self->setSystemFullscreen(on); });
+}
 #endif
 
 GtkWidget* iconButton(const char* icon, const char* action, const char* tooltip) {
@@ -45,8 +50,11 @@ TitleBar::TitleBar(GtkWindow* window, GMenuModel* menu, std::function<void(Edito
     gtk_header_bar_set_show_close_button(GTK_HEADER_BAR(bar), false);
     gtk_header_bar_set_decoration_layout(GTK_HEADER_BAR(bar), ":");
     addClass(bar, "amb-mac");
-    g_signal_connect_after(window, "realize", G_CALLBACK(useSystemButtonsOf), nullptr);
-    g_signal_connect_after(window, "map", G_CALLBACK(useSystemButtonsOf), nullptr);
+    // GTK keeps room for a shadow of its own around the window; the one of macOS is outside, and with both the
+    // buttons of the system end up out of the window that is seen
+    addClass(GTK_WIDGET(window), "amb-mac-window");
+    g_signal_connect_after(window, "realize", G_CALLBACK(useSystemButtonsOf), this);
+    g_signal_connect_after(window, "map", G_CALLBACK(useSystemButtonsOf), this);
 #else
     gtk_header_bar_set_show_close_button(GTK_HEADER_BAR(bar), true);
 #endif
@@ -54,7 +62,35 @@ TitleBar::TitleBar(GtkWindow* window, GMenuModel* menu, std::function<void(Edito
     // left: the tabs (no mark: the Library tab comes first, as in Summa)
     strip = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
     addClass(strip, "amb-tabs");
-    gtk_header_bar_pack_start(GTK_HEADER_BAR(bar), strip);
+    // the tabs get narrower first and then scroll: the window can be made small however many there are
+    scroller = gtk_scrolled_window_new(nullptr, nullptr);
+    addClass(scroller, "amb-tabs-scroll");
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroller), GTK_POLICY_EXTERNAL, GTK_POLICY_NEVER);
+    gtk_scrolled_window_set_propagate_natural_width(GTK_SCROLLED_WINDOW(scroller), true);
+    gtk_scrolled_window_set_min_content_width(GTK_SCROLLED_WINDOW(scroller), MIN_TABS_WIDTH);
+    gtk_container_add(GTK_CONTAINER(scroller), strip);
+    g_signal_connect(scroller, "scroll-event", G_CALLBACK(+[](GtkWidget* w, GdkEventScroll* e, gpointer) -> gboolean {
+                         double dx = 0;
+                         double dy = 0;
+                         if (!gdk_event_get_scroll_deltas(reinterpret_cast<GdkEvent*>(e), &dx, &dy)) {
+                             dy = e->direction == GDK_SCROLL_UP || e->direction == GDK_SCROLL_LEFT ? -1 : 1;
+                         }
+                         GtkAdjustment* a = gtk_scrolled_window_get_hadjustment(GTK_SCROLLED_WINDOW(w));
+                         gtk_adjustment_set_value(a, gtk_adjustment_get_value(a) + (dx + dy) * SCROLL_STEP);
+                         return true;
+                     }),
+                     nullptr);
+    // a new width moves the tabs: the active one stays in sight
+    g_signal_connect(gtk_scrolled_window_get_hadjustment(GTK_SCROLLED_WINDOW(scroller)), "changed",
+                     G_CALLBACK(+[](GtkAdjustment*, TitleBar* self) { self->revealActiveTab(); }), this);
+    gtk_header_bar_pack_start(GTK_HEADER_BAR(bar), scroller);
+
+    GtkWidget* plus = gtk_button_new_from_icon_name("list-add-symbolic", GTK_ICON_SIZE_MENU);
+    gtk_actionable_set_action_name(GTK_ACTIONABLE(plus), "win.library");
+    gtk_widget_set_tooltip_text(plus, _("Open another notebook"));
+    gtk_widget_set_valign(plus, GTK_ALIGN_CENTER);
+    addClass(plus, "amb-tb-icon");
+    gtk_header_bar_pack_start(GTK_HEADER_BAR(bar), plus);
 
     // no title in the middle: the active tab says it
     gtk_header_bar_set_custom_title(GTK_HEADER_BAR(bar), gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0));
@@ -95,7 +131,13 @@ TitleBar::TitleBar(GtkWindow* window, GMenuModel* menu, std::function<void(Edito
     }
     gtk_header_bar_pack_end(GTK_HEADER_BAR(bar), modes);
 
-    gtk_widget_show_all(bar);
+#ifdef __APPLE__
+    holder = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_box_pack_start(GTK_BOX(holder), bar, true, true, 0);
+#else
+    holder = bar;
+#endif
+    gtk_widget_show_all(holder);
     rebuildTabs();
 }
 
@@ -214,6 +256,7 @@ void TitleBar::setTabs(std::vector<TabItem> newItems) {
 void TitleBar::rebuildTabs() {
     gtk_container_foreach(GTK_CONTAINER(strip), [](GtkWidget* w, gpointer) { gtk_widget_destroy(w); }, nullptr);
 
+    activeTab = nullptr;
     libraryTab = gtk_button_new();
     GtkWidget* lbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_container_add(GTK_CONTAINER(lbox), gtk_image_new_from_icon_name("view-grid-symbolic", GTK_ICON_SIZE_MENU));
@@ -229,6 +272,7 @@ void TitleBar::rebuildTabs() {
                      nullptr);
     if (!editorShown) {
         addClass(libraryTab, "active");
+        activeTab = libraryTab;
     }
     gtk_box_pack_start(GTK_BOX(strip), libraryTab, false, false, 0);
 
@@ -238,6 +282,7 @@ void TitleBar::rebuildTabs() {
         addClass(tab, "amb-tab");
         if (it.active && editorShown) {
             addClass(tab, "active");
+            activeTab = tab;
         }
         gtk_widget_set_tooltip_text(tab, it.title.c_str());
         GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 7);
@@ -270,6 +315,9 @@ void TitleBar::rebuildTabs() {
         GtkWidget* label = gtk_label_new((it.modified ? it.title + " •" : it.title).c_str());
         gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
         gtk_label_set_max_width_chars(GTK_LABEL(label), 24);
+        // how narrow the tab may get; a short name takes only its own room
+        gtk_label_set_width_chars(GTK_LABEL(label), static_cast<int>(std::min<glong>(
+                                                            8, g_utf8_strlen(gtk_label_get_text(GTK_LABEL(label)), -1))));
         gtk_container_add(GTK_CONTAINER(box), label);
         g_object_set_data(G_OBJECT(tab), "amb-name", label);
 
@@ -342,14 +390,61 @@ void TitleBar::rebuildTabs() {
         gtk_box_pack_start(GTK_BOX(strip), tab, false, false, 0);
     }
 
-    GtkWidget* plus = gtk_button_new_from_icon_name("list-add-symbolic", GTK_ICON_SIZE_MENU);
-    gtk_actionable_set_action_name(GTK_ACTIONABLE(plus), "win.library");
-    gtk_widget_set_tooltip_text(plus, _("Open another notebook"));
-    gtk_widget_set_valign(plus, GTK_ALIGN_CENTER);
-    addClass(plus, "amb-tb-icon");
-    gtk_box_pack_start(GTK_BOX(strip), plus, false, false, 0);
-
     gtk_widget_show_all(strip);
+    revealActiveTab();
 }
+
+void TitleBar::revealActiveTab() {
+    if (revealId) {
+        return;
+    }
+    // once the new tabs have their places
+    revealId = g_idle_add_full(
+            GTK_PRIORITY_RESIZE + 5,
+            +[](gpointer d) -> gboolean {
+                auto* self = static_cast<TitleBar*>(d);
+                self->revealId = 0;
+                if (!self->activeTab) {
+                    return G_SOURCE_REMOVE;
+                }
+                int x = 0;
+                if (gtk_widget_translate_coordinates(self->activeTab, self->strip, 0, 0, &x, nullptr)) {
+                    gtk_adjustment_clamp_page(
+                            gtk_scrolled_window_get_hadjustment(GTK_SCROLLED_WINDOW(self->scroller)), x,
+                            x + gtk_widget_get_allocated_width(self->activeTab));
+                }
+                return G_SOURCE_REMOVE;
+            },
+            this, nullptr);
+}
+
+TitleBar::~TitleBar() {
+    if (revealId) {
+        g_source_remove(revealId);
+    }
+}
+
+#ifdef __APPLE__
+void TitleBar::setSystemFullscreen(bool on) {
+    // GTK hides the title bar of a full screen window, and the tabs are in it: they go into the window meanwhile
+    GtkWidget* from = on ? holder : contentTop;
+    GtkWidget* to = on ? contentTop : holder;
+    if (!contentTop || gtk_widget_get_parent(bar) != from) {
+        return;
+    }
+    g_object_ref(bar);
+    gtk_container_remove(GTK_CONTAINER(from), bar);
+    gtk_box_pack_start(GTK_BOX(to), bar, true, true, 0);
+    g_object_unref(bar);
+    auto* style = gtk_widget_get_style_context(bar);
+    if (on) {
+        gtk_style_context_add_class(style, "amb-fullscreen");
+        gtk_widget_show(contentTop);
+    } else {
+        gtk_style_context_remove_class(style, "amb-fullscreen");
+        gtk_widget_hide(contentTop);
+    }
+}
+#endif
 
 }  // namespace ambitus

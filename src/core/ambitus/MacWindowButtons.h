@@ -9,12 +9,16 @@
 
 #pragma once
 
+#include <functional>
+
 #include <gtk/gtk.h>
 
 namespace ambitus::macwindow {
 
 /// Gives the NSWindow of `window` its title bar with the system buttons, transparent, so the header bar of GTK draws
-/// under them. Needs the window realized (its NSWindow exists then); calling it again changes nothing.
-void useSystemWindowButtons(GtkWindow* window);
+/// under them, and keeps the buttons in the middle of a bar `barHeight` px high, whatever the system does with them.
+/// onFullscreen tells when the window is about to take the whole screen (true) and when it has left it (false). Needs
+/// the window realized (its NSWindow exists then); calling it again only puts the style back.
+void useSystemWindowButtons(GtkWindow* window, int barHeight, std::function<void(bool)> onFullscreen);
 
 }  // namespace ambitus::macwindow

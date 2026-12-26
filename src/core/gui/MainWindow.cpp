@@ -174,7 +174,17 @@ MainWindow::MainWindow(GladeSearchpath* gladeSearchPath, Control* control, GtkAp
         gtk_stack_add_named(GTK_STACK(viewStack), library->getWidget(), "library");
         windowOverlay = gtk_overlay_new();
         gtk_container_add(GTK_CONTAINER(windowOverlay), viewStack);
+#ifdef __APPLE__
+        // the title bar comes here while the window has the whole screen (TitleBar::setContentTop)
+        GtkWidget* column = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+        contentTop = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+        gtk_box_pack_start(GTK_BOX(column), contentTop, false, false, 0);
+        gtk_box_pack_start(GTK_BOX(column), windowOverlay, true, true, 0);
+        gtk_container_add(GTK_CONTAINER(this->window), column);
+        gtk_widget_show(column);
+#else
         gtk_container_add(GTK_CONTAINER(this->window), windowOverlay);
+#endif
         gtk_widget_show(viewStack);
         gtk_widget_show(windowOverlay);
         gtk_stack_set_visible_child_name(GTK_STACK(viewStack), "editor");
@@ -333,6 +343,9 @@ void MainWindow::populate(GladeSearchpath* gladeSearchPath) {
     titleBar = std::make_unique<ambitus::TitleBar>(GTK_WINDOW(this->window), menubar->getModel(),
                                                    [this](ambitus::EditorMode m) { setEditorMode(m); });
     gtk_window_set_titlebar(GTK_WINDOW(this->window), titleBar->getWidget());
+#ifdef __APPLE__
+    titleBar->setContentTop(contentTop);
+#endif
     titleBar->setMode(static_cast<ambitus::EditorMode>(control->getSettings()->getEditorMode()));
     titleBar->setTabCallbacks(
             [this](size_t i) {
