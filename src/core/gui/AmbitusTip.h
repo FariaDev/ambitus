@@ -29,4 +29,7 @@ void setOverlayTip(GtkWidget* button, std::function<std::string()> markup);
 /// The same, for a tip with a plain text (it is escaped here)
 void setOverlayTipText(GtkWidget* button, const char* text);
 
+/// The name in the tip of the button (without the shortcut and the markup); empty when it has no tip
+std::string overlayTipName(GtkWidget* button);
+
 }  // namespace ambitus

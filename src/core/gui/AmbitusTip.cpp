@@ -292,4 +292,15 @@ void setOverlayTipText(GtkWidget* button, const char* text) {
     });
 }
 
+std::string overlayTipName(GtkWidget* button) {
+    auto* tip = static_cast<Tip*>(g_object_get_data(G_OBJECT(button), "amb-tip"));
+    char* plain = nullptr;
+    if (!tip || !pango_parse_markup(tip->markup().c_str(), -1, 0, nullptr, &plain, nullptr, nullptr)) {
+        return {};
+    }
+    std::string name = plain;
+    g_free(plain);
+    return name.substr(0, name.find("  "));  // the shortcut comes after two spaces
+}
+
 }  // namespace ambitus

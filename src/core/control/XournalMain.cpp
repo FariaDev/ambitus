@@ -31,6 +31,7 @@
 #include "ambitus/Folders.h"                 // for adoptXournalppFolders
 #include "ambitus/MacFonts.h"                // for registerFont
 #include "ambitus/Recovery.h"                // for untitledToDrafts
+#include "ambitus/ScreenReader.h"            // for nameControls
 #include "control/RecentManager.h"           // for RecentManager
 #include "control/jobs/ExportParameters.h"   // for ExportBackgroundType
 #include "control/jobs/XournalScheduler.h"   // for XournalScheduler
@@ -61,8 +62,10 @@
 
 namespace {
 
-constexpr auto APP_FLAGS =
-        GApplicationFlags(G_APPLICATION_SEND_ENVIRONMENT | G_APPLICATION_NON_UNIQUE | G_APPLICATION_HANDLES_OPEN);
+constexpr auto APP_FLAGS = GApplicationFlags(G_APPLICATION_SEND_ENVIRONMENT | G_APPLICATION_HANDLES_OPEN);
+
+/// Ambitus: the action of the window that is open which takes the files of a second start
+constexpr auto OPEN_IN_WINDOW = "open-in-window";
 
 /// Configuration migration status.
 enum class MigrateStatus {
@@ -462,34 +465,73 @@ gint on_command_line(GApplication*, GApplicationCommandLine*, XMPtr) {
     return 0;
 }
 
-void on_open_files(GApplication* application, gpointer f, gint numFiles, gchar* hint, XMPtr app_data) {
-    if (numFiles <= 0) {
-        return;
-    }
-    auto* files = (GFile**)f;
-    if (numFiles != 1) {
-        const std::string msg = _("Sorry, Xournal++ can only open one file at once.\n"
-                                  "Others are ignored.");
-        XojMsgBox::showErrorToUser(GTK_WINDOW(app_data->win->getWindow()), msg);
-    }
-
-    const fs::path p = Util::fromGFile(files[0]);
-
-    try {
-        if (fs::exists(p)) {
-            app_data->control->openFile(fs::absolute(p));
+/// Ambitus: a file goes in a tab of the window that is open. The page is 1-based; 0 keeps the one it was left on
+void openInWindow(XMPtr app_data, std::vector<fs::path> files, int page) {
+    std::vector<fs::path> found;
+    for (auto& p: files) {
+        std::error_code ec;
+        if (fs::exists(p, ec)) {
+            found.push_back(fs::absolute(p, ec).lexically_normal());
         } else {
-            const std::string msg = FS(_F("File {1} does not exist.") % p.u8string());
-            XojMsgBox::showErrorToUser(GTK_WINDOW(app_data->win->getWindow()), msg);
+            app_data->win->showToast(FS(_F("File {1} does not exist.") % p.u8string()));
         }
-    } catch (const fs::filesystem_error& e) {
-        const std::string msg = FS(_F("Filesystem error: {1}\n"
-                                      "Sorry, Xournal++ cannot open the file: {2}\n"
-                                      "Consider copying the file to a local directory.") %
-                                   e.what() % p.u8string());
-        XojMsgBox::showErrorToUser(GTK_WINDOW(app_data->win->getWindow()), msg);
     }
-    gtk_window_present(GTK_WINDOW(app_data->win->getWindow()));
+    if (found.size() == 1) {
+        app_data->control->openInTab(std::move(found.front()), page - 1);
+    } else {
+        app_data->control->openInTabs(std::move(found));
+    }
+    gtk_window_present(app_data->control->getGtkWindow());
+}
+
+void on_open_files(GApplication*, gpointer f, gint numFiles, gchar*, XMPtr app_data) {
+    auto* files = (GFile**)f;
+    std::vector<fs::path> paths;
+    for (gint i = 0; i < numFiles; i++) {
+        paths.push_back(Util::fromGFile(files[i]));
+    }
+    openInWindow(app_data, std::move(paths), 0);
+}
+
+/// Ambitus: started while a window is open, the program gives it the files and ends. False when there is no window
+bool handOver(GApplication* app, XMPtr app_data) {
+    if (app_data->attachMode) {
+        // says how to open one file: a window of its own
+        g_application_set_flags(app, GApplicationFlags(g_application_get_flags(app) | G_APPLICATION_NON_UNIQUE));
+        return false;
+    }
+    if (!g_application_register(app, nullptr, nullptr) || !g_application_get_is_remote(app)) {
+        return false;
+    }
+    GVariantBuilder files;
+    g_variant_builder_init(&files, G_VARIANT_TYPE("aay"));
+    for (gchar** f = app_data->optFilename; f && *f; f++) {
+        std::error_code ec;
+        const auto path = Util::toGFilename(fs::absolute(Util::fromGFilename(*f), ec));
+        g_variant_builder_add_value(&files, g_variant_new_bytestring(path.c_str()));
+    }
+    g_action_group_activate_action(G_ACTION_GROUP(app), OPEN_IN_WINDOW,
+                                   g_variant_new("(aayi)", &files, app_data->openAtPageNumber));
+    return true;
+}
+
+void addOpenInWindow(GApplication* app, XMPtr app_data) {
+    GSimpleAction* open = g_simple_action_new(OPEN_IN_WINDOW, G_VARIANT_TYPE("(aayi)"));
+    g_signal_connect(open, "activate", G_CALLBACK(+[](GSimpleAction*, GVariant* p, XMPtr app_data) {
+                         GVariantIter* it = nullptr;
+                         gint32 page = 0;
+                         g_variant_get(p, "(aayi)", &it, &page);
+                         std::vector<fs::path> files;
+                         while (GVariant* path = g_variant_iter_next_value(it)) {
+                             files.push_back(Util::fromGFilename(g_variant_get_bytestring(path)));
+                             g_variant_unref(path);
+                         }
+                         g_variant_iter_free(it);
+                         openInWindow(app_data, std::move(files), page);
+                     }),
+                     app_data);
+    g_action_map_add_action(G_ACTION_MAP(app), G_ACTION(open));
+    g_object_unref(open);
 }
 
 void on_startup(GApplication* application, XMPtr app_data) {
@@ -497,6 +539,8 @@ void on_startup(GApplication* application, XMPtr app_data) {
     ensure_input_model_compatibility();
     ambitus::folders::adoptXournalppFolders();  // before the upstream migration: it only runs with no config folder
     const MigrateResult migrateResult = migrateSettings();
+
+    ambitus::screenreader::nameControls();
 
     app_data->gladePath = std::make_unique<GladeSearchpath>();
     initResourcePath(app_data->gladePath.get(), "ui/about.glade");
@@ -529,11 +573,11 @@ void on_startup(GApplication* application, XMPtr app_data) {
     app_data->win->show(nullptr);
 
     fs::path p;
+    std::vector<fs::path> others;  // Ambitus: in tabs of their own
     if (app_data->optFilename) {
-        if (g_strv_length(app_data->optFilename) != 1) {
-            const std::string msg = _("Sorry, Xournal++ can only open one file at once.\n"
-                                      "Others are ignored.");
-            XojMsgBox::showErrorToUser(GTK_WINDOW(app_data->win->getWindow()), msg);
+        for (gchar** f = app_data->optFilename + 1; *f; f++) {
+            std::error_code ec;
+            others.push_back(fs::absolute(Util::fromGFilename(*f), ec).lexically_normal());
         }
         p = Util::fromGFilename(app_data->optFilename[0]);
         try {
@@ -564,11 +608,13 @@ void on_startup(GApplication* application, XMPtr app_data) {
     const bool startInLibrary = p.empty();
     app_data->control->openFileWithoutSavingTheCurrentDocument(
             std::move(p), app_data->attachMode, app_data->openAtPageNumber - 1,
-            [ctrl = app_data->control.get(), app = GTK_APPLICATION(application), startInLibrary](bool) {
+            [ctrl = app_data->control.get(), app = GTK_APPLICATION(application), startInLibrary,
+             others = std::move(others)](bool) {
                 ctrl->getScheduler()->start();
                 if (startInLibrary && !ctrl->restoreTabsFromLastTime()) {
                     ctrl->getWindow()->showLibrary();
                 }
+                ctrl->openInTabs(others);
 
                 checkForEmergencySave(ctrl);
                 ambitus::recovery::untitledToDrafts(ctrl);
@@ -580,7 +626,7 @@ void on_startup(GApplication* application, XMPtr app_data) {
             });
 }
 
-auto on_handle_local_options(GApplication*, GVariantDict*, XMPtr app_data) -> gint {
+auto on_handle_local_options(GApplication* app, GVariantDict*, XMPtr app_data) -> gint {
     initCAndCoutLocales();
 
     auto print_version = [&] { std::cout << xoj::util::getVersionInfo() << std::endl; };
@@ -640,7 +686,7 @@ auto on_handle_local_options(GApplication*, GVariantDict*, XMPtr app_data) -> gi
                 },
                 "saveDocument");
     }
-    return -1;
+    return handOver(app, app_data) ? 0 : -1;
 }
 
 void on_shutdown(GApplication*, XMPtr app_data) {
@@ -691,6 +737,8 @@ auto XournalMain::run(int argc, char** argv) -> int {
     g_signal_connect(app, "startup", G_CALLBACK(&on_startup), &app_data);
     g_signal_connect(app, "shutdown", G_CALLBACK(&on_shutdown), &app_data);
     g_signal_connect(app, "handle-local-options", G_CALLBACK(&on_handle_local_options), &app_data);
+
+    addOpenInWindow(G_APPLICATION(app), &app_data);
 
     std::array options = {GOptionEntry{"page", 'n', 0, G_OPTION_ARG_INT, &app_data.openAtPageNumber,
                                        _("Jump to Page (first Page: 1)"), "N"},

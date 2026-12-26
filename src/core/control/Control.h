@@ -113,7 +113,9 @@ public:
 
     /// Ambitus tabs (code in ambitus/ControlTabs.cpp). One document is in the window; the others wait aside with
     /// their pages and undo history. Opens the file in a tab of its own, or goes to the tab that has it.
-    void openInTab(fs::path filepath, int scrollToPage = -1, bool beside = false);
+    void openInTab(fs::path filepath, int scrollToPage = -1, bool beside = false, std::function<void()> done = {});
+    /// Ambitus: the same with several files, one after the other (the last one stays in the window)
+    void openInTabs(std::vector<fs::path> files);
     void activateTab(size_t index);
     /// Asks to save when needed, like closing a file
     void closeTab(size_t index);

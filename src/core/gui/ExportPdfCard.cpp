@@ -12,6 +12,7 @@
 #include <mutex>
 #include <system_error>
 
+#include "ambitus/ScreenReader.h"  // for name
 #include "control/Control.h"
 #include "control/jobs/CustomExportJob.h"
 #include "control/jobs/XournalScheduler.h"
@@ -305,6 +306,7 @@ GtkWidget* ExportPdfCard::buildOptions() {
     }
     gtk_box_pack_start(GTK_BOX(col), seg, false, false, 0);
     rangeEntry = gtk_entry_new();
+    screenreader::name(rangeEntry, _("Pages to export"));
     addClass(rangeEntry, "amb-cmd-entry");
     addClass(rangeEntry, "amb-pdf-range");
     gtk_entry_set_placeholder_text(GTK_ENTRY(rangeEntry), "1-3, 5");
@@ -333,6 +335,7 @@ GtkWidget* ExportPdfCard::buildOptions() {
     gtk_box_pack_start(GTK_BOX(col), label(_("File name"), "amb-opt-label"), false, false, 0);
     GtkWidget* nameRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     nameEntry = gtk_entry_new();
+    screenreader::name(nameEntry, _("Name of the file"));
     addClass(nameEntry, "amb-cmd-entry");
     gtk_entry_set_activates_default(GTK_ENTRY(nameEntry), false);
     gtk_entry_set_text(GTK_ENTRY(nameEntry), suggestedName.c_str());

@@ -15,6 +15,7 @@
 #include <system_error>
 
 #include "ambitus/NewNotebook.h"
+#include "ambitus/ScreenReader.h"  // for name
 #include "ambitus/SendPage.h"
 #include "ambitus/SettingsApply.h"
 #include "ambitus/SettingsRows.h"
@@ -217,6 +218,7 @@ GtkWidget* SettingsCard::buildNav() {
     // a plain entry, with the hint as a label over it, as the command box does (GTK hides the placeholder of the
     // entry that has the focus)
     searchEntry = gtk_entry_new();
+    screenreader::name(searchEntry, _("Search"));
     addClass(searchEntry, "amb-cmd-entry");
     addClass(searchEntry, "amb-set-search");
     gtk_entry_set_icon_from_icon_name(GTK_ENTRY(searchEntry), GTK_ENTRY_ICON_PRIMARY, "xopp-search");
@@ -333,6 +335,9 @@ SettingsCard::Row& SettingsCard::addRow(size_t section, const std::string& title
     gtk_widget_set_valign(text, GTK_ALIGN_CENTER);
     gtk_box_pack_start(GTK_BOX(row), text, true, true, 0);
     if (control) {
+        if (GTK_IS_SWITCH(control)) {
+            screenreader::name(control, title);
+        }
         gtk_widget_set_valign(control, GTK_ALIGN_CENTER);
         gtk_box_pack_end(GTK_BOX(row), control, false, false, 0);
     }
@@ -527,10 +532,8 @@ void SettingsCard::buildPenAndTouch() {
               [this](bool on) { settingsapply::applyFingerMovesPage(ctrl, on); });
     addSwitch(PEN, _("Pen button opens the radial menu"), "", settings->getAmbitusStylusRadial(),
               [this](bool on) { settingsapply::applyPenRadial(ctrl, on); });
-    // the palm: the touchscreen is switched off while the pen is near (the "Hand recognition" of Xournal++)
-    bool palm = false;
-    settings->getCustomElement("touch").getBool("disableTouch", palm);
-    addSwitch(PEN, _("Ignore the palm of the hand"), "", palm, [this](bool on) {
+    // the palm: the page ignores the touchscreen while the pen is near (the "Hand recognition" of Xournal++)
+    addSwitch(PEN, _("Ignore the palm of the hand"), "", HandRecognition::isOn(settings), [this](bool on) {
         Settings* s = ctrl->getSettings();
         s->getCustomElement("touch").setBool("disableTouch", on);
         s->customSettingsChanged();

@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "ambitus/ScreenReader.h"  // for name
 #include "ambitus/ToolKeys.h"
 #include "control/Control.h"
 #include "control/ToolEnums.h"
@@ -289,6 +290,7 @@ struct SizeScale {
 /// The five thicknesses Xournal++ has for a tool, from very fine to very thick, on a scale
 GtkWidget* sizeScale(const char* action) {
     GtkWidget* s = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, TOOL_SIZE_VERY_FINE, TOOL_SIZE_VERY_THICK, 1);
+    screenreader::name(s, _("Thickness"));
     gtk_scale_set_draw_value(GTK_SCALE(s), false);
     gtk_scale_set_digits(GTK_SCALE(s), 0);
     gtk_range_set_round_digits(GTK_RANGE(s), 0);

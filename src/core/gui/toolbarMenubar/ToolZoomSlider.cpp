@@ -6,6 +6,7 @@
 
 #include <glib.h>  // for g_get_monotonic_time
 
+#include "ambitus/ScreenReader.h"  // for name
 #include "control/actions/ActionDatabase.h"
 #include "control/zoom/ZoomControl.h"  // for ZoomControl, DEFA...
 #include "util/i18n.h"                 // for _
@@ -59,6 +60,8 @@ auto ToolZoomSlider::createItem(bool horizontal) -> xoj::util::WidgetSPtr {
 
     auto data = std::make_unique<Listener>(GTK_SCALE(item.get()), zoomCtrl);
     data->zoomRangeValuesChanged();  // Set up the marks
+
+    ambitus::screenreader::name(item.get(), _("Zoom Slider"));
 
     // Destroy *data if the widget is destroyed
     g_object_weak_ref(

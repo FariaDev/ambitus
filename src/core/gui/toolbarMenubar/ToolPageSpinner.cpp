@@ -5,6 +5,7 @@
 
 #include <glib-object.h>  // for g_object_ref_sink
 
+#include "ambitus/ScreenReader.h"                 // for name
 #include "gui/toolbarMenubar/AbstractToolItem.h"  // for AbstractToolItem
 #include "gui/widgets/SpinPageAdapter.h"          // for SpinPageAdapter
 #include "util/Assert.h"                          // for xoj_assert
@@ -18,6 +19,7 @@ public:
 
     xoj::util::WidgetSPtr makeWidget() {
         GtkWidget* spinner = gtk_spin_button_new_with_range(0, 1, 1);
+        ambitus::screenreader::name(spinner, _("Page"));
         gtk_orientable_set_orientation(GTK_ORIENTABLE(spinner), orientation);
         this->spinner.setWidget(spinner);  // takes ownership of spinner reference
         this->spinner.addListener(handler->getListener());

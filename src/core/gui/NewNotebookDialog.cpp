@@ -10,6 +10,7 @@
 #include <cmath>
 #include <system_error>
 
+#include "ambitus/ScreenReader.h"  // for name
 #include "gui/AmbitusMotion.h"
 #include "util/PathUtil.h"
 #include "util/i18n.h"
@@ -169,6 +170,7 @@ NewNotebookDialog::NewNotebookDialog(GtkOverlay* overlay, GtkWindow* window): wi
     // name
     gtk_box_pack_start(GTK_BOX(notebookFields), label(_("Name"), "amb-opt-label"), false, false, 0);
     entry = gtk_entry_new();
+    screenreader::name(entry, _("Name of the notebook"));
     addClass(entry, "amb-cmd-entry");
     gtk_entry_set_activates_default(GTK_ENTRY(entry), false);
     gtk_box_pack_start(GTK_BOX(notebookFields), entry, false, false, 0);

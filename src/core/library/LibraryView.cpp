@@ -9,12 +9,13 @@
 #include <glib/gstdio.h>  // for g_stat
 
 #include "ambitus/Drafts.h"                    // for folder, isDraft
+#include "ambitus/ScreenReader.h"              // for name
 #include "control/settings/MetadataManager.h"  // for MetadataManager
 #include "gui/PopupMenu.h"                     // for PopupMenu, the menu of a cover
 #include "util/PathUtil.h"                     // for fromGFilename, toGFilename, toUri
-#include "util/StringUtils.h"          // for char_cast, StringUtils
-#include "util/XojPreviewExtractor.h"  // for XojPreviewExtractor
-#include "util/i18n.h"                 // for _
+#include "util/StringUtils.h"                  // for char_cast, StringUtils
+#include "util/XojPreviewExtractor.h"          // for XojPreviewExtractor
+#include "util/i18n.h"                         // for _
 
 #include "LibraryText.h"
 
@@ -1040,6 +1041,7 @@ auto LibraryView::makeTile(const Entry& e) -> GtkWidget* {
     GtkWidget* button = gtk_button_new();
     gtk_button_set_relief(GTK_BUTTON(button), GTK_RELIEF_NONE);
     addClass(button, "amb-nb");
+    screenreader::name(button, e.nb.name);
     showPathOnHover(button, e.nb.path);
     GtkWidget* box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
 

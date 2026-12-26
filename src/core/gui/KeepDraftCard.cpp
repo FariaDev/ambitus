@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <system_error>
 
+#include "ambitus/ScreenReader.h"  // for name
 #include "gui/AmbitusMotion.h"
 #include "util/i18n.h"
 
@@ -82,6 +83,7 @@ KeepDraftCard::KeepDraftCard(GtkOverlay* overlay, GtkWindow* window): window(win
 
     gtk_box_pack_start(GTK_BOX(keepPage), label(_("Name"), "amb-opt-label"), false, false, 0);
     entry = gtk_entry_new();
+    screenreader::name(entry, _("Name of the notebook"));
     addClass(entry, "amb-cmd-entry");
     gtk_entry_set_placeholder_text(GTK_ENTRY(entry), _("Name"));
     gtk_entry_set_activates_default(GTK_ENTRY(entry), false);

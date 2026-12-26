@@ -244,7 +244,17 @@ void Control::activateTab(size_t index) {
     tabsChanged();
 }
 
-void Control::openInTab(fs::path filepath, int scrollToPage, bool beside) {
+void Control::openInTabs(std::vector<fs::path> files) {
+    if (files.empty()) {
+        return;
+    }
+    fs::path first = std::move(files.front());
+    files.erase(files.begin());
+    openInTab(std::move(first), -1, false,
+              [this, files = std::move(files)]() mutable { openInTabs(std::move(files)); });
+}
+
+void Control::openInTab(fs::path filepath, int scrollToPage, bool beside, std::function<void()> done) {
     for (size_t i = 0; i < tabs.size(); i++) {
         fs::path path = tabs[i].path;
         if (i == activeTab) {
@@ -255,6 +265,9 @@ void Control::openInTab(fs::path filepath, int scrollToPage, bool beside) {
         if (!path.empty() && path == filepath) {
             if (beside && activeTab != ambitus::NO_TAB) {
                 openBesideTab(i);
+                if (done) {
+                    done();
+                }
                 return;
             }
             activateTab(i);
@@ -264,6 +277,9 @@ void Control::openInTab(fs::path filepath, int scrollToPage, bool beside) {
             if (win) {
                 win->showEditor();
             }
+            if (done) {
+                done();
+            }
             return;
         }
     }
@@ -272,7 +288,7 @@ void Control::openInTab(fs::path filepath, int scrollToPage, bool beside) {
     const size_t previous = newTabAfter;  // the tab put aside, to come back to if the file does not open
     // the new document gets its tab when it is loaded (fileLoaded → updateWindowTitle → ensureActiveTab)
     openFileWithoutSavingTheCurrentDocument(
-            std::move(filepath), false, scrollToPage, [ctrl = this, previous, beside](bool ok) {
+            std::move(filepath), false, scrollToPage, [ctrl = this, previous, beside, done = std::move(done)](bool ok) {
                 ctrl->newTabAfter = ambitus::NO_TAB;
                 if (ok && beside && previous != ambitus::NO_TAB && ctrl->activeTab != ambitus::NO_TAB &&
                     ctrl->activeTab != previous) {
@@ -286,6 +302,9 @@ void Control::openInTab(fs::path filepath, int scrollToPage, bool beside) {
                     ctrl->activateTab(previous);
                 }
                 ctrl->tabsChanged();
+                if (done) {
+                    done();
+                }
             });
 }
 

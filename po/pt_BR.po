@@ -394,13 +394,6 @@ msgid "\n\n"
 msgstr "\n\n"
 "Agora tentará executar sem esse arquivo."
 
-#: ../src/core/control/XournalMain.cpp:398
-#: ../src/core/control/XournalMain.cpp:459
-msgid "Sorry, Xournal++ can only open one file at once.\n"
-"Others are ignored."
-msgstr "Abra um caderno por vez.\n"
-"Só o primeiro foi aberto."
-
 #: ../src/core/control/XournalMain.cpp:409
 msgid "File {1} does not exist."
 msgstr "Arquivo {1} não existe."
@@ -6128,3 +6121,12 @@ msgstr "{1} documentos não salvos da última vez estão nos rascunhos."
 
 msgid "Ambitus closed by accident last time. Would you like to restore the last edited file?"
 msgstr "O Ambitus fechou por acidente da última vez. Quer recuperar o último arquivo editado?"
+
+msgid "Name of the notebook"
+msgstr "Nome do caderno"
+
+msgid "Pages to export"
+msgstr "Páginas para exportar"
+
+msgid "Name of the file"
+msgstr "Nome do arquivo"
