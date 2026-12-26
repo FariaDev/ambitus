@@ -57,6 +57,8 @@ public:
     struct Actions {
         /// open a notebook in the editor
         std::function<void(const fs::path&)> open;
+        /// called right before one of these two with the cover that was clicked: it grows into the page
+        std::function<void(GtkWidget* cover)> opening;
         /// open a notebook at a page (0-based), from a search hit
         std::function<void(const fs::path&, size_t page)> openAt;
         /// new notebook; the folder is the one being shown (empty for Recent/All)

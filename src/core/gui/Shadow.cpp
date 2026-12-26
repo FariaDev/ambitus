@@ -8,6 +8,9 @@ Shadow* Shadow::instance = new Shadow();
 
 using u8ptr = const unsigned char*;
 
+/// The images are for a shadow much harder than the one of the design of the Summa
+static constexpr double STRENGTH = .3;
+
 Shadow::Shadow() {
     const int sBrSize = shadowBottomRightSize;
     const int sTlSize = shadowTopLeftSize;
@@ -73,7 +76,7 @@ void Shadow::drawShadowEdge(cairo_t* cr, int x, int y, int width, int height, co
 
     for (int u = 0; u < h; u++) {
         for (int i = 0; i < w; i++) {
-            double a = edge[u * w + i] / 255.0;
+            double a = edge[u * w + i] / 255.0 * STRENGTH;
             cairo_set_source_rgba(cr, r, g, b, a);
 
             cairo_rectangle(cr, x + i, y + u, 1, 1);
@@ -110,7 +113,7 @@ void Shadow::drawShadowTop(cairo_t* cr, int x, int y, int width, double r, doubl
 
         // draw shadow on top and left
         for (int i = 0; i < shadowTopLeftSize; i++) {
-            a = shadowTopLeft[i] / 255.0;
+            a = shadowTopLeft[i] / 255.0 * STRENGTH;
             cairo_set_source_rgba(cr2, r, g, b, a);
 
             cairo_rectangle(cr2, 0, i, PATTERN_LENGTH, 1);
@@ -134,7 +137,7 @@ void Shadow::drawShadowLeft(cairo_t* cr, int x, int y, int height, double r, dou
 
         // draw shadow on top and left
         for (int i = 0; i < shadowTopLeftSize; i++) {
-            a = shadowTopLeft[i] / 255.0;
+            a = shadowTopLeft[i] / 255.0 * STRENGTH;
             cairo_set_source_rgba(cr2, r, g, b, a);
 
             cairo_rectangle(cr2, i, 0, 1, PATTERN_LENGTH);
@@ -159,7 +162,7 @@ void Shadow::drawShadowRight(cairo_t* cr, int x, int y, int height, double r, do
 
         // draw shadow on top and left
         for (int i = 0; i < shadowBottomRightSize; i++) {
-            a = shadowBottomRight[i] / 255.0;
+            a = shadowBottomRight[i] / 255.0 * STRENGTH;
             cairo_set_source_rgba(cr2, r, g, b, a);
 
             cairo_rectangle(cr2, i, 0, 1, PATTERN_LENGTH);
@@ -182,7 +185,7 @@ void Shadow::drawShadowBottom(cairo_t* cr, int x, int y, int width, double r, do
 
         // draw shadow on top and left
         for (int i = 0; i < shadowBottomRightSize; i++) {
-            auto a = shadowBottomRight[i] / 255.0;
+            auto a = shadowBottomRight[i] / 255.0 * STRENGTH;
             cairo_set_source_rgba(cr2, r, g, b, a);
 
             cairo_rectangle(cr2, 0, i, PATTERN_LENGTH, 1);

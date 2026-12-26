@@ -14,6 +14,7 @@
 #include "ambitus/NotebookPaper.h"
 #include "ambitus/Rename.h"
 #include "ambitus/SettingsRows.h"
+#include "ambitus/SummaCrop.h"
 #include "ambitus/Versions.h"
 #include "control/AudioController.h"                // for AudioController
 #include "control/Control.h"                        // for Control
@@ -63,11 +64,13 @@
 
 #include "BoardNavigator.h"  // for BoardNavigator
 #include "CommandPalette.h"
+#include "Flight.h"           // for Flight
 #include "GladeSearchpath.h"  // for GladeSearchpath
 #include "KeepDraftCard.h"
 #include "NewNotebookDialog.h"
 #include "PageGrowHandle.h"  // for PageGrowHandle
 #include "PageMenu.h"        // for PageMenu
+#include "PageView.h"        // for XojPageView
 #include "RadialMenu.h"      // for RadialMenu
 #include "RenameCard.h"
 #include "SelectionBar.h"  // for SelectionBar
@@ -128,8 +131,9 @@ MainWindow::MainWindow(GladeSearchpath* gladeSearchPath, Control* control, GtkAp
         g_object_unref(editor);
 
         ambitus::library::LibraryView::Actions actions;
-        actions.open = [control](const fs::path& p) { control->openInTab(p); };
-        actions.openAt = [control](const fs::path& p, size_t page) { control->openInTab(p, static_cast<int>(page)); };
+        actions.opening = [this](GtkWidget* cover) { openedCover = cover; };
+        actions.open = [this](const fs::path& p) { openFromLibrary(p, -1); };
+        actions.openAt = [this](const fs::path& p, size_t page) { openFromLibrary(p, static_cast<int>(page)); };
         actions.openBeside = [control](const fs::path& p) { control->openBeside(p); };
         actions.hasNotebookInWindow = [control] { return control->hasNotebookInWindow(); };
         actions.searchInk = [control] {
@@ -242,6 +246,7 @@ MainWindow::MainWindow(GladeSearchpath* gladeSearchPath, Control* control, GtkAp
             std::make_unique<ambitus::NewNotebookDialog>(GTK_OVERLAY(windowOverlay), GTK_WINDOW(this->window));
     this->keepDraftCard =
             std::make_unique<ambitus::KeepDraftCard>(GTK_OVERLAY(windowOverlay), GTK_WINDOW(this->window));
+    this->flight = std::make_unique<ambitus::Flight>(GTK_OVERLAY(windowOverlay));
     this->renameCard = std::make_unique<ambitus::RenameCard>(GTK_OVERLAY(windowOverlay), GTK_WINDOW(this->window));
 
     // the first time the program opens: the setup, over the whole window
@@ -1277,6 +1282,74 @@ void MainWindow::openPalettePanel() {
 
 bool MainWindow::setLibraryFolder(const fs::path& folder, const fs::path& replacing) {
     return library->setFolder(folder, replacing);
+}
+
+void MainWindow::openFromLibrary(const fs::path& path, int page) {
+    GtkWidget* cover = std::exchange(openedCover, nullptr);
+    const auto from = cover && flight->allowed() ? flight->placeOf(cover) : std::nullopt;
+    if (!from) {
+        control->openInTab(path, page);
+        return;
+    }
+    // the library may be drawn again while the notebook opens: the picture is taken now
+    std::shared_ptr<cairo_surface_t> picture(ambitus::Flight::pictureOf(cover), cairo_surface_destroy);
+    control->openInTab(path, page, false, [this, picture, from = *from] {
+        if (isLibraryShown()) {
+            return;  // it did not open
+        }
+        flight->openCover(cairo_surface_reference(picture.get()), from,
+                          [this] { return placeOnPage(control->getCurrentPageNo(), std::nullopt); });
+    });
+}
+
+std::optional<ambitus::FlightRect> MainWindow::placeOnPage(size_t page,
+                                                           const std::optional<ambitus::summacrop::Rect>& part) const {
+    const auto pages = isLibraryShown() ? std::nullopt : flight->placeOf(xournal->getWidget());
+    const auto& views = xournal->getViewPages();
+    if (!pages || page >= views.size()) {
+        return std::nullopt;
+    }
+    if (control->isBoardOpen() && !part) {
+        return pages;  // a board goes on past the window
+    }
+    const auto& view = views[page];
+    const auto at = view->getPixelPosition();
+    const auto scroll = xournal->getScrollHandling()->getPosition();
+    const double x = pages->x + at.x - scroll.x;
+    const double y = pages->y + at.y - scroll.y;
+    if (!part) {
+        return ambitus::FlightRect{x, y, view->getDisplayWidthDouble(), view->getDisplayHeightDouble()};
+    }
+    const double zoom = xournal->getZoom();
+    return ambitus::FlightRect{x + part->x * zoom, y + part->y * zoom, part->width * zoom, part->height * zoom};
+}
+
+void MainWindow::flyToSumma(size_t page, const std::optional<ambitus::summacrop::Rect>& part, const std::string& png) {
+    if (!flight || !titleBar || !flight->allowed() || png.empty()) {
+        return;
+    }
+    const auto piece = placeOnPage(page, part);
+    const auto button = flight->placeOf(titleBar->checkButton());
+    if (!piece || !button) {
+        return;  // in the Focus the button is not there: the notice is enough
+    }
+    std::string_view left = png;
+    cairo_surface_t* picture = cairo_image_surface_create_from_png_stream(
+            [](void* data, unsigned char* to, unsigned int length) {
+                auto* left = static_cast<std::string_view*>(data);
+                if (left->size() < length) {
+                    return CAIRO_STATUS_READ_ERROR;
+                }
+                std::copy_n(left->begin(), length, to);
+                left->remove_prefix(length);
+                return CAIRO_STATUS_SUCCESS;
+            },
+            &left);
+    if (cairo_surface_status(picture) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy(picture);
+        return;
+    }
+    flight->send(picture, *piece, *button);
 }
 
 void MainWindow::showLibrary() {

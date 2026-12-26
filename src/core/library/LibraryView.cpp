@@ -1126,7 +1126,10 @@ auto LibraryView::makeTile(const Entry& e) -> GtkWidget* {
     gtk_container_add(GTK_CONTAINER(box), metaLabel);
     gtk_container_add(GTK_CONTAINER(button), box);
 
-    onClicked(button, [this, path] {
+    onClicked(button, [this, path, area] {
+        if (actions.opening) {
+            actions.opening(area);
+        }
         if (actions.open) {
             actions.open(path);
         }
@@ -1259,6 +1262,9 @@ auto LibraryView::makeResumeCard(const Entry& e) -> GtkWidget* {
     onClicked(button, [this, key] {
         auto r = resumes.find(key);
         const size_t page = r != resumes.end() ? r->second.page : key.page;
+        if (actions.opening && resumeThumb) {
+            actions.opening(resumeThumb);
+        }
         if (actions.openAt) {
             actions.openAt(key.path, page);
         } else if (actions.open) {

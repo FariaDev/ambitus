@@ -91,17 +91,20 @@ void send(Control* ctrl, const Choose& choose) {
     // a part goes with its place on the page, and only with the picture: without it Summa reads the whole page
     const std::optional<library::PageCrop> crop = png.empty() ? std::nullopt : wireCrop(what.crop);
     // the bridge answers at once, but a socket never runs on the UI thread
-    std::thread([file, page, name, png = std::move(png), crop, what, ctrl] {
+    std::thread([file, page, name, png = std::move(png), crop, what, ctrl]() mutable {
         auto bridge = library::findSummaBridge();
         bool cropSent = false;
         const auto result = bridge ? library::sendPageToSumma(*bridge, file, page, name, png, crop, &cropSent) :
                                      library::PageSend::NoSumma;
-        Util::execInUiThread([ctrl, result, what, cropSent] {
+        Util::execInUiThread([ctrl, result, what, cropSent, file, png = std::move(png)] {
             if (result != library::PageSend::Sent) {
                 if (auto* win = ctrl->getWindow()) {
                     win->showToast(messageFor(result));
                 }
                 return;
+            }
+            if (auto* win = ctrl->getWindow(); win && ctrl->getDocument()->getFilepath() == file) {
+                win->flyToSumma(what.page, what.crop, png);
             }
             toastSent(ctrl, what, cropSent);
         });

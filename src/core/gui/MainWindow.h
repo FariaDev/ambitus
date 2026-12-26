@@ -47,6 +47,9 @@ class FloatingToolbox;
 class GladeSearchpath;
 
 class Menubar;
+namespace ambitus::summacrop {
+struct Rect;
+}
 namespace ambitus {
 class PageGrowHandle;
 class PopupMenu;
@@ -57,6 +60,8 @@ class RadialMenu;
 class SelectionBar;
 class BoardNavigator;
 class Toast;
+class Flight;
+struct FlightRect;
 class CommandPalette;
 class NewNotebookDialog;
 class KeepDraftCard;
@@ -142,6 +147,10 @@ public:
 
     /// Ambitus: the notebook library and the editor share the window
     void showLibrary();
+    /// Ambitus: the piece that went to Summa comes off the page and goes to the button "Check" (see ambitus::Flight).
+    /// `part` is in points of the page (nothing: the whole page), `png` is the picture that was sent
+    void flyToSumma(size_t page, const std::optional<ambitus::summacrop::Rect>& part, const std::string& png);
+
     /// Ambitus: a short notice over the page that goes away by itself (see ambitus::Toast)
     void showToast(const std::string& text, bool busy = false);
     /// Ambitus: a card with an action ("Undo") and the seconds left to use it
@@ -349,6 +358,13 @@ private:
     /// Ambitus: the bar over the selection
     std::unique_ptr<ambitus::SelectionBar> selectionBar;
     std::unique_ptr<ambitus::Toast> toast;
+    std::unique_ptr<ambitus::Flight> flight;
+    GtkWidget* openedCover = nullptr;  ///< clicked in the library: it grows into the page (only while the click runs)
+    /// Opens the notebook, with the cover that was clicked growing into its page
+    void openFromLibrary(const fs::path& path, int page);
+    /// Where a part of a page (nothing: all of it) is on the window now
+    std::optional<ambitus::FlightRect> placeOnPage(size_t page,
+                                                   const std::optional<ambitus::summacrop::Rect>& part) const;
     std::unique_ptr<ambitus::CommandPalette> commandPalette;
     std::unique_ptr<ambitus::NewNotebookDialog> newNotebookDialog;
     /// Ambitus: the "Keep draft" card (see ambitus::KeepDraftCard)

@@ -50,7 +50,8 @@ TEST(Versions, aCopyOfWhatIsOnDiskNewestFirst) {
     ASSERT_EQ(v.size(), 2u);
     EXPECT_EQ(read(v[0].file), "dois");
     EXPECT_EQ(read(v[1].file), "um");
-    EXPECT_EQ(v[1].when, T0);
+    // not EXPECT_EQ: gtest would print the time, and libc++ cannot before macOS 13.3
+    EXPECT_TRUE(v[1].when == T0);
     EXPECT_EQ(v[0].size, 4u);
     // the copies are outside the notebook folder
     EXPECT_EQ(std::distance(fs::directory_iterator(tmp.path), fs::directory_iterator()), 2);
@@ -65,8 +66,8 @@ TEST(Versions, onlyTheNewestAreKeptAndAGapOfZeroAlwaysCopies) {
     }
     auto v = list(tmp.path / "v", nb);
     ASSERT_EQ(v.size(), 3u);
-    EXPECT_EQ(v[0].when, T0 + seconds(4));
-    EXPECT_EQ(v[2].when, T0 + seconds(2));
+    EXPECT_TRUE(v[0].when == T0 + seconds(4));
+    EXPECT_TRUE(v[2].when == T0 + seconds(2));
 }
 
 TEST(Versions, eachNotebookHasItsOwnFolder) {
@@ -95,7 +96,7 @@ TEST(Versions, theCopiesFollowTheNotebookWhenItIsMovedOrRenamed) {
     auto v = list(root, moved);
     ASSERT_EQ(v.size(), 1u);
     EXPECT_EQ(read(v[0].file), "um");
-    EXPECT_EQ(v[0].when, T0);
+    EXPECT_TRUE(v[0].when == T0);
 
     // and the saves from now on keep the copies under the new name
     write(moved, "dois");
@@ -222,7 +223,7 @@ TEST(Versions, groupedByTheDayTheyWereMadeOn) {
     EXPECT_EQ(groups[1].items, (std::vector<size_t>{2, 3}));
     EXPECT_EQ(groups[2].day, DayGroup::Day::Other);
     EXPECT_EQ(groups[2].items, (std::vector<size_t>{4}));
-    EXPECT_EQ(groups[2].first, list[4].when);
+    EXPECT_TRUE(groups[2].first == list[4].when);
     EXPECT_EQ(groups[3].day, DayGroup::Day::Other);
     EXPECT_EQ(groups[3].items, (std::vector<size_t>{5}));
 }

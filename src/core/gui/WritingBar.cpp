@@ -617,6 +617,61 @@ Options optionsKind(ToolType t) {
     }
 }
 
+/// The line of the thickness goes from the colour and the width it had to the ones of the pen that was just taken
+struct InkLine {
+    GdkRGBA color{0, 0, 0, 1};
+    double width = 0;  ///< 0: not drawn yet
+
+    bool operator==(const InkLine& o) const { return width == o.width && gdk_rgba_equal(&color, &o.color); }
+};
+
+InkLine between(const InkLine& a, const InkLine& b, double t) {
+    auto mix = [t](double x, double y) { return x + (y - x) * t; };
+    return {{mix(a.color.red, b.color.red), mix(a.color.green, b.color.green), mix(a.color.blue, b.color.blue), 1},
+            mix(a.width, b.width)};
+}
+
+struct InkChange {
+    InkLine from, to, now;
+    gint64 startedAt = 0;
+    guint tick = 0;
+};
+
+/// What to draw now; a new target starts the change from what is on screen
+InkLine changedInk(GtkWidget* w, InkChange& c, const InkLine& target) {
+    if (c.to == target) {
+        return c.now;
+    }
+    const bool still = c.now.width == 0 || motion::reducedMotion(w);
+    c.from = c.now;
+    c.to = target;
+    if (still) {
+        return c.now = target;
+    }
+    c.startedAt = 0;
+    if (!c.tick) {
+        c.tick = gtk_widget_add_tick_callback(
+                w,
+                +[](GtkWidget* w, GdkFrameClock* clock, gpointer data) -> gboolean {
+                    auto* c = static_cast<InkChange*>(data);
+                    const gint64 now = gdk_frame_clock_get_frame_time(clock);
+                    if (c->startedAt == 0) {
+                        c->startedAt = now;
+                    }
+                    const double t = static_cast<double>(now - c->startedAt) / static_cast<double>(motion::BASE_US);
+                    c->now = t < 1 ? between(c->from, c->to, motion::easeOut(t)) : c->to;
+                    gtk_widget_queue_draw(w);
+                    if (t < 1) {
+                        return G_SOURCE_CONTINUE;
+                    }
+                    c->tick = 0;
+                    return G_SOURCE_REMOVE;
+                },
+                &c, nullptr);
+    }
+    return c.now;
+}
+
 /// A widget of the bar and where it belongs: see barLines
 struct Atom {
     GtkWidget* widget;
@@ -644,6 +699,7 @@ struct PaletteState {
     GtkWidget* more = nullptr;  ///< Opens the panel
     Options shown = Options::NONE;
     ToolType shownFor = TOOL_NONE;
+    InkLine ink;  ///< The line of the thickness as it was last drawn, for when the options are made again
     guint optionsId = 0;
 
     // moving the bar
@@ -961,7 +1017,11 @@ gboolean drawThickness(GtkWidget* w, cairo_t* cr, PaletteState* st) {
         g_variant_unref(v);
     }
     constexpr double WIDTHS[] = {1.5, 2.5, 4, 6.5, 10};
-    const double width = WIDTHS[std::clamp(size, 0, 4)];
+    auto* change = static_cast<InkChange*>(g_object_get_data(G_OBJECT(w), "amb-ink"));
+    const InkLine line = changedInk(w, *change, InkLine{ink, WIDTHS[std::clamp(size, 0, 4)]});
+    st->ink = line;
+    ink = line.color;
+    const double width = line.width;
     const double cx = gtk_widget_get_allocated_width(w) / 2.0;
     const double cy = gtk_widget_get_allocated_height(w) / 2.0;
     gdk_cairo_set_source_rgba(cr, &ink);
@@ -1019,6 +1079,8 @@ void fillOptions(PaletteState* st) {
                 addClass(b, "amb-pal-thickness");
                 GtkWidget* line = gtk_drawing_area_new();
                 gtk_widget_set_size_request(line, 24, 24);
+                g_object_set_data_full(G_OBJECT(line), "amb-ink", new InkChange{st->ink, st->ink, st->ink, 0, 0},
+                                       [](gpointer p) { delete static_cast<InkChange*>(p); });
                 g_signal_connect(line, "draw", G_CALLBACK(drawThickness), st);
                 gtk_container_add(GTK_CONTAINER(b), line);
                 setOverlayTipText(b, _("Thickness and options"));

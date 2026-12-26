@@ -83,6 +83,8 @@ public:
     void setBoard(bool board);
     /// "Check" is there while the notebooks are shared with Summa
     void setCheckShown(bool shown);
+    /// What sends to Summa: where the part that was sent goes
+    GtkWidget* checkButton() const { return check; }
     /// Only the page is on screen: the bar goes, with the buttons of the window
     void setHidden(bool hidden);
 
