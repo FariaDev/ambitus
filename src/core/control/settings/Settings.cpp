@@ -119,7 +119,6 @@ void Settings::loadDefault() {
 
     this->stylusCursorType = STYLUS_CURSOR_DOT;
     this->eraserVisibility = ERASER_VISIBILITY_ALWAYS;
-    this->iconTheme = ICON_THEME_COLOR;  // Ambitus: the coloured tools, which the user prefers
     this->themeVariant = THEME_VARIANT_USE_SYSTEM;
     this->highlightPosition = false;
     this->cursorHighlightColor = 0x80FFFF00;  // Yellow with 50% opacity
@@ -271,7 +270,7 @@ void Settings::loadDefault() {
     this->ambitusSetupKeyRead = false;
     this->ambitusLook = AMBITUS_LOOK;
     this->ambitusLookRead = false;
-    this->editorMode = 0;
+    this->editorMode = 1;
     this->ambitusPaletteTools.clear();
     this->ambitusPaletteColors.clear();
     this->ambitusPaletteFavorites.clear();
@@ -533,8 +532,6 @@ void Settings::parseItem(xmlDocPtr doc, xmlNodePtr cur) {
         this->stylusCursorType = stylusCursorTypeFromString(reinterpret_cast<const char*>(value));
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("eraserVisibility")) == 0) {
         this->eraserVisibility = eraserVisibilityFromString(reinterpret_cast<const char*>(value));
-    } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("iconTheme")) == 0) {
-        this->iconTheme = iconThemeFromString(reinterpret_cast<const char*>(value));
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("themeVariant")) == 0) {
         this->themeVariant = themeVariantFromString(reinterpret_cast<const char*>(value));
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("highlightPosition")) == 0) {
@@ -754,7 +751,8 @@ void Settings::parseItem(xmlDocPtr doc, xmlNodePtr cur) {
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("scratchOutEnabled")) == 0) {
         this->scratchOutEnabled = xmlStrcmp(value, reinterpret_cast<const xmlChar*>("true")) == 0;
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("editorMode")) == 0) {
-        this->editorMode = std::clamp<int>(g_ascii_strtoll(reinterpret_cast<const char*>(value), nullptr, 10), 0, 2);
+        // 0 was the Classic mode of Ambitus 1: it opens as the Studio
+        this->editorMode = std::clamp<int>(g_ascii_strtoll(reinterpret_cast<const char*>(value), nullptr, 10), 1, 2);
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusHoldToSnap")) == 0) {
         this->ambitusHoldToSnap = xmlStrcmp(value, reinterpret_cast<const xmlChar*>("true")) == 0;
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusToolKeys")) == 0) {
@@ -1196,9 +1194,6 @@ void Settings::save() {
     xmlNode = saveProperty("eraserVisibility", eraserVisibilityToString(this->eraserVisibility), root);
     ATTACH_COMMENT("The eraser cursor visibility used with a stylus, allowed values are \"never\", \"always\", "
                    "\"hover\", \"touch\"");
-
-    xmlNode = saveProperty("iconTheme", iconThemeToString(this->iconTheme), root);
-    ATTACH_COMMENT("The icon theme, allowed values are \"iconsColor\", \"iconsLucide\"");
 
     xmlNode = saveProperty("themeVariant", themeVariantToString(this->themeVariant), root);
     ATTACH_COMMENT("Dark/light mode, allowed values are \"useSystem\", \"forceLight\", \"forceDark\"");
@@ -1653,18 +1648,6 @@ void Settings::setEraserVisibility(EraserVisibility eraserVisibility) {
     }
 
     this->eraserVisibility = eraserVisibility;
-
-    save();
-}
-
-auto Settings::getIconTheme() const -> IconTheme { return this->iconTheme; }
-
-void Settings::setIconTheme(IconTheme iconTheme) {
-    if (this->iconTheme == iconTheme) {
-        return;
-    }
-
-    this->iconTheme = iconTheme;
 
     save();
 }

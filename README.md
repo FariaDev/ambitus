@@ -45,9 +45,7 @@ Xournal++ features:
 - Custom color palette support using the .gpl format
 - Page template definitions
 - Bug reporting, auto-save, and auto backup tools
-- Audio recording and playback alongside with handwritten notes
 - Multi language support (over 20 languages supported)
-- Plugins using Lua scripting
 
 
 <table>

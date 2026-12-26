@@ -84,11 +84,6 @@ enum EraserVisibility {
     ERASER_VISIBILITY_TOUCH = 3,
 };
 
-enum IconTheme {
-    ICON_THEME_COLOR = 0,
-    ICON_THEME_LUCIDE = 1,
-};
-
 enum ThemeVariant { THEME_VARIANT_USE_SYSTEM, THEME_VARIANT_FORCE_LIGHT, THEME_VARIANT_FORCE_DARK };
 
 /**
@@ -167,17 +162,6 @@ constexpr auto eraserVisibilityToString(EraserVisibility eraserVisibility) -> co
     }
 }
 
-constexpr auto iconThemeToString(IconTheme iconTheme) -> const char* {
-    switch (iconTheme) {
-        case ICON_THEME_COLOR:
-            return "iconsColor";
-        case ICON_THEME_LUCIDE:
-            return "iconsLucide";
-        default:
-            return "unknown";
-    }
-}
-
 constexpr auto themeVariantToString(ThemeVariant variant) -> const char* {
     switch (variant) {
         case THEME_VARIANT_USE_SYSTEM:
@@ -206,6 +190,5 @@ constexpr auto emptyLastPageAppendToString(EmptyLastPageAppendType appendType) -
 
 StylusCursorType stylusCursorTypeFromString(const std::string& stylusCursorTypeStr);
 EraserVisibility eraserVisibilityFromString(const std::string& eraserVisibilityStr);
-IconTheme iconThemeFromString(const std::string& iconThemeStr);
 ThemeVariant themeVariantFromString(const std::string& themeVariantStr);
 EmptyLastPageAppendType emptyLastPageAppendFromString(const std::string& str);

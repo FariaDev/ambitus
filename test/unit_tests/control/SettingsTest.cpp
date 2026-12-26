@@ -9,6 +9,8 @@
  * @license GNU GPLv2 or later
  */
 
+#include <fstream>
+
 #include <gtest/gtest.h>
 
 #include "control/settings/Settings.h"
@@ -121,19 +123,14 @@ TEST(SettingsTest, theSummaSendChoiceIsRememberedAndTheScreenByDefault) {
     fs::remove(outPath);
 }
 
-TEST(SettingsTest, theIconsAreColouredByDefaultAndTheChoiceIsRemembered) {
-    const fs::path outPath = fs::temp_directory_path() / "xournalpp-test-units_Settings_icons.xml";
-    if (fs::exists(outPath)) {
-        fs::remove(outPath);
-    }
-
+TEST(SettingsTest, theSettingsOfAmbitus1OpenWithoutTheClassicModeAndTheColouredIcons) {
+    const fs::path outPath = fs::temp_directory_path() / "xournalpp-test-units_Settings_classic.xml";
+    std::ofstream(outPath) << "<settings><property name=\"editorMode\" value=\"0\"/>"
+                              "<property name=\"iconTheme\" value=\"iconsColor\"/>"
+                              "<property name=\"ambitusNewPaper\" value=\"grid\"/></settings>";
     Settings settings(outPath);
-    EXPECT_EQ(settings.getIconTheme(), ICON_THEME_COLOR);
-    settings.setIconTheme(ICON_THEME_LUCIDE);  // calls save()
-
-    Settings loaded(outPath);
-    loaded.load();
-    EXPECT_EQ(loaded.getIconTheme(), ICON_THEME_LUCIDE);
-
+    ASSERT_TRUE(settings.load());
+    EXPECT_EQ(settings.getEditorMode(), 1);
+    EXPECT_EQ(settings.getAmbitusNewPaper(), "grid");
     fs::remove(outPath);
 }

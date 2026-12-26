@@ -129,7 +129,7 @@ public:
     /// `area` is the widget with the pages: the Focus mode watches the top of it
     StudioPalette(Control* control, GtkOverlay* overlay, GtkWidget* area);
 
-    /// Studio mode (true): always there. Classic mode (false): hidden. Both end any reveal in course
+    /// Studio mode (true): always there. otherwise (false): hidden. Both end any reveal in course
     void setVisible(bool visible);
     /// Focus mode: hidden until the pointer reaches the top of the page (see FocusReveal.h)
     void setRevealOnHover();

@@ -171,7 +171,8 @@ pkg_check_modules(ExternalModules REQUIRED IMPORTED_TARGET ${pkg-module-spec})
 find_package(ZLIB REQUIRED)
 find_package(Threads REQUIRED)
 
-option(ENABLE_AUDIO "Compile with Audio recording/playing support" ON)
+# Ambitus: off, as the plugins below: neither is in the program (the audio of an old notebook stays in its file)
+option(ENABLE_AUDIO "Compile with Audio recording/playing support" OFF)
 if (ENABLE_AUDIO)
     message(STATUS "Enable Audio support")
     pkg_check_modules(ExternalAudioModules REQUIRED IMPORTED_TARGET "portaudiocpp >= 12;sndfile >= 1.0.25")
@@ -194,7 +195,7 @@ if (ENABLE_QPDF)
     message(STATUS "Found qpdf: ${qpdf_VERSION}")
 endif ()
 
-option(ENABLE_PLUGINS "Compile with plugin support" ON)
+option(ENABLE_PLUGINS "Compile with plugin support" OFF)
 if (ENABLE_PLUGINS)
     message(STATUS "Enable Xournal++ Plugins")
     find_package(Lua REQUIRED)
@@ -390,10 +391,12 @@ install(DIRECTORY ui
         DESTINATION "share/xournalpp"
         COMPONENT xournalpp
         )
-install(DIRECTORY plugins
-        DESTINATION "share/xournalpp"
-        COMPONENT xournalpp
-        )
+if (ENABLE_PLUGINS)
+    install(DIRECTORY plugins
+            DESTINATION "share/xournalpp"
+            COMPONENT xournalpp
+            )
+endif ()
 install(DIRECTORY resources
         DESTINATION "share/xournalpp"
         COMPONENT xournalpp

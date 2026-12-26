@@ -203,19 +203,6 @@
      <attribute name="action">app.preferences</attribute>
      <attribute name="hidden-when">macos-menubar</attribute>
     </item>
-    <submenu id="menuViewToolbar">
-     <attribute name="label" translatable="yes">T_oolbars</attribute>
-     <section>
-      <item>
-       <attribute name="label" translatable="yes">_Manage</attribute>
-       <attribute name="action">win.manage-toolbar</attribute>
-      </item>
-      <item>
-       <attribute name="label" translatable="yes">_Customize</attribute>
-       <attribute name="action">win.customize-toolbar</attribute>
-      </item>
-     </section>
-    </submenu>
    </section>
   </submenu>
   <submenu>
@@ -241,11 +228,6 @@
      <attribute name="label" translatable="yes">Show Toolbars</attribute>
      <attribute name="action">win.show-toolbar</attribute>
      <attribute name="accel">F9</attribute>
-    </item>
-    <item>
-     <attribute name="label" translatable="yes">Show Menubar</attribute>
-     <attribute name="action">win.show-menubar</attribute>
-     <attribute name="accel">F10</attribute>
     </item>
     <item>
      <attribute name="label" translatable="yes">Show Sidebar</attribute>

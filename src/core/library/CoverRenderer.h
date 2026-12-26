@@ -1,8 +1,7 @@
 /*
  * Ambitus
  *
- * Draws notebook covers with Cairo: the generative styles of the prototype,
- * plus linen, page and an own image.
+ * Draws notebook covers with Cairo: the written page, a plain colour or an own image.
  *
  * @license GNU GPLv2 or later
  */
@@ -22,21 +21,10 @@ namespace ambitus::library {
 /// Fallback cover colour when neither the notebook nor its course has one.
 constexpr auto DEFAULT_COVER_COLOR = "#4a4a4a";
 
-/// Deterministic random numbers seeded by a string, so a cover looks the same every time.
-class SeededRandom {
-public:
-    explicit SeededRandom(const std::string& seed);
-    /// Uniform in [0, 1)
-    double next();
-
-private:
-    uint32_t h;
-};
-
 struct CoverInput {
     Cover cover;
     std::string title;
-    /// false for the small covers of the style picker (the title still seeds the contour)
+    /// false for the small covers of the style picker
     bool showTitle = true;
     /// colour of the course; used when cover.color is empty
     std::string courseColor;
@@ -60,8 +48,5 @@ void drawBoardCover(cairo_t* cr, double width, double height, const CoverInput& 
 
 /// The colour actually used: the notebook's, else the course's, else DEFAULT_COVER_COLOR.
 std::string effectiveColor(const CoverInput& in);
-
-/// A generative style picked from the notebook name: always the same for a name, never linen, page or plain.
-CoverStyle suggestedStyle(const std::string& notebookName);
 
 }  // namespace ambitus::library

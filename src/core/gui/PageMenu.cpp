@@ -34,14 +34,6 @@ PageMenu::PageMenu(Control* control, XournalView* xournal, GtkOverlay* overlay):
 
 PageMenu::~PageMenu() = default;
 
-bool PageMenu::enabled() const {
-    // a board is always in the Studio layout, whatever the setting says
-    if (control->isBoardOpen()) {
-        return true;
-    }
-    return control->getSettings()->getEditorMode() != static_cast<int>(EditorMode::CLASSIC);
-}
-
 bool PageMenu::hasInk() const {
     EditSelection* s = xournal->getSelection();
     if (!s) {

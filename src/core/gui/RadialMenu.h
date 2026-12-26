@@ -56,11 +56,8 @@ public:
     static constexpr double RADIUS = 82;  ///< distance from the centre to the items
     static constexpr double ITEM = 40;    ///< diameter of an item
 
-    /// The page menu opens on the right button of the mouse or touchpad, in the modes that have it; the stylus
-    /// button, and the mouse where the page menu is not available (Classic), keep the ring
-    static bool opensPageMenu(InputDeviceClass device, bool pageMenuAvailable) {
-        return pageMenuAvailable && device == INPUT_DEVICE_MOUSE;
-    }
+    /// The right button of the mouse or touchpad opens the page menu; the stylus button opens the ring
+    static bool opensPageMenu(InputDeviceClass device) { return device == INPUT_DEVICE_MOUSE; }
     void setPageMenu(PageMenu* menu) { pageMenu = menu; }
 
     /// Index of the item at (dx, dy) from the centre, -1 for none (the hole, outside)

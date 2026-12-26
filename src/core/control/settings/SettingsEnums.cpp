@@ -36,17 +36,6 @@ auto eraserVisibilityFromString(const std::string& eraserVisibility) -> EraserVi
     return ERASER_VISIBILITY_ALWAYS;
 }
 
-auto iconThemeFromString(const std::string& iconThemeStr) -> IconTheme {
-    if (iconThemeStr == "iconsColor") {
-        return ICON_THEME_COLOR;
-    }
-    if (iconThemeStr == "iconsLucide") {
-        return ICON_THEME_LUCIDE;
-    }
-    g_warning("Settings::Unknown icon theme: %s\n", iconThemeStr.c_str());
-    return ICON_THEME_COLOR;
-}
-
 auto themeVariantFromString(const std::string& themeVariantStr) -> ThemeVariant {
     if (themeVariantStr == "useSystem") {
         return THEME_VARIANT_USE_SYSTEM;

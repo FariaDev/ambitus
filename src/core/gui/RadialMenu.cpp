@@ -136,7 +136,7 @@ bool RadialMenu::onPagesEvent(const InputEvent& e) {
     if (!cfg || cfg->getAction() != TOOL_NONE) {
         return false;  // the button has a tool of its own
     }
-    if (opensPageMenu(e.deviceClass, pageMenu && pageMenu->enabled())) {
+    if (pageMenu && opensPageMenu(e.deviceClass)) {
         pageMenu->open(e);
         swallowRelease = true;
         return true;

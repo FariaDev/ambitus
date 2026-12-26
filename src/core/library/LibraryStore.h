@@ -20,41 +20,20 @@
 
 namespace ambitus::library {
 
+/// How a notebook looks in the library. An own image goes over either.
 enum class CoverStyle {
-    Contour,
-    Linen,
-    Page,
-    Plain,
-    Field,
-    Waves,
-    Sunflower,
-    Truchet,
-    Lissajous,
-    Graph,
-    Mesh,
-    Ford,
-    Pascal,
-    Ulam,
-    Hilbert,
-    Surface,
-    Pythagoras,
-    Rose,
-    Fibonacci,
-    Blocks,
-    Relief,
-    Julia
+    Page,  ///< the first page, as it is written
+    Plain  ///< the colour alone
 };
 
 const char* coverStyleToString(CoverStyle s);
 std::optional<CoverStyle> coverStyleFromString(const std::string& s);
 
 struct Cover {
-    CoverStyle style = CoverStyle::Contour;
+    CoverStyle style = CoverStyle::Page;
     /// "#rrggbb"; empty means the colour of the course (or the default grey)
     std::string color;
-    /// 0 draws the pattern from the notebook name; "Outro desenho" picks another seed
-    unsigned seed = 0;
-    /// own image instead of a drawn cover; empty when unused
+    /// own image instead of the page or the colour; empty when unused
     fs::path image;
 
     bool operator==(const Cover&) const = default;

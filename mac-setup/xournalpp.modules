@@ -10,9 +10,6 @@
   <repository type="tarball" name="github-tarball" href="https://github.com/"/>
   <repository type="tarball" name="poppler" href="https://poppler.freedesktop.org/"/>
   <repository type="tarball" name="libzip" href="https://libzip.org/download/"/>
-  <repository type="tarball" name="xiph" href="https://downloads.xiph.org/releases/"/>
-  <repository type="tarball" name="portaudio" href="http://files.portaudio.com/archives/"/>
-  <repository type="tarball" name="lua" href="http://www.lua.org/ftp/"/>
   <repository type="tarball" name="gnome-sources" href="https://download.gnome.org/sources/"/>
 
   <cmake id="openjpeg">
@@ -59,65 +56,6 @@
             hash="sha256:3b66fe92cbc768d8d4d16e1427bfb7399e15d9c2795c2fc482e7b30a6332a422"/>
   </cmake>
 
-  <autotools id="portaudio" autogenargs="--enable-cxx --disable-mac-universal">
-    <branch repo="portaudio"
-            version="v190700_20210406"
-            checkoutdir="portaudio"
-            module="pa_stable_v190700_20210406.tgz"
-            hash="sha256:47efbf42c77c19a05d22e627d42873e991ec0c1357219c0d74ce6a2948cb2def"
-            checkout_mode="clobber"/>
-  </autotools>
-
-  <cmake id="libogg" cmakeargs="-DINSTALL_DOCS=off">
-    <branch repo="github-tarball"
-            version="1.3.6"
-            module="xiph/ogg/releases/download/v1.3.6/libogg-1.3.6.tar.gz"
-            hash="sha256:83e6704730683d004d20e21b8f7f55dcb3383cdf84c0daedf30bde175f774638"
-            checkoutdir="libogg-1.3.6"/>
-  </cmake>
-
-  <cmake id="libvorbis" cmakeargs="-DCMAKE_POLICY_VERSION_MINIMUM=3.6">
-    <branch repo="github-tarball"
-            version="1.3.7"
-            module="xiph/vorbis/releases/download/v1.3.7/libvorbis-1.3.7.tar.gz"
-            hash="sha256:0e982409a9c3fc82ee06e08205b1355e5c6aa4c36bca58146ef399621b0ce5ab"
-            checkoutdir="libvorbis-1.3.7"/>
-    <dependencies>
-      <dep package="libogg"/>
-    </dependencies>
-  </cmake>
-  <cmake id="libflac" cmakeargs="-DBUILD_PROGRAMS=off -DBUILD_EXAMPLES=off -DBUILD_TESTING=off -DINSTALL_MANPAGES=off">
-    <branch repo="github-tarball"
-            version="1.5.0"
-            module="xiph/flac/releases/download/1.5.0/flac-1.5.0.tar.xz"
-            hash="sha256:f2c1c76592a82ffff8413ba3c4a1299b6c7ab06c734dee03fd88630485c2b920"
-            checkoutdir="libflac-1.5.0"/>
-    <dependencies>
-      <dep package="libogg"/>
-    </dependencies>
-  </cmake>
-  <cmake id="libopus" cmakeargs="">
-    <branch repo="xiph"
-            version="1.6.1"
-            module="opus/opus-1.6.1.tar.gz"
-            hash="sha256:6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1"
-            checkoutdir="libopus-1.6.1"/>
-  </cmake>
-
-  <cmake id="libsndfile" cmakeargs="-DBUILD_PROGRAMS=off -DBUILD_EXAMPLES=off -DBUILD_SHARED_LIBS=ON -DENABLE_EXTERNAL_LIBS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.6">
-    <branch repo="github-tarball"
-            version="1.2.2"
-            module="libsndfile/libsndfile/archive/1.2.2.tar.gz"
-            hash="sha256:ffe12ef8add3eaca876f04087734e6e8e029350082f3251f565fa9da55b52121"
-            checkoutdir="libsndfile-1.2.2"/>
-    <dependencies>
-      <dep package="libogg"/>
-      <dep package="libvorbis"/>
-      <dep package="libflac"/>
-      <dep package="libopus"/>
-    </dependencies>
-  </cmake>
-
   <cmake id="libqpdf" cmakeargs="-DBUILD_SHARED_LIBS=true -DCMAKE_BUILD_TYPE=RelWithDebInfo">
     <branch repo="github-tarball"
             version="12.4.2"
@@ -130,36 +68,6 @@
       <dep package="openssl"/>
     </dependencies>
   </cmake>
-
-  <autotools id="lua"
-             skip-autogen="true"
-             supports-non-srcdir-builds="no"
-             supports-install-destdir="no"
-             uninstall-before-install="yes"
-             makeinstallargs="INSTALL_TOP='$(DESTDIR)/${prefix}' install"
-  >
-    <branch repo="lua"
-            version="5.5.1"
-            module="lua-5.5.1.tar.gz"
-            hash="sha256:1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce"
-            checkoutdir="lua-5.5.1"/>
-  </autotools>
-
-  <autotools id="lua-gobject"
-             skip-autogen="true"
-             supports-non-srcdir-builds="no"
-             makeinstallargs='LUA_VERSION=5.5 PREFIX="${prefix}" install'
-  >
-    <branch repo="github-tarball"
-            module="vtrlx/LuaGObject/archive/refs/tags/0.10.5.tar.gz"
-            hash="sha256:e386fe8e95b1205e83b2c31eb2657142840ea1acfd416973ba010fa27579d581"
-            version="0.10.5"
-            checkoutdir="LuaGObject-0.10.5">
-    </branch>
-    <dependencies>
-      <dep package="lua"/>
-    </dependencies>
-  </autotools>
 
   <!-- Ambitus reads the Summa config.json through json-glib (CMakeLists.txt: json-glib-1.0 >= 1.4) -->
   <meson id="json-glib" mesonargs="-Dintrospection=disabled -Ddocumentation=disabled -Dman=false -Dtests=false -Dconformance=false -Dinstalled_tests=false -Dnls=disabled">
@@ -177,9 +85,6 @@
       <dep package="libqpdf"/>
       <dep package="poppler"/>
       <dep package="libzip"/>
-      <dep package="portaudio"/>
-      <dep package="libsndfile"/>
-      <dep package="lua-gobject"/>
       <dep package="json-glib"/>
     </dependencies>
   </metamodule>

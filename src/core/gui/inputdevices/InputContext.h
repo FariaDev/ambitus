@@ -35,7 +35,6 @@ class ToolHandler;
 class TouchDrawingInputHandler;
 class TouchInputHandler;
 class XournalView;
-class DeviceTestingArea;
 class HandRecognition;
 
 class InputContext final {
@@ -72,9 +71,6 @@ public:
 public:
     InputContext(XournalView* view, ScrollHandling* scrollHandling);
     ~InputContext();
-
-    /// Make an input context for testing purposes
-    InputContext(Settings* settings, DeviceTestingArea& testing);
 
 private:
     /**

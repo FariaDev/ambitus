@@ -80,7 +80,7 @@ public:
 
     /**
      * Ambitus: the Studio column. The page thumbnails are the only thing shown, at the left of the window, with no tab
-     * switcher; the width of the Classic sidebar is not touched by it (see saveSize()).
+     * switcher; the width of the sidebar is not touched by it (see saveSize()).
      */
     void setStudioColumn(bool studio);
     bool isStudioColumn() const;

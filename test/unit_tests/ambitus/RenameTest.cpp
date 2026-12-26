@@ -149,7 +149,7 @@ TEST(RenameMove, theCoverFollowsTheNotebookAndSurvivesARestart) {
     const fs::path library = d.path / "library.ini";
     {
         LibraryStore store(library);
-        store.setCover(from, Cover{CoverStyle::Plain, "#123456", 0, {}});
+        store.setCover(from, Cover{CoverStyle::Plain, "#123456", {}});
         auto to = moveNotebook(from, "Novo", versions);
         ASSERT_TRUE(to.has_value());
         store.moveCover(from, *to);

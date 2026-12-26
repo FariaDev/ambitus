@@ -2,7 +2,6 @@
 
 #include <algorithm>  // for sort, find_if
 #include <ctime>      // for time
-#include <random>     // for random_device
 #include <set>        // for set
 #include <thread>     // for thread
 
@@ -1398,28 +1397,8 @@ void LibraryView::openCoverPopover(GtkWidget* tile, const Entry& e) {
     GtkWidget* styles = gtk_grid_new();
     gtk_grid_set_column_spacing(GTK_GRID(styles), 6);
     gtk_grid_set_row_spacing(GTK_GRID(styles), 6);
-    const std::pair<CoverStyle, const char*> styleNames[] = {{CoverStyle::Contour, _("Contour")},
-                                                             {CoverStyle::Linen, _("Linen")},
-                                                             {CoverStyle::Page, _("Page")},
-                                                             {CoverStyle::Plain, C_("cover style", "Plain")},
-                                                             {CoverStyle::Field, _("Direction field")},
-                                                             {CoverStyle::Waves, C_("cover style", "Waves")},
-                                                             {CoverStyle::Sunflower, _("Sunflower")},
-                                                             {CoverStyle::Truchet, _("Truchet")},
-                                                             {CoverStyle::Lissajous, _("Lissajous")},
-                                                             {CoverStyle::Graph, C_("cover style", "Graph")},
-                                                             {CoverStyle::Mesh, _("Curved mesh")},
-                                                             {CoverStyle::Ford, _("Ford circles")},
-                                                             {CoverStyle::Pascal, C_("cover style", "Pascal")},
-                                                             {CoverStyle::Ulam, _("Ulam spiral")},
-                                                             {CoverStyle::Hilbert, _("Hilbert curve")},
-                                                             {CoverStyle::Surface, C_("cover style", "Surface")},
-                                                             {CoverStyle::Pythagoras, _("Pythagoras tree")},
-                                                             {CoverStyle::Rose, C_("cover style", "Rose")},
-                                                             {CoverStyle::Fibonacci, _("Fibonacci")},
-                                                             {CoverStyle::Blocks, C_("cover style", "Blocks")},
-                                                             {CoverStyle::Relief, C_("cover style", "Relief")},
-                                                             {CoverStyle::Julia, _("Julia set")}};
+    const std::pair<CoverStyle, const char*> styleNames[] = {{CoverStyle::Page, _("Page")},
+                                                             {CoverStyle::Plain, C_("cover style", "Plain")}};
     GtkWidget* chosen = label("", "amb-pop-name");
     int slot = 0;
     for (auto& [style, text]: styleNames) {
@@ -1588,16 +1567,6 @@ void LibraryView::openCoverPopover(GtkWidget* tile, const Entry& e) {
     gtk_container_add(GTK_CONTAINER(box), swatches);
 
     GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget* shuffle = iconButton("media-playlist-shuffle-symbolic", _("Another pattern"), "amb-ghost");
-    gtk_button_set_relief(GTK_BUTTON(shuffle), GTK_RELIEF_NONE);
-    onClicked(shuffle, [apply] {
-        apply([](Cover& c) {
-            c.style = CoverStyle::Contour;
-            c.image.clear();
-            c.seed = std::random_device{}() | 1u;
-        });
-    });
-    gtk_container_add(GTK_CONTAINER(row), shuffle);
     GtkWidget* image = iconButton("image-x-generic-symbolic", _("Image…"), "amb-ghost");
     gtk_button_set_relief(GTK_BUTTON(image), GTK_RELIEF_NONE);
     onClicked(image, [this, apply, pop] {

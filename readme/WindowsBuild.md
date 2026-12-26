@@ -43,10 +43,7 @@ If prompted, confirm or use all default values.
 pacman -S \
   mingw-w64-ucrt-x86_64-poppler \
   mingw-w64-ucrt-x86_64-gtk3 \
-  mingw-w64-ucrt-x86_64-libsndfile \
   mingw-w64-ucrt-x86_64-libzip \
-  mingw-w64-ucrt-x86_64-lua \
-  mingw-w64-ucrt-x86_64-portaudio \
   mingw-w64-ucrt-x86_64-gtksourceview4 \
   mingw-w64-ucrt-x86_64-qpdf
 ```

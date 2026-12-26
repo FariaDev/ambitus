@@ -213,7 +213,6 @@ public:
                bool forceClose = false);
 
     // Menu edit
-    void showSettings();
 
     // Menu Help
     void showAbout();

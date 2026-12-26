@@ -341,9 +341,6 @@ public:
     EraserVisibility getEraserVisibility() const;
     void setEraserVisibility(EraserVisibility eraserVisibility);
 
-    IconTheme getIconTheme() const;
-    void setIconTheme(IconTheme iconTheme);
-
     void setThemeVariant(ThemeVariant theme);
     ThemeVariant getThemeVariant() const;
 
@@ -617,7 +614,7 @@ public:
     void setAmbitusSideRatio(double ratio);
     double getAmbitusSideRatio() const;
 
-    /// Ambitus: screen mode of the editor (0 classic, 1 studio, 2 focus)
+    /// Ambitus: screen mode of the editor (1 studio, 2 focus)
     void setEditorMode(int mode);
     int getEditorMode() const;
 
@@ -781,11 +778,6 @@ private:
      * Visibility of eraser cursor
      */
     EraserVisibility eraserVisibility;
-
-    /**
-     * Icon Theme
-     */
-    IconTheme iconTheme;
 
     /**
      * Follow system's default theme variant or force one or the other

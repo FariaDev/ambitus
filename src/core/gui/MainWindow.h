@@ -103,14 +103,14 @@ private:
     void setStudioPages(bool shown);
     /// Ambitus: the sidebar is at the right only when the setting says so and the Studio column is not shown
     bool sidebarOnRight() const;
-    /// Ambitus: the width of the sidebar: the column of the Studio, else the one of the Classic sidebar
+    /// Ambitus: the width of the sidebar: the column of the Studio, else the one of the sidebar
     int sidebarWidthNow() const;
 
 public:
     /**
      * reloadToolbars reloads the currently selected toolbar
      *
-     * This is especially useful when a change in the SettingsDialog should be reflected right away
+     * This is especially useful when a change in the settings should be reflected right away
      */
     void reloadToolbars();
 
@@ -178,7 +178,7 @@ public:
     void versionsRestored();
     void showEditor();
     bool isLibraryShown() const;
-    /// Ambitus: Classic (all the bars), Studio (floating palette) or Focus (only the page)
+    /// Ambitus: Studio (floating palette) or Focus (only the page)
     void setEditorMode(ambitus::EditorMode mode);
     void applyEditorMode();
     /// Ambitus: the "Pages" button of the Studio bottom bar: the column of the page thumbnails opens or closes

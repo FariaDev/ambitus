@@ -192,7 +192,7 @@ void Sidebar::setTmpDisabled(bool disabled) {
 }
 
 void Sidebar::saveSize() {
-    // Ambitus: the Studio column has its own width, which is not the one of the Classic sidebar
+    // Ambitus: the Studio column has its own width, which is not the one of the sidebar
     if (studioColumn) {
         return;
     }

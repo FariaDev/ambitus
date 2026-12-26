@@ -51,26 +51,6 @@
     ${prefix}/lib/libpoppler-glib*.dylib
   </binary>
 
-  <!-- Lua-GObject and GObject-introspection dependency -->
-  <binary>
-    ${prefix}/lib/lua/5.5/LuaGObject/lua_gobject_core.so
-  </binary>
-  <binary>
-    ${prefix}/lib/libgirepository*.dylib
-  </binary>
-  <data>
-    ${prefix}/share/lua/5.5/LuaGObject.lua
-  </data>
-  <data>
-    ${prefix}/share/lua/5.5/LuaGObject/*.lua
-  </data>
-  <data>
-    ${prefix}/share/lua/5.5/LuaGObject/override/*.lua
-  </data>
-  <data>
-    ${prefix}/lib/girepository-1.0/*.typelib
-  </data>
-
   <!-- QPDF -->
   <binary>
     ${prefix}/lib/libqpdf*.dylib
@@ -124,10 +104,6 @@
 
   <data>
     ${prefix}/share/poppler
-  </data>
-
-  <data dest="${bundle}/Contents/Resources/plugins">
-    ${prefix}/share/xournalpp/plugins
   </data>
 
   <data dest="${bundle}/Contents/Resources">

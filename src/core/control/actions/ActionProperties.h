@@ -317,13 +317,10 @@ template <>
 struct ActionProperties<Action::PREFERENCES> {
     using app_namespace = std::true_type;
     static constexpr const char* accelerators[] = {"<Primary>comma", nullptr};
-    // Ambitus: the settings card; the dialog of Xournal++ is "Advanced" in it, and what opens with no window to put
-    // the card in
+    // Ambitus: the settings card, in place of the dialog of Xournal++
     static void callback(GSimpleAction*, GVariant*, Control* ctrl) {
         if (auto* win = ctrl->getWindow(); win && win->getWindowOverlay()) {
             win->showSettingsCard();
-        } else {
-            ctrl->showSettings();
         }
     }
 };

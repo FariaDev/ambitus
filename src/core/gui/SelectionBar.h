@@ -4,7 +4,7 @@
  * The floating bar over a selection (lasso, rectangle or object): convert the handwriting to text, copy, delete, four
  * colours and a "..." with the rest. It sits just above the selection, centred on it, or below it when there is no room
  * above, and always inside the visible area. It goes away while the selection is dragged or resized, and comes back
- * when it is let go. It exists in the Studio and Focus modes, not in the Classic one.
+ * when it is let go.
  *
  * It lives in the GtkOverlay of the pages, like the Studio palette. Every button is bound to an action of the window
  * (win.copy, win.delete, win.convert-to-text, win.tool-color...), so Xournal++ does the work. The window tells it when
@@ -44,12 +44,10 @@ public:
     static constexpr int COPIED_MS = 1200;
 
 private:
-    /// Whether the editor mode has the bar (Studio and Focus, and boards)
-    bool enabled() const;
     /// The bounding box of the selection in overlay coordinates and the visible area of the pages, in the same ones
     bool selectionRect(GdkRectangle& sel, GdkRectangle& visible) const;
     /// Follows the selection and hides the bar while it is dragged; false when there is nothing to follow (no
-    /// selection, or the Classic mode), so the frame callback can stop
+    /// selection), so the frame callback can stop
     bool update();
     void setShown(bool show);
     /// Fills in what depends on the selection (the "Convert to text" button) and on the settings (the colours)

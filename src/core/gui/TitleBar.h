@@ -2,7 +2,7 @@
  * Ambitus
  *
  * The title bar of the window (client side decorations): the ∂ mark, the tabs (the
- * library, then one per open document), the screen modes (Classic, Studio, Focus),
+ * library, then one per open document), the screen modes (Studio, Focus),
  * undo and the "⋯" menu: the few things that live nowhere else (new, open, export,
  * settings...), in the style of the Summa menus (PopupMenu). The rest of the menu bar
  * is found with the command box (Ctrl+K), which reads the same menu model.
@@ -22,7 +22,7 @@
 
 namespace ambitus {
 
-enum class EditorMode { CLASSIC = 0, STUDIO = 1, FOCUS = 2 };
+enum class EditorMode { STUDIO = 1, FOCUS = 2 };
 
 /// A tab of the strip, as shown
 struct TabItem {
@@ -60,6 +60,8 @@ public:
 #ifdef __APPLE__
     /// An empty box at the top of the window, where the bar goes while the window has the whole screen
     void setContentTop(GtkWidget* box) { contentTop = box; }
+    /// The window entered or left the full screen of the system
+    void setSystemFullscreen(bool on);
 #endif
 
     /// The library hides what only makes sense in the editor
@@ -90,12 +92,8 @@ private:
     void rebuildTabs();
     /// Scrolls the strip until the active tab is all in sight
     void revealActiveTab();
-#ifdef __APPLE__
-    void setSystemFullscreen(bool on);
-#endif
     void closeLater(size_t index);
 
-    GtkWindow* window;
     GtkWidget* holder = nullptr;  ///< around the bar, so the bar can leave the title of the window (macOS)
     [[maybe_unused]] GtkWidget* contentTop = nullptr;
     GtkWidget* bar = nullptr;
@@ -113,7 +111,7 @@ private:
     GtkWidget* undo = nullptr;
     GtkWidget* more = nullptr;
     PopupMenu moreMenu;
-    GtkWidget* modeButtons[3] = {};
+    GtkWidget* modeButtons[2] = {};
     std::function<void(EditorMode)> onMode;
     bool editorShown = true;
     bool modesShown = true;

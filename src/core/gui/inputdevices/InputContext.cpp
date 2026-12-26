@@ -13,7 +13,6 @@
 #include "control/DeviceListHelper.h"                   // for InputDevice
 #include "control/settings/Settings.h"                  // for Settings
 #include "gui/XournalView.h"                            // for XournalView
-#include "gui/dialog/DeviceTestingArea.h"               // for DeviceTestingArea
 #include "gui/inputdevices/GeometryToolInputHandler.h"  // for GeometryToolInputHandler
 #include "gui/inputdevices/HandRecognition.h"           // for HandRecognition
 #include "gui/inputdevices/KeyboardInputHandler.h"      // for KeyboardInput...
@@ -48,22 +47,6 @@ InputContext::InputContext(XournalView* view, ScrollHandling* scrollHandling):
         touchHandler(std::make_unique<TouchInputHandler>(this)),
         handRecognition(std::make_unique<HandRecognition>(this)) {
     for (const InputDevice& savedDevices: this->view->getControl()->getSettings()->getKnownInputDevices()) {
-        this->knownDevices.insert(savedDevices.getName());
-    }
-}
-
-InputContext::InputContext(Settings* settings, DeviceTestingArea& testing):
-        view(nullptr),
-        scrollHandling(nullptr),
-        settings(settings),
-        stylusHandler(std::make_unique<TestingHandler<StylusInputHandler>>(this, DeviceTestingArea::HandlerType::STYLUS,
-                                                                           testing)),
-        mouseHandler(std::make_unique<TestingHandler<MouseInputHandler>>(this, DeviceTestingArea::HandlerType::MOUSE,
-                                                                         testing)),
-        touchHandler(std::make_unique<TestingHandler<TouchInputHandler>>(this, DeviceTestingArea::HandlerType::TOUCH,
-                                                                         testing)),
-        handRecognition(std::make_unique<HandRecognition>(this)) {
-    for (const InputDevice& savedDevices: settings->getKnownInputDevices()) {
         this->knownDevices.insert(savedDevices.getName());
     }
 }

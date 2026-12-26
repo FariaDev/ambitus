@@ -30,7 +30,7 @@ https://brew.sh/
 
 ### Install dependencies
 ````sh
-brew install cmake ninja pkg-config gtk+3 poppler librsvg adwaita-icon-theme libzip portaudio libsndfile gdk-pixbuf qpdf lua gtksourceview4
+brew install cmake ninja pkg-config gtk+3 poppler librsvg adwaita-icon-theme libzip gdk-pixbuf qpdf gtksourceview4
 ````
 
 ### Build Xournal++:
@@ -54,20 +54,6 @@ or using the wrapper (in the development version):
 ```sh
 inst/bin/xournalpp-wrapper
 ```
-
-### Using plugins with LuaGObject:
-
-For plugins that offer a graphical user interface using LuaGObject you can install LuaGObject via
-```sh
-brew install luarocks
-sudo luarocks install LuaGObject
-```
-In order that LuaGObject can load dynamic libraries you should set the `DYLD_LIBRARY_PATH`:
-```sh
-export DYLD_LIBRARY_PATH = $(brew --prefix)/lib:$DYLD_LIBRARY_PATH
-```
-To make it permanent add that line to ~/.zshenv
-
 
 ## Bundling Xournal++ into a `.app` with gtk-osx
 
@@ -181,8 +167,6 @@ module_mesonargs['glib'] = mesonargs + ' -Dobjc_args=-Wno-error=declaration-afte
 module_cmakeargs['freetype-no-harfbuzz'] = ' -DFT_DISABLE_BROTLI=TRUE '
 module_cmakeargs['freetype'] = ' -DFT_DISABLE_BROTLI=TRUE '
 
-# portaudio may fail with parallel build, so disable parallel building.
-module_makeargs['portaudio'] = ' -j1 '
 ```
 
 You may also need to modify `~/.config/jhbuildrc` as follows:

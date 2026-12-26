@@ -36,28 +36,17 @@ BuildRequires:  pkgconfig(librsvg-2.0)
 BuildRequires:  pkgconfig(libxml-2.0) >= 2.0.0
 BuildRequires:  pkgconfig(libqpdf) >= 11.0.0
 BuildRequires:  pkgconfig(libzip) >= 1.0.1
-BuildRequires:  pkgconfig(lua) >= 5.3
 BuildRequires:  pkgconfig(poppler-glib) >= 0.41.0
-BuildRequires:  pkgconfig(portaudiocpp) >= 12
-BuildRequires:  pkgconfig(sndfile) >= 1.0.25
 BuildRequires:  pkgconfig(zlib)
 BuildRequires:  pkgconfig(gtksourceview-4) >= 4.0
 Recommends:     texlive-scheme-basic
 Recommends:     texlive-standalone
 Requires:       hicolor-icon-theme
-Requires:       %{name}-plugins = %{version}-%{release}
 Requires:       %{name}-ui = %{version}-%{release}
 
 %description
 Xournal++ is a handwriting note-taking software with PDF annotation support.
 Supports Pen input like Wacom Tablets
-
-%package	plugins
-Summary:        Default plugin for %{name}
-BuildArch:      noarch
-
-%description	plugins
-The %{name}-plugins package contains sample plugins for  %{name}.
 
 %package	ui
 Summary:        User interface for %{name}
@@ -111,9 +100,6 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/com.github.%{n
 %{_datadir}/%{name}/resources/{default,legacy}_template.tex
 %{_mandir}/man1/%{name}*.gz
 %{_metainfodir}/com.github.%{name}.%{name}.appdata.xml
-
-%files plugins
-%{_datadir}/%{name}/plugins
 
 %files ui
 %{_datadir}/%{name}/ui

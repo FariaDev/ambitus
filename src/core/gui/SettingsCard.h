@@ -7,9 +7,8 @@
  * The search filters the rows of every section, without minding accents or capitals, and shows the section of each.
  * Esc or the cross closes.
  *
- * Every control reads and writes the settings that Xournal++ already has (the same ones of its Preferences dialog,
- * applied the way SettingsDialog::save applies them), or the ambitus* ones next to them; a change is saved at once.
- * What the card does not offer is in "Advanced", which opens the full Preferences of Xournal++.
+ * Every control reads and writes the settings that Xournal++ already has, or the ambitus* ones next to them; a change
+ * is saved at once. There is no other screen of preferences: what is not here keeps what the settings file says.
  *
  * The card owns itself: it goes away after it has faded out.
  *
@@ -57,7 +56,6 @@ private:
     void buildTools();
     void buildAppearance();
     void buildSumma();
-    void buildAdvanced();
 
     /// Puts a row in a section; `control` is at the right and may be null (a row that is only text)
     Row& addRow(size_t section, const std::string& title, const std::string& description, GtkWidget* control,
@@ -83,13 +81,12 @@ private:
     void dismantle();  ///< takes the card out of the window and deletes it
     void onRevealerDestroyed();
 
-    // the settings that need something done after they change, as SettingsDialog::save does
+    // the settings that need something done after they change
     void inputChanged();  ///< pressure, touch, pen button: the tools and the touchscreen follow
     void chooseFolder();
     void updateFolderLine();
     std::string notebooksFolder() const;  ///< the one chosen here, else the one of Summa; empty if there is none
     void customizePalette();
-    void openFullPreferences();
 
     Control* ctrl;
     size_t current = 0;  ///< the section shown when the search is empty

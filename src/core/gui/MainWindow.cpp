@@ -39,7 +39,6 @@
 #include "gui/ToolitemDragDrop.h"                       // for ToolitemDragDrop
 #include "gui/inputdevices/InputEvents.h"               // for INPUT_DEVICE_TOUC...
 #include "gui/menus/menubar/Menubar.h"                  // for Menubar
-#include "gui/menus/menubar/ToolbarSelectionSubmenu.h"  // for ToolbarSelectionSubmenu
 #include "gui/scroll/ScrollHandling.h"                  // for ScrollHandling
 #include "gui/sidebar/Sidebar.h"                        // for Sidebar
 #include "gui/toolbarMenubar/AbstractToolItem.h"        // for AbstractToolItem
@@ -115,17 +114,6 @@ MainWindow::MainWindow(GladeSearchpath* gladeSearchPath, Control* control, GtkAp
 
     loadMainCSS(gladeSearchPath, "xournalpp.css");
     loadMainCSS(gladeSearchPath, "ambitus.css");
-    // the accent is Summa's (graphite in ambitus.css): violet redefines its colours above the stylesheet
-    if (ambitus::library::loadSummaState().accent == "violet") {
-        xoj::util::GObjectSPtr<GtkCssProvider> violet(gtk_css_provider_new(), xoj::util::adopt);
-        gtk_css_provider_load_from_data(violet.get(),
-                                        "@define-color amb_accent #8044ca; @define-color amb_on_accent #ffffff;"
-                                        "@define-color amb_dk_accent #8957d0; @define-color amb_dk_on_accent #ffffff;",
-                                        -1, nullptr);
-        gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(violet.get()),
-                                                  GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
-    }
-
     GtkOverlay* overlay = GTK_OVERLAY(get("mainOverlay"));
 
     // Ambitus: the library and the editor share the window through a stack
@@ -282,11 +270,6 @@ MainWindow::MainWindow(GladeSearchpath* gladeSearchPath, Control* control, GtkAp
     } else {
         gtk_window_unmaximize(GTK_WINDOW(this->window));
     }
-
-    Util::execInUiThread([=]() {
-        // Execute after the window is visible, else the check won't work
-        control->setShowMenubar(control->getSettings()->isMenubarVisible());
-    });
 
     // Drag and Drop
     g_signal_connect(this->window, "drag-data-received", G_CALLBACK(dragDataRecived), this);
@@ -445,14 +428,11 @@ void MainWindow::applyEditorMode() {
     if (board) {
         mode = ambitus::EditorMode::STUDIO;
     }
-    bool classic = mode == ambitus::EditorMode::CLASSIC;
     bool focus = mode == ambitus::EditorMode::FOCUS;
     // the column of the pages is the Studio's alone: not in Focus, and not on a board
     const bool studioPages = mode == ambitus::EditorMode::STUDIO && !board && settings->getAmbitusStudioPages();
-    // the bars are hidden here without touching the settings, so Classic comes back as it was;
-    // the library has no menu bar: the whole menu is under "⋯" in the title bar
-    gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(this->window),
-                                            classic && !isLibraryShown() && settings->isMenubarVisible());
+    // the whole menu is under "⋯" in the title bar (and in the bar of the system on macOS)
+    gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(this->window), false);
     updateStudioZoom();  // before the visibility of the bars, which counts the items of the bottom one
     updateStudioPageItems();
     for (size_t i = 0; i < TOOLBAR_DEFINITIONS_LEN; i++) {
@@ -461,12 +441,12 @@ void MainWindow::applyEditorMode() {
         }
         GtkWidget* w = this->toolbarWidgets[i].get();
         bool bottom = std::string_view(TOOLBAR_DEFINITIONS[i].guiName).starts_with("tbBottom");
-        bool show = (classic || (bottom && !focus && !board)) && settings->isToolbarVisible() &&
+        bool show = bottom && !focus && !board && settings->isToolbarVisible() &&
                     gtk_toolbar_get_n_items(GTK_TOOLBAR(w)) != 0;
         gtk_widget_set_visible(w, show);
     }
     setStudioPages(studioPages);  // before the sidebar: the column takes its place in the Studio
-    setSidebarVisible(classic ? settings->isSidebarVisible() : studioPages);
+    setSidebarVisible(studioPages);
     if (studioPalette) {
         if (focus) {
             studioPalette->setRevealOnHover();
@@ -1353,32 +1333,10 @@ void MainWindow::updateColorscheme() {
     // Set up icons
     {
         const auto uiPath = this->getGladeSearchPath()->getFirstSearchPath();
-        const auto lightColorIcons = (uiPath / "iconsColor-light");
-        const auto darkColorIcons = (uiPath / "iconsColor-dark");
-        const auto lightLucideIcons = (uiPath / "iconsLucide-light");
-        const auto darkLucideIcons = (uiPath / "iconsLucide-dark");
-
-        // icon load order from lowest priority to highest priority
-        std::vector<fs::path> iconLoadOrder = {};
-        const auto chosenTheme = control->getSettings()->getIconTheme();
-        switch (chosenTheme) {
-            case ICON_THEME_COLOR:
-                iconLoadOrder = {darkLucideIcons, lightLucideIcons, darkColorIcons, lightColorIcons};
-                break;
-            case ICON_THEME_LUCIDE:
-                iconLoadOrder = {darkColorIcons, lightColorIcons, darkLucideIcons, lightLucideIcons};
-                break;
-            default:
-                g_message("Unknown icon theme!");
-        }
-
-        if (this->darkMode) {
-            for (size_t i = 0; 2 * i + 1 < iconLoadOrder.size(); ++i) {
-                std::swap(iconLoadOrder[2 * i], iconLoadOrder[2 * i + 1]);
-            }
-        }
-
-        for (auto& p: iconLoadOrder) {
+        const auto light = uiPath / "iconsLucide-light";
+        const auto dark = uiPath / "iconsLucide-dark";
+        // from the lowest priority to the highest
+        for (const auto& p: this->darkMode ? std::array{light, dark} : std::array{dark, light}) {
             gtk_icon_theme_prepend_search_path(gtk_icon_theme_get_default(), char_cast(p.u8string().c_str()));
         }
     }
@@ -1406,7 +1364,6 @@ void MainWindow::updateColorscheme() {
         gboolean gtkdark = true;
         g_object_get(gtk_widget_get_settings(this->window), "gtk-application-prefer-dark-theme", &gtkdark, nullptr);
         g_debug("Theme variant: %s", gtkdark ? "dark" : "light");
-        g_debug("Icon theme: %s", iconThemeToString(control->getSettings()->getIconTheme()));
     }
     g_signal_handlers_unblock_by_func(gtk_widget_get_settings(this->window), reinterpret_cast<gpointer>(themeCallback),
                                       this);
@@ -1735,8 +1692,7 @@ void MainWindow::setStudioPages(bool shown) {
     }
     Sidebar* sidebar = control->getSidebar();
     if (sidebar && sidebarVisible) {
-        // the Classic width is kept as it was: saved before the column takes the place of the sidebar (in the column
-        // the sidebar does not save)
+        // the width of the sidebar is saved before the column takes its place (in the column it does not save)
         sidebar->saveSize();
     }
     studioPagesShown = shown;
@@ -1756,10 +1712,8 @@ void MainWindow::setToolbarVisible(bool visible) {
     Settings* settings = control->getSettings();
 
     settings->setToolbarVisible(visible);
-    for (auto& w: this->toolbarWidgets) {
-        if (!visible || (gtk_toolbar_get_n_items(GTK_TOOLBAR(w.get())) != 0)) {
-            gtk_widget_set_visible(w.get(), visible);
-        }
+    if (titleBar) {
+        applyEditorMode();  // which of the bars show depends on the mode
     }
 }
 
@@ -2056,9 +2010,7 @@ auto MainWindow::getToolbarName(GtkToolbar* toolbar) const -> const char* {
 
 void MainWindow::setDynamicallyGeneratedSubmenuDisabled(bool disabled) { menubar->setDisabled(disabled); }
 
-void MainWindow::updateToolbarMenu() {
-    menubar->getToolbarSelectionSubmenu().update(toolbar.get(), this->selectedToolbar);
-}
+void MainWindow::updateToolbarMenu() {}
 
 void MainWindow::createToolbar() {
     toolbarSelected(control->getSettings()->getSelectedToolbar());

@@ -244,14 +244,6 @@ GtkWidget* SelectionBar::buildMenu() {
     return pop;
 }
 
-bool SelectionBar::enabled() const {
-    // a board is always in the Studio layout, whatever the setting says
-    if (control->isBoardOpen()) {
-        return true;
-    }
-    return control->getSettings()->getEditorMode() != static_cast<int>(EditorMode::CLASSIC);
-}
-
 bool SelectionBar::selectionRect(GdkRectangle& sel, GdkRectangle& visible) const {
     EditSelection* s = xournal->getSelection();
     GtkWidget* pages = xournal->getWidget();
@@ -316,7 +308,7 @@ void SelectionBar::setShown(bool show) {
 
 bool SelectionBar::update() {
     EditSelection* s = xournal->getSelection();
-    if (!s || !enabled()) {
+    if (!s) {
         setShown(false);
         return false;
     }
@@ -335,7 +327,7 @@ bool SelectionBar::update() {
 }
 
 void SelectionBar::selectionChanged() {
-    if (xournal->getSelection() && enabled()) {
+    if (xournal->getSelection()) {
         loadContents();
     }
     bool keep = update();

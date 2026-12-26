@@ -43,10 +43,7 @@ If prompted, confirm or use all default values.
 pacman -S \
   mingw-w64-clang-aarch64-poppler \
   mingw-w64-clang-aarch64-gtk3 \
-  mingw-w64-clang-aarch64-libsndfile \
   mingw-w64-clang-aarch64-libzip \
-  mingw-w64-clang-aarch64-lua \
-  mingw-w64-clang-aarch64-portaudio \
   mingw-w64-clang-aarch64-gtksourceview4 \
   mingw-w64-clang-aarch64-qpdf
 ```

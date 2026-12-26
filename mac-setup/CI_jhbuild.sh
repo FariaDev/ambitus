@@ -88,9 +88,6 @@ modulesets_dir = os.path.expanduser("~/gtk-osx-custom/modulesets-stable")
 module_cmakeargs['freetype-no-harfbuzz'] = ' -DFT_DISABLE_BROTLI=TRUE '
 module_cmakeargs['freetype'] = ' -DFT_DISABLE_BROTLI=TRUE '
 
-# portaudio may fail with parallel build, so disable parallel building.
-module_makeargs['portaudio'] = ' -j1 '
-
 # Uncomment when ftp.gnu.org is out...
 # repos['ftp.gnu.org'] = 'https://ftpmirror.gnu.org/gnu/'
 repos['ftp.gnu.org'] = 'https://raw.githubusercontent.com/xournalpp/xournalpp-pipeline-dependencies/refs/heads/gnu.org.source.mirror/gnu-sources/ftp.gnu.org/gnu/'

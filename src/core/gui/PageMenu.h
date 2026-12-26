@@ -11,7 +11,7 @@
  * (win.cut, win.paste, win.select-tool...), so Xournal++ does the work.
  *
  * Who opens it: the right button of the mouse (or touchpad), when it has no tool of its own in the settings, in the
- * Studio and Focus modes. The stylus button keeps the radial menu, and so does the Classic mode (see RadialMenu).
+ * Studio and Focus modes. The stylus button keeps the radial menu (see RadialMenu).
  *
  * @license GNU GPLv2 or later
  */
@@ -35,8 +35,6 @@ public:
     PageMenu(const PageMenu&) = delete;
     PageMenu& operator=(const PageMenu&) = delete;
 
-    /// Whether the editor mode has the menu (Studio and Focus, and boards); in the Classic mode the radial menu stays
-    bool enabled() const;
     /// Opens the menu where the event happened. Without a selection, the page under the pointer becomes the current one
     void open(const InputEvent& e);
     void close();

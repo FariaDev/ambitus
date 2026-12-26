@@ -34,72 +34,17 @@ struct KeyFile {
         return s;
     }
 };
-
-constexpr CoverStyle ALL_STYLES[] = {
-        CoverStyle::Contour, CoverStyle::Linen,      CoverStyle::Page,    CoverStyle::Plain,     CoverStyle::Field,
-        CoverStyle::Waves,   CoverStyle::Sunflower,  CoverStyle::Truchet, CoverStyle::Lissajous, CoverStyle::Graph,
-        CoverStyle::Mesh,    CoverStyle::Ford,       CoverStyle::Pascal,  CoverStyle::Ulam,      CoverStyle::Hilbert,
-        CoverStyle::Surface, CoverStyle::Pythagoras, CoverStyle::Rose,    CoverStyle::Fibonacci, CoverStyle::Blocks,
-        CoverStyle::Relief,  CoverStyle::Julia};
 }  // namespace
 
-auto coverStyleToString(CoverStyle s) -> const char* {
-    switch (s) {
-        case CoverStyle::Contour:
-            return "contour";
-        case CoverStyle::Linen:
-            return "linen";
-        case CoverStyle::Page:
-            return "page";
-        case CoverStyle::Plain:
-            return "plain";
-        case CoverStyle::Field:
-            return "field";
-        case CoverStyle::Waves:
-            return "waves";
-        case CoverStyle::Sunflower:
-            return "sunflower";
-        case CoverStyle::Truchet:
-            return "truchet";
-        case CoverStyle::Lissajous:
-            return "lissajous";
-        case CoverStyle::Graph:
-            return "graph";
-        case CoverStyle::Mesh:
-            return "mesh";
-        case CoverStyle::Ford:
-            return "ford";
-        case CoverStyle::Pascal:
-            return "pascal";
-        case CoverStyle::Ulam:
-            return "ulam";
-        case CoverStyle::Hilbert:
-            return "hilbert";
-        case CoverStyle::Surface:
-            return "surface";
-        case CoverStyle::Pythagoras:
-            return "pythagoras";
-        case CoverStyle::Rose:
-            return "rose";
-        case CoverStyle::Fibonacci:
-            return "fibonacci";
-        case CoverStyle::Blocks:
-            return "blocks";
-        case CoverStyle::Relief:
-            return "relief";
-        case CoverStyle::Julia:
-            return "julia";
-    }
-    return "contour";
-}
+auto coverStyleToString(CoverStyle s) -> const char* { return s == CoverStyle::Plain ? "plain" : "page"; }
 
 auto coverStyleFromString(const std::string& s) -> std::optional<CoverStyle> {
-    for (auto style: ALL_STYLES) {
+    for (auto style: {CoverStyle::Page, CoverStyle::Plain}) {
         if (s == coverStyleToString(style)) {
             return style;
         }
     }
-    return std::nullopt;
+    return std::nullopt;  // the drawn covers of Ambitus 1 as well: those notebooks show their page
 }
 
 LibraryStore::LibraryStore(fs::path f): file(std::move(f)) {
@@ -126,7 +71,6 @@ LibraryStore::LibraryStore(fs::path f): file(std::move(f)) {
             if (auto color = k.str(groups[i], "color"); validColor(color)) {
                 c.color = color;
             }
-            c.seed = static_cast<unsigned>(g_key_file_get_uint64(k.kf, groups[i], "seed", nullptr));
             c.image = fromUtf8(k.str(groups[i], "image"));
             if (!path.empty()) {
                 covers[path] = c;
@@ -213,9 +157,6 @@ auto LibraryStore::save() const -> bool {
         g_key_file_set_string(k.kf, group.c_str(), "style", coverStyleToString(c.style));
         if (!c.color.empty()) {
             g_key_file_set_string(k.kf, group.c_str(), "color", c.color.c_str());
-        }
-        if (c.seed) {
-            g_key_file_set_uint64(k.kf, group.c_str(), "seed", c.seed);
         }
         if (!c.image.empty()) {
             g_key_file_set_string(k.kf, group.c_str(), "image", utf8(c.image).c_str());

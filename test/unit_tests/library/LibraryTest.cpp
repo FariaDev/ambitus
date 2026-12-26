@@ -139,8 +139,8 @@ TEST(LibraryStoreTest, roundTrip) {
         EXPECT_TRUE(s.addFolder("/home/eu/Leituras"));
         EXPECT_FALSE(s.addFolder("/home/eu/Leituras"));
         EXPECT_TRUE(s.addFolder("/home/eu/Rascunhos/"));
-        s.setCover(odd, Cover{CoverStyle::Linen, "#2f5d6b", 7, {}});
-        s.setCover("/cadernos/b.xopp", Cover{CoverStyle::Page, "", 0, "/img/capa.png"});
+        s.setCover(odd, Cover{CoverStyle::Plain, "#2f5d6b", {}});
+        s.setCover("/cadernos/b.xopp", Cover{CoverStyle::Page, "", "/img/capa.png"});
         s.setCover("/cadernos/padrao.xopp", Cover{});  // default is not stored
         ASSERT_TRUE(s.save());
     }
@@ -148,7 +148,7 @@ TEST(LibraryStoreTest, roundTrip) {
     ASSERT_EQ(s.folders().size(), 2u);
     EXPECT_EQ(s.folders()[0].name, "Leituras");
     EXPECT_EQ(s.folders()[1].name, "Rascunhos");
-    EXPECT_EQ(s.cover(odd), (Cover{CoverStyle::Linen, "#2f5d6b", 7, {}}));
+    EXPECT_EQ(s.cover(odd), (Cover{CoverStyle::Plain, "#2f5d6b", {}}));
     EXPECT_EQ(s.cover("/cadernos/b.xopp").image, fs::path("/img/capa.png"));
     EXPECT_EQ(s.cover("/cadernos/nenhum.xopp"), Cover{});
 }
@@ -156,7 +156,7 @@ TEST(LibraryStoreTest, roundTrip) {
 TEST(LibraryStoreTest, moveAndRemove) {
     TempDir d;
     LibraryStore s(d.path / "library.ini");
-    s.setCover("/a.xopp", Cover{CoverStyle::Plain, "#123456", 0, {}});
+    s.setCover("/a.xopp", Cover{CoverStyle::Plain, "#123456", {}});
     s.moveCover("/a.xopp", "/b.xopp");
     EXPECT_EQ(s.cover("/a.xopp"), Cover{});
     EXPECT_EQ(s.cover("/b.xopp").color, "#123456");
@@ -172,7 +172,7 @@ TEST(LibraryStoreTest, defaultPaperRoundTripsAndFollowsTheCoverOnMove) {
     {
         LibraryStore s(file);
         EXPECT_EQ(s.paper(odd), std::nullopt);
-        s.setCover(odd, Cover{CoverStyle::Linen, "#2f5d6b", 7, {}});
+        s.setCover(odd, Cover{CoverStyle::Plain, "#2f5d6b", {}});
         s.setPaper(odd, "dotted");
         s.setPaper("/cadernos/b.xopp", "grid");
         ASSERT_TRUE(s.save());
@@ -188,7 +188,7 @@ TEST(LibraryStoreTest, defaultPaperRoundTripsAndFollowsTheCoverOnMove) {
         ASSERT_TRUE(s.save());
     }
     LibraryStore s(file);
-    EXPECT_EQ(s.cover("/cadernos/novo.xopp").style, CoverStyle::Linen);
+    EXPECT_EQ(s.cover("/cadernos/novo.xopp").style, CoverStyle::Plain);
     EXPECT_EQ(s.paper("/cadernos/novo.xopp"), std::optional<std::string>("dotted"));
     s.setPaper("/cadernos/novo.xopp", "");
     EXPECT_EQ(s.paper("/cadernos/novo.xopp"), std::nullopt);
@@ -209,8 +209,7 @@ auto renderCover(const CoverInput& in, int w = 152, int h = 200) -> cairo_surfac
     cairo_destroy(cr);
     cairo_surface_flush(s);
     if (const char* dir = g_getenv("AMBITUS_COVER_DUMP")) {
-        auto name = std::string(dir) + "/" + coverStyleToString(in.cover.style) + "-" + std::to_string(in.cover.seed) +
-                    "-" + std::to_string(w) + ".png";
+        auto name = std::string(dir) + "/" + coverStyleToString(in.cover.style) + "-" + std::to_string(w) + ".png";
         cairo_surface_write_to_png(s, name.c_str());
     }
     return s;
@@ -226,30 +225,6 @@ auto pixel(cairo_surface_t* s, int x, int y) -> uint32_t {
     auto* row = cairo_image_surface_get_data(s) + y * cairo_image_surface_get_stride(s);
     return reinterpret_cast<uint32_t*>(row)[x];
 }
-
-auto allStyles() -> std::array<CoverStyle, 22> {
-    return {CoverStyle::Contour,    CoverStyle::Linen, CoverStyle::Page,      CoverStyle::Plain,
-            CoverStyle::Field,      CoverStyle::Waves, CoverStyle::Sunflower, CoverStyle::Truchet,
-            CoverStyle::Lissajous,  CoverStyle::Graph, CoverStyle::Mesh,      CoverStyle::Ford,
-            CoverStyle::Pascal,     CoverStyle::Ulam,  CoverStyle::Hilbert,   CoverStyle::Surface,
-            CoverStyle::Pythagoras, CoverStyle::Rose,  CoverStyle::Fibonacci, CoverStyle::Blocks,
-            CoverStyle::Relief,     CoverStyle::Julia};
-}
-
-/// Mean luminance of the first half of the cover (the title sits at the bottom).
-auto meanLuminance(cairo_surface_t* s, int y0, int y1) -> double {
-    const int w = cairo_image_surface_get_width(s);
-    double sum = 0;
-    int n = 0;
-    for (int y = y0; y < y1; y++) {
-        for (int x = 0; x < w; x++) {
-            const uint32_t p = pixel(s, x, y);
-            sum += ((p >> 16 & 0xff) * .2126 + (p >> 8 & 0xff) * .7152 + (p & 0xff) * .0722) / 255.0;
-            n++;
-        }
-    }
-    return sum / n;
-}
 }  // namespace
 
 TEST(LibraryCover, colourFallsBackToCourseThenDefault) {
@@ -261,151 +236,47 @@ TEST(LibraryCover, colourFallsBackToCourseThenDefault) {
     EXPECT_EQ(effectiveColor(in), "#2f5d6b");
 }
 
-TEST(LibraryCover, contourIsStableAndSeedChangesIt) {
-    CoverInput in{Cover{CoverStyle::Contour, "#5b4a86", 0, {}}, "Cálculo I", true, "", nullptr, nullptr};
-    auto* a = renderCover(in);
-    auto* b = renderCover(in);
-    EXPECT_TRUE(samePixels(a, b));
-    in.cover.seed = 3;
-    auto* c = renderCover(in);
-    EXPECT_FALSE(samePixels(a, c));
-    // the corners are cut round: the very corner pixel stays transparent
-    EXPECT_EQ(pixel(a, 151, 0) >> 24, 0u);
-    // the middle of the fore edge is painted
-    EXPECT_EQ(pixel(a, 140, 100) >> 24, 255u);
-    for (auto* s: {a, b, c}) {
-        cairo_surface_destroy(s);
-    }
-}
-
-TEST(LibraryCover, everyStyleDraws) {
-    for (auto style: allStyles()) {
-        CoverInput in{Cover{style, "#8a3b2e", 0, {}},
-                      "Equações Diferenciais Ordinárias e Parciais",
-                      true,
-                      "",
-                      nullptr,
-                      nullptr};
+TEST(LibraryCover, thePageAndThePlainColourAreDrawnInTheShapeOfABook) {
+    for (auto style: {CoverStyle::Page, CoverStyle::Plain}) {
         for (int w: {152, 76}) {
-            auto* s = renderCover(in, w, w * 200 / 152);
-            EXPECT_EQ(pixel(s, w / 2, w * 100 / 152) >> 24, 255u) << coverStyleToString(style) << " " << w;
-            cairo_surface_destroy(s);
+            CoverInput in{Cover{style, "#8a3b2e", {}}, "Equações Diferenciais", true, "", nullptr, nullptr};
+            auto* a = renderCover(in, w, w * 200 / 152);
+            // the corners are cut round: the very corner pixel is not covered (whole, in a small cover)
+            EXPECT_LT(pixel(a, w - 1, 0) >> 24, 64u) << coverStyleToString(style);
+            EXPECT_EQ(pixel(a, w / 2, w * 100 / 152) >> 24, 255u) << coverStyleToString(style);
+            cairo_surface_destroy(a);
         }
     }
 }
 
-TEST(LibraryCover, everyNewStyleIsStableAndSeeded) {
-    const std::array<CoverStyle, 18> fresh = {CoverStyle::Field,      CoverStyle::Waves,     CoverStyle::Sunflower,
-                                              CoverStyle::Truchet,    CoverStyle::Lissajous, CoverStyle::Graph,
-                                              CoverStyle::Mesh,       CoverStyle::Ford,      CoverStyle::Pascal,
-                                              CoverStyle::Ulam,       CoverStyle::Hilbert,   CoverStyle::Surface,
-                                              CoverStyle::Pythagoras, CoverStyle::Rose,      CoverStyle::Fibonacci,
-                                              CoverStyle::Blocks,     CoverStyle::Relief,    CoverStyle::Julia};
-    for (auto style: fresh) {
-        CoverInput in{Cover{style, "#5b3f78", 0, {}}, "Cálculo I", true, "", nullptr, nullptr};
-        auto* a = renderCover(in);
-        auto* b = renderCover(in);
-        EXPECT_TRUE(samePixels(a, b)) << coverStyleToString(style) << " changes between renders";
-        // pascal, hilbert and fibonacci only draw two variants: some seeds land on the same one
-        bool seedChanges = false;
-        for (unsigned seed = 1; seed <= 12 && !seedChanges; seed++) {
-            CoverInput seeded = in;
-            seeded.cover.seed = seed;
-            auto* c = renderCover(seeded);
-            seedChanges = !samePixels(a, c);
-            cairo_surface_destroy(c);
-        }
-        EXPECT_TRUE(seedChanges) << coverStyleToString(style) << " ignores the seed";
-        CoverInput plainIn{Cover{CoverStyle::Plain, "#5b3f78", 0, {}}, "Cálculo I", true, "", nullptr, nullptr};
-        auto* p = renderCover(plainIn);
-        EXPECT_FALSE(samePixels(a, p)) << coverStyleToString(style) << " draws nothing";
-        for (auto* s: {a, b, p}) {
-            cairo_surface_destroy(s);
-        }
-    }
+TEST(LibraryCover, thePageShowsWhatIsWritten) {
+    CoverInput in{Cover{}, "Cálculo I", true, "", nullptr, nullptr};
+    auto* empty = renderCover(in);
+    in.preview = gdk_pixbuf_new(GDK_COLORSPACE_RGB, false, 8, 100, 140);
+    gdk_pixbuf_fill(in.preview, 0x103050ff);
+    auto* written = renderCover(in);
+    EXPECT_FALSE(samePixels(empty, written));
+    EXPECT_EQ(pixel(written, 76, 100) & 0xffffff, 0x103050u);
+    cairo_surface_destroy(empty);
+    cairo_surface_destroy(written);
+    g_object_unref(in.preview);
 }
 
-TEST(LibraryCover, newStylesDrawDarkInkOnLightCovers) {
-    CoverInput plainIn{Cover{CoverStyle::Plain, "#f2efe6", 0, {}},
-                       "Equações Diferenciais Ordinárias e Parciais",
-                       true,
-                       "",
-                       nullptr,
-                       nullptr};
-    auto* plain = renderCover(plainIn);
-    const double base = meanLuminance(plain, 0, 100);
-    for (auto style: allStyles()) {
-        if (style == CoverStyle::Contour || style == CoverStyle::Linen || style == CoverStyle::Page ||
-            style == CoverStyle::Plain) {
-            continue;
-        }
-        CoverInput in{Cover{style, "#f2efe6", 0, {}}, plainIn.title, true, "", nullptr, nullptr};
-        auto* s = renderCover(in);
-        EXPECT_LT(meanLuminance(s, 0, 100), base) << coverStyleToString(style);
-        cairo_surface_destroy(s);
-    }
-    cairo_surface_destroy(plain);
-}
-
-TEST(LibraryStoreTest, everyCoverStyleIdRoundTrips) {
-    for (auto style: allStyles()) {
-        EXPECT_EQ(coverStyleFromString(coverStyleToString(style)), style) << coverStyleToString(style);
-    }
-    EXPECT_EQ(coverStyleFromString("contorno"), std::nullopt);
-}
-
-TEST(LibraryStoreTest, roundTripWithNewStyle) {
+TEST(LibraryStoreTest, theDrawnCoversOfAmbitus1ShowThePageAndKeepTheColourAndTheImage) {
     TempDir d;
-    const auto file = d.path / "cfg" / "library.ini";
-    const fs::path notebook = u8"/cadernos/Análise complexa.xopp";
+    const auto file = d.path / "library.ini";
+    const fs::path notebook = u8"/cadernos/Análise.xopp";
     {
         LibraryStore s(file);
-        s.setCover(notebook, Cover{CoverStyle::Julia, "#8a3b2e", 4, {}});
+        s.setCover(notebook, Cover{CoverStyle::Plain, "#8a3b2e", "/img/capa.png"});
         ASSERT_TRUE(s.save());
     }
+    std::stringstream text;
+    text << std::ifstream(file).rdbuf();
+    std::string ini = text.str();
+    const auto at = ini.find("style=plain");
+    ASSERT_NE(at, std::string::npos);
+    std::ofstream(file) << ini.replace(at, 11, "style=julia\nseed=4");
     LibraryStore s(file);
-    EXPECT_EQ(s.cover(notebook), (Cover{CoverStyle::Julia, "#8a3b2e", 4, {}}));
-}
-
-TEST(LibraryCover, suggestedStyleIsStableAndGenerative) {
-    for (const char* name: {"Cálculo I", "Física II", "Química", "Álgebra Linear", "EDOs", "Topologia"}) {
-        const auto style = suggestedStyle(name);
-        EXPECT_EQ(style, suggestedStyle(name)) << name;
-        EXPECT_NE(style, CoverStyle::Linen) << name;
-        EXPECT_NE(style, CoverStyle::Page) << name;
-        EXPECT_NE(style, CoverStyle::Plain) << name;
-    }
-    std::set<CoverStyle> seen;
-    for (int i = 0; i < 60; i++) {
-        seen.insert(suggestedStyle("Caderno " + std::to_string(i)));
-    }
-    EXPECT_GE(seen.size(), 12u);
-}
-
-// Not a check: with AMBITUS_COVER_DUMP set, writes the 22 styles (seed 0) on a dark and a light cover, for a contact
-// sheet.
-TEST(LibraryCover, contactSheetDump) {
-    const char* dir = g_getenv("AMBITUS_COVER_DUMP");
-    if (!dir) {
-        GTEST_SKIP() << "set AMBITUS_COVER_DUMP to write the contact sheet";
-    }
-    for (const char* colour: {"#5b3f78", "#f2efe6"}) {
-        for (auto style: allStyles()) {
-            CoverInput in{Cover{style, colour, 0, {}},
-                          "Equações Diferenciais Ordinárias e Parciais",
-                          true,
-                          "",
-                          nullptr,
-                          nullptr};
-            cairo_surface_t* s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 152, 200);
-            cairo_t* cr = cairo_create(s);
-            drawCover(cr, 152, 200, in);
-            cairo_destroy(cr);
-            cairo_surface_flush(s);
-            const std::string name =
-                    std::string(dir) + "/sheet-" + (colour + 1) + "-" + coverStyleToString(style) + ".png";
-            cairo_surface_write_to_png(s, name.c_str());
-            cairo_surface_destroy(s);
-        }
-    }
+    EXPECT_EQ(s.cover(notebook), (Cover{CoverStyle::Page, "#8a3b2e", "/img/capa.png"}));
 }

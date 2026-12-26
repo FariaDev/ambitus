@@ -32,18 +32,10 @@ std::string summaVault();
 /// Whether Summa has been set up on this computer (it has a config)
 bool summaInstalled();
 
-/// The two dots of the accent (graphite, violet), as the settings draw them, with a ring on `accent` ("graphite" or
-/// "violet"; anything else marks graphite, the default of Summa). The dots do not take clicks: the accent is read from
-/// the state of Summa, and Ambitus has nowhere of its own to keep a choice yet.
-GtkWidget* makeAccentDots(const std::string& accent = "graphite");
-
 void applyTheme(Control* ctrl, int index);
-/// The icons: 0 coloured, 1 neutral (Lucide); applied at once
-int iconsIndex(Control* ctrl);
-void applyIcons(Control* ctrl, int index);
 /// Xournal++ keeps the locale and reads it when it starts: this applies the next time the program opens
 void applyLanguage(Control* ctrl, int index);
-/// The touchscreen, the tools of the buttons and the view follow, as the end of SettingsDialog::save
+/// The touchscreen, the tools of the buttons and the view follow
 void inputChanged(Control* ctrl);
 void applyFingerMovesPage(Control* ctrl, bool moves);
 void applyPenRadial(Control* ctrl, bool radial);

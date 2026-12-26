@@ -43,7 +43,7 @@ constexpr int CONTENT_MAX = 720;    // .settings-content of the Summa
 constexpr int CONTENT_GUTTER = 96;  // 48 px at each side of the rows
 constexpr int FOLDER_FIELD = 300;
 
-enum Section : size_t { NOTEBOOKS, PEN, TOOLS, APPEARANCE, SUMMA, ADVANCED, SECTIONS };
+enum Section : size_t { NOTEBOOKS, PEN, TOOLS, APPEARANCE, SUMMA, SECTIONS };
 
 std::string sectionName(size_t s) {
     switch (s) {
@@ -316,7 +316,6 @@ void SettingsCard::buildSections() {
     buildTools();
     buildAppearance();
     buildSumma();
-    buildAdvanced();
 }
 
 SettingsCard::Row& SettingsCard::addRow(size_t section, const std::string& title, const std::string& description,
@@ -562,14 +561,6 @@ void SettingsCard::buildAppearance() {
            makeSegmented({_("System"), _("Light"), _("Dark")}, settingsapply::themeIndex(ctrl),
                          [this](int i) { settingsapply::applyTheme(ctrl, i); }));
 
-    addRow(APPEARANCE, _("Icons"), "",
-           makeSegmented({_("Coloured"), _("Neutral")}, settingsapply::iconsIndex(ctrl),
-                         [this](int i) { settingsapply::applyIcons(ctrl, i); }));
-
-    // the accent of Summa lives in the state of that app: Ambitus shows the one chosen there (library/SummaState.h)
-    GtkWidget* dots = settingsapply::makeAccentDots(library::loadSummaState().accent);
-    addRow(APPEARANCE, _("Accent color"), _("the same as Summa; change it there"), dots);
-
     // the language: Xournal++ keeps the locale and reads it when it starts
     addRow(APPEARANCE, _("Language"), _("applies the next time Ambitus opens"),
            makeSegmented({"Português", "English"}, languageIndex(settings->getPreferredLocale()),
@@ -602,15 +593,6 @@ void SettingsCard::buildSumma() {
             SUMMA, _("Search handwriting too"), _("pages with ink go to your model and become text for the search"),
             settings->getAmbitusSearchInk(), [this](bool on) { ctrl->getSettings()->setAmbitusSearchInk(on); },
             settings->getAmbitusSummaBridge());
-}
-
-void SettingsCard::buildAdvanced() {
-    GtkWidget* button = gtk_button_new_with_label(_("Open the full Xournal++ Preferences"));
-    addClass(button, "amb-set-btn");
-    clickOf(button, [this] { openFullPreferences(); });
-    addBlock(ADVANCED, _("Open the full Xournal++ Preferences"),
-             _("LaTeX, audio, input devices, default file names, plugins and everything else that Xournal++ offers."),
-             button);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -814,12 +796,6 @@ void SettingsCard::customizePalette() {
                 return G_SOURCE_REMOVE;
             },
             c);
-}
-
-void SettingsCard::openFullPreferences() {
-    Control* c = ctrl;
-    close(false);
-    c->showSettings();  // the dialog of Xournal++, with everything
 }
 
 }  // namespace ambitus

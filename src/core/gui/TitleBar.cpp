@@ -30,7 +30,7 @@ GtkWidget* iconButton(const char* icon, const char* action, const char* tooltip)
 }  // namespace
 
 TitleBar::TitleBar(GtkWindow* window, GMenuModel* menu, std::function<void(EditorMode)> onMode):
-        window(window), moreMenu([window] { return window; }), onMode(std::move(onMode)) {
+        moreMenu([window] { return window; }), onMode(std::move(onMode)) {
     moreMenu.setFallbackAccels(menu);
     // the tab menu (right button on a tab) closes through this action, with the index of the tab
     if (G_IS_ACTION_MAP(window)) {
@@ -109,15 +109,15 @@ TitleBar::TitleBar(GtkWindow* window, GMenuModel* menu, std::function<void(Edito
     modes = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
     addClass(modes, "amb-modes");
     gtk_widget_set_valign(modes, GTK_ALIGN_CENTER);
-    const char* names[3] = {_("Classic"), _("Studio"), _("Focus")};
-    const char* tips[3] = {_("All the toolbars"), _("A floating palette above the page"), _("Only the page")};
+    const char* names[2] = {_("Studio"), _("Focus")};
+    const char* tips[2] = {_("A floating palette above the page"), _("Only the page")};
     GSList* group = nullptr;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         GtkWidget* b = gtk_radio_button_new_with_label(group, names[i]);
         group = gtk_radio_button_get_group(GTK_RADIO_BUTTON(b));
         gtk_toggle_button_set_mode(GTK_TOGGLE_BUTTON(b), false);  // a button, not a radio dot
         gtk_widget_set_tooltip_text(b, tips[i]);
-        g_object_set_data(G_OBJECT(b), "amb-mode", GINT_TO_POINTER(i));
+        g_object_set_data(G_OBJECT(b), "amb-mode", GINT_TO_POINTER(i + 1));
         g_signal_connect(b, "toggled", G_CALLBACK(+[](GtkToggleButton* t, TitleBar* self) {
                              if (self->updating || !gtk_toggle_button_get_active(t)) {
                                  return;
@@ -216,7 +216,7 @@ void TitleBar::setModesShown(bool shown) {
 
 void TitleBar::setMode(EditorMode mode) {
     updating = true;
-    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(modeButtons[static_cast<int>(mode)]), true);
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(modeButtons[static_cast<int>(mode) - 1]), true);
     updating = false;
 }
 

@@ -1,8 +1,8 @@
 #include "Control.h"
 
-#include <algorithm>  // for max
-#include <cstdlib>    // for size_t
-#include <exception>  // for exce...
+#include <algorithm>   // for max
+#include <cstdlib>     // for size_t
+#include <exception>   // for exce...
 #include <functional>  // for bind
 #include <iterator>    // for end
 #include <memory>      // for make...
@@ -11,14 +11,14 @@
 #include <string>      // for string
 #include <utility>     // for move
 
-#include "ambitus/Board.h"                                       // for pageTemplate
-#include "ambitus/BoardShift.h"                                  // for ShiftUndoAction
-#include "ambitus/Drafts.h"                                      // for isDraft
+#include "ambitus/Board.h"       // for pageTemplate
+#include "ambitus/BoardShift.h"  // for ShiftUndoAction
+#include "ambitus/Drafts.h"      // for isDraft
+#include "ambitus/LiveSave.h"
+#include "ambitus/Recovery.h"
 #include "ambitus/RestoreTabs.h"                                 // for restoretabs::serialize
 #include "ambitus/SideTab.h"                                     // for sidetab::afterErase
 #include "ambitus/SummaPoll.h"                                   // for SummaPoller
-#include "ambitus/LiveSave.h"
-#include "ambitus/Recovery.h"
 #include "ambitus/Versions.h"                                    // for followMove
 #include "control/AudioController.h"                             // for Audi...
 #include "control/ClipboardHandler.h"                            // for Clip...
@@ -65,7 +65,6 @@
 #include "gui/dialog/PageTemplateDialog.h"                       // for Page...
 #include "gui/dialog/SelectBackgroundColorDialog.h"              // for Sele...
 #include "gui/dialog/SelectOpacityDialog.h"                      // for Opac...
-#include "gui/dialog/SettingsDialog.h"                           // for Sett...
 #include "gui/dialog/ToolbarManageDialog.h"                      // for Tool...
 #include "gui/dialog/XojOpenDlg.h"                               // for XojO...
 #include "gui/dialog/XojSaveDlg.h"                               // for XojS...
@@ -1568,141 +1567,6 @@ void Control::changeColorOfSelection() {
     }
 }
 
-void Control::showSettings() {
-    // take note of some settings before to compare with after
-    struct {
-        Color selectionColor;
-        bool verticalSpace;
-        int verticalSpaceAmountAbove;
-        int verticalSpaceAmountBelow;
-        bool horizontalSpace;
-        int horizontalSpaceAmountRight;
-        int horizontalSpaceAmountLeft;
-        bool unlimitedScrolling;
-        StylusCursorType stylusCursorType;
-        bool highlightPosition;
-        SidebarNumberingStyle sidebarStyle;
-        std::optional<std::filesystem::path> colorPaletteSetting;
-        RecolorParameters recolorParameters;
-    } settingsBeforeDialog = {
-            settings->getBorderColor(),
-            settings->getAddVerticalSpace(),
-            settings->getAddVerticalSpaceAmountAbove(),
-            settings->getAddVerticalSpaceAmountBelow(),
-            settings->getAddHorizontalSpace(),
-            settings->getAddHorizontalSpaceAmountRight(),
-            settings->getAddHorizontalSpaceAmountLeft(),
-            settings->getUnlimitedScrolling(),
-            settings->getStylusCursorType(),
-            settings->isHighlightPosition(),
-            settings->getSidebarNumberingStyle(),
-            settings->getColorPaletteSetting(),
-            settings->getRecolorParameters(),
-    };
-
-    auto dlg = xoj::popup::PopupWindowWrapper<SettingsDialog>(
-            this->gladeSearchPath, settings, this,
-            std::vector<fs::path>{Util::getBuiltInPaletteDirectoryPath(), Util::getCustomPaletteDirectoryPath()},
-            [ctrl = this, settingsBeforeDialog]() {
-                Settings* settings = ctrl->getSettings();
-                MainWindow* win = ctrl->win;
-                XournalView* xournal = win->getXournal();
-                // note which settings have changed and act accordingly
-                if (settingsBeforeDialog.selectionColor != settings->getBorderColor()) {
-                    xournal->forceUpdatePagenumbers();
-                }
-
-                if (!settings->getUnlimitedScrolling() &&
-                    (settingsBeforeDialog.verticalSpace != settings->getAddVerticalSpace() ||
-                     settingsBeforeDialog.horizontalSpace != settings->getAddHorizontalSpace() ||
-                     settingsBeforeDialog.verticalSpaceAmountAbove != settings->getAddVerticalSpaceAmountAbove() ||
-                     settingsBeforeDialog.horizontalSpaceAmountRight != settings->getAddHorizontalSpaceAmountRight() ||
-                     settingsBeforeDialog.verticalSpaceAmountBelow != settings->getAddVerticalSpaceAmountBelow() ||
-                     settingsBeforeDialog.horizontalSpaceAmountLeft != settings->getAddHorizontalSpaceAmountLeft())) {
-                    xournal->layoutPages();
-                    double const xChange =
-                            (settings->getAddHorizontalSpace() ? settings->getAddHorizontalSpaceAmountLeft() : 0) -
-                            (settingsBeforeDialog.horizontalSpace ? settingsBeforeDialog.horizontalSpaceAmountLeft : 0);
-                    const double yChange =
-                            (settings->getAddVerticalSpace() ? settings->getAddVerticalSpaceAmountAbove() : 0) -
-                            (settingsBeforeDialog.verticalSpace ? settingsBeforeDialog.verticalSpaceAmountAbove : 0);
-
-                    win->getLayout()->scrollRelative(xChange, yChange);
-                }
-
-                if (settingsBeforeDialog.unlimitedScrolling != settings->getUnlimitedScrolling()) {
-                    const int xUnlimited = static_cast<int>(win->getLayout()->getVisibleRect().width);
-                    const int yUnlimited = static_cast<int>(win->getLayout()->getVisibleRect().height);
-                    const double xChange =
-                            settingsBeforeDialog.unlimitedScrolling ?
-                                    -xUnlimited + (settingsBeforeDialog.horizontalSpace ?
-                                                           settingsBeforeDialog.horizontalSpaceAmountLeft :
-                                                           0) :
-                                    xUnlimited - (settingsBeforeDialog.horizontalSpace ?
-                                                          settingsBeforeDialog.horizontalSpaceAmountLeft :
-                                                          0);
-                    const double yChange =
-                            settingsBeforeDialog.unlimitedScrolling ?
-                                    -yUnlimited + (settingsBeforeDialog.verticalSpace ?
-                                                           settingsBeforeDialog.verticalSpaceAmountAbove :
-                                                           0) :
-                                    yUnlimited - (settingsBeforeDialog.verticalSpace ?
-                                                          settingsBeforeDialog.verticalSpaceAmountAbove :
-                                                          0);
-
-                    xournal->layoutPages();
-                    win->getLayout()->scrollRelative(xChange, yChange);
-                }
-
-                if (settingsBeforeDialog.stylusCursorType != settings->getStylusCursorType() ||
-                    settingsBeforeDialog.highlightPosition != settings->isHighlightPosition()) {
-                    ctrl->getCursor()->updateCursor();
-                }
-
-
-                bool reloadToolbars = false;
-                if (settingsBeforeDialog.colorPaletteSetting.has_value() &&
-                    settingsBeforeDialog.colorPaletteSetting.value() != settings->getColorPaletteSetting()) {
-                    ctrl->loadPaletteFromSettings();
-                    ctrl->getWindow()->getToolMenuHandler()->updateColorToolItems(ctrl->getPalette());
-                    reloadToolbars = true;
-                }
-
-                if (settingsBeforeDialog.recolorParameters != settings->getRecolorParameters()) {
-                    ctrl->getWindow()->getToolMenuHandler()->updateColorToolItemsRecoloring(
-                            settings->getRecolorParameters().recolorizeMainView ?
-                                    std::make_optional(settings->getRecolorParameters().recolor) :
-                                    std::nullopt);
-                    reloadToolbars = true;
-                }
-
-                if (reloadToolbars) {
-                    ctrl->getWindow()->reloadToolbars();
-                }
-
-                ctrl->getSidebar()->saveSize();
-                ctrl->win->updateScrollbarSidebarPosition();
-                ctrl->updateWindowTitle();
-
-                ctrl->enableAutosave(settings->isAutosaveEnabled());
-
-                ctrl->zoom->setZoomStep(settings->getZoomStep() / 100.0);
-                ctrl->zoom->setZoomStepScroll(settings->getZoomStepScroll() / 100.0);
-                ctrl->win->setDPI();
-
-                if (settingsBeforeDialog.sidebarStyle != settings->getSidebarNumberingStyle()) {
-                    ctrl->getSidebar()->layout();
-                }
-
-                xournal->getHandRecognition()->reload();
-                ctrl->win->updateColorscheme();
-
-                ctrl->getActionDatabase()->setActionState(Action::TOGGLE_TOUCH_DRAWING,
-                                                          settings->getTouchDrawingEnabled());
-            });
-    dlg.show(GTK_WINDOW(this->win->getWindow()));
-}
-
 static std::unique_ptr<Document> createNewDocument(Control* ctrl, fs::path filepath,
                                                    const std::optional<PageTemplateSettings>& pageTemplate) {
     auto newDoc = std::make_unique<Document>(ctrl);
@@ -2705,9 +2569,11 @@ auto Control::loadViewMode(ViewModeId mode) -> bool {
     if (!settings->loadViewMode(mode)) {
         return false;
     }
-    this->win->setMenubarVisible(settings->isMenubarVisible());
     this->win->setToolbarVisible(settings->isToolbarVisible());
     this->win->setSidebarVisible(settings->isSidebarVisible());
+    if (mode == PresetViewModeIds::VIEW_MODE_DEFAULT) {
+        this->win->applyEditorMode();  // back from the presentation: the bars and the column of the mode
+    }
     setFullscreen(settings->isFullscreen());
     return false;
 }
