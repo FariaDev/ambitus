@@ -270,9 +270,11 @@ void Settings::loadDefault() {
     this->ambitusSetupKeyRead = false;
     this->ambitusLook = AMBITUS_LOOK;
     this->ambitusLookRead = false;
-    this->editorMode = 1;
     this->ambitusPaletteTools.clear();
     this->ambitusPaletteColors.clear();
+    this->ambitusMarkerColors.clear();
+    this->ambitusBarSide.clear();
+    this->ambitusBarComplete = false;
     this->ambitusPaletteFavorites.clear();
     this->ambitusRadialSlots.clear();
     this->restoreLineWidthEnabled = false;
@@ -750,9 +752,6 @@ void Settings::parseItem(xmlDocPtr doc, xmlNodePtr cur) {
         this->snapRecognizedShapesEnabled = xmlStrcmp(value, reinterpret_cast<const xmlChar*>("true")) == 0;
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("scratchOutEnabled")) == 0) {
         this->scratchOutEnabled = xmlStrcmp(value, reinterpret_cast<const xmlChar*>("true")) == 0;
-    } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("editorMode")) == 0) {
-        // 0 was the Classic mode of Ambitus 1: it opens as the Studio
-        this->editorMode = std::clamp<int>(g_ascii_strtoll(reinterpret_cast<const char*>(value), nullptr, 10), 1, 2);
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusHoldToSnap")) == 0) {
         this->ambitusHoldToSnap = xmlStrcmp(value, reinterpret_cast<const xmlChar*>("true")) == 0;
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusToolKeys")) == 0) {
@@ -793,6 +792,12 @@ void Settings::parseItem(xmlDocPtr doc, xmlNodePtr cur) {
         this->ambitusPaletteTools = reinterpret_cast<const char*>(value);
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusPaletteColors")) == 0) {
         this->ambitusPaletteColors = reinterpret_cast<const char*>(value);
+    } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusMarkerColors")) == 0) {
+        this->ambitusMarkerColors = reinterpret_cast<const char*>(value);
+    } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusBarSide")) == 0) {
+        this->ambitusBarSide = reinterpret_cast<const char*>(value);
+    } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusBarComplete")) == 0) {
+        this->ambitusBarComplete = xmlStrcmp(value, reinterpret_cast<const xmlChar*>("true")) == 0;
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusPaletteFavorites")) == 0) {
         this->ambitusPaletteFavorites = reinterpret_cast<const char*>(value);
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusRadialSlots")) == 0) {
@@ -1317,9 +1322,11 @@ void Settings::save() {
     SAVE_BOOL_PROP(ambitusSetupDone);
     SAVE_INT_PROP(ambitusLook);
     SAVE_STRING_PROP(ambitusNotebooksFolder);
-    SAVE_INT_PROP(editorMode);
     SAVE_STRING_PROP(ambitusPaletteTools);
     SAVE_STRING_PROP(ambitusPaletteColors);
+    SAVE_STRING_PROP(ambitusMarkerColors);
+    SAVE_STRING_PROP(ambitusBarSide);
+    SAVE_BOOL_PROP(ambitusBarComplete);
     SAVE_STRING_PROP(ambitusPaletteFavorites);
     SAVE_STRING_PROP(ambitusRadialSlots);
     SAVE_BOOL_PROP(restoreLineWidthEnabled);
@@ -2507,6 +2514,7 @@ AMBITUS_BOOL_SETTING(KeepVersions, ambitusKeepVersions)
 AMBITUS_BOOL_SETTING(SummaBridge, ambitusSummaBridge)
 AMBITUS_BOOL_SETTING(SearchInk, ambitusSearchInk)
 AMBITUS_BOOL_SETTING(StudioPages, ambitusStudioPages)
+AMBITUS_BOOL_SETTING(BarComplete, ambitusBarComplete)
 AMBITUS_BOOL_SETTING(OpenTabsFromLastTime, ambitusOpenTabsFromLastTime)
 #undef AMBITUS_BOOL_SETTING
 
@@ -2612,16 +2620,6 @@ void Settings::setAmbitusStylusRadial(bool radial) {
     save();
 }
 
-void Settings::setEditorMode(int mode) {
-    if (this->editorMode == mode) {
-        return;
-    }
-    this->editorMode = mode;
-    save();
-}
-
-auto Settings::getEditorMode() const -> int { return this->editorMode; }
-
 void Settings::setAmbitusPaletteTools(const std::string& tools) {
     if (this->ambitusPaletteTools == tools) {
         return;
@@ -2641,6 +2639,26 @@ void Settings::setAmbitusPaletteColors(const std::string& colors) {
 }
 
 auto Settings::getAmbitusPaletteColors() const -> const std::string& { return this->ambitusPaletteColors; }
+
+void Settings::setAmbitusMarkerColors(const std::string& colors) {
+    if (this->ambitusMarkerColors == colors) {
+        return;
+    }
+    this->ambitusMarkerColors = colors;
+    save();
+}
+
+auto Settings::getAmbitusMarkerColors() const -> const std::string& { return this->ambitusMarkerColors; }
+
+void Settings::setAmbitusBarSide(const std::string& side) {
+    if (this->ambitusBarSide == side) {
+        return;
+    }
+    this->ambitusBarSide = side;
+    save();
+}
+
+auto Settings::getAmbitusBarSide() const -> const std::string& { return this->ambitusBarSide; }
 
 void Settings::setAmbitusPaletteFavorites(const std::string& favorites) {
     if (this->ambitusPaletteFavorites == favorites) {

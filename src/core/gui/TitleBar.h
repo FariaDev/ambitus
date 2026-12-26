@@ -1,11 +1,11 @@
 /*
  * Ambitus
  *
- * The title bar of the window (client side decorations): the ∂ mark, the tabs (the
- * library, then one per open document), the screen modes (Studio, Focus),
- * undo and the "⋯" menu: the few things that live nowhere else (new, open, export,
- * settings...), in the style of the Summa menus (PopupMenu). The rest of the menu bar
- * is found with the command box (Ctrl+K), which reads the same menu model.
+ * The title bar of the window (client side decorations): the tabs (the library, then one per open document) and, in the
+ * editor, the page on screen (it opens the column of the pages), the search, "Only the page", the "⋯" menu and
+ * "Check", which sends the page to Summa in the colour of the subject. The menu has what is done with the notebook, and
+ * in the library what makes or opens one, in the style of the Summa menus (PopupMenu). The rest of the menu bar is
+ * found with the command box (Ctrl+K), which reads the same menu model.
  *
  * @license GNU GPLv2 or later
  */
@@ -21,8 +21,6 @@
 #include "gui/PopupMenu.h"
 
 namespace ambitus {
-
-enum class EditorMode { STUDIO = 1, FOCUS = 2 };
 
 /// A tab of the strip, as shown
 struct TabItem {
@@ -45,7 +43,17 @@ struct TabItem {
 class TitleBar {
 public:
     /// menu: the model of the menu bar; the "⋯" takes the shortcuts that only it knows
-    TitleBar(GtkWindow* window, GMenuModel* menu, std::function<void(EditorMode)> onMode);
+    TitleBar(GtkWindow* window, GMenuModel* menu);
+
+    /// What the bar needs from the editor
+    struct Editor {
+        std::function<void()> togglePages;
+        std::function<void()> onlyPage;
+        std::function<void(GtkWidget* anchor)> newPage;  ///< opens the menu of the papers of a new page
+        std::function<void(PopupMenu&, GtkWidget* box)> fillPaper;
+        std::function<void(PopupMenu&, GtkWidget* box)> fillLayers;
+        std::function<int()> zoomPercent;
+    };
 
     ~TitleBar();
     TitleBar(const TitleBar&) = delete;
@@ -66,10 +74,17 @@ public:
 
     /// The library hides what only makes sense in the editor
     void setEditorShown(bool editor);
-    /// A board has no screen modes
-    void setModesShown(bool shown);
-    /// Marks the mode without calling back
-    void setMode(EditorMode mode);
+    void setEditor(Editor e) { editor = std::move(e); }
+    /// The page on screen (from 0) and how many there are
+    void setPage(size_t page, size_t count);
+    /// The column of the pages is open
+    void setPagesShown(bool shown);
+    /// A board has no pages
+    void setBoard(bool board);
+    /// "Check" is there while the notebooks are shared with Summa
+    void setCheckShown(bool shown);
+    /// Only the page is on screen: the bar goes, with the buttons of the window
+    void setHidden(bool hidden);
 
     /// The tabs of the documents; the library tab is active when none of them is
     void setTabs(std::vector<TabItem> items);
@@ -87,6 +102,9 @@ private:
     static constexpr int MENU_WIDTH = 292;  ///< px of the column of the "⋯" menu (300 with the padding, as in the r6)
 
     void openMenu();
+    void refreshEditorButtons();
+    /// "Check" takes the colour of the subject of the notebook
+    void colorCheck();
     /// The menu of a document tab (right button): close it
     void openTabMenu(GtkWidget* tab, size_t index);
     void rebuildTabs();
@@ -107,15 +125,19 @@ private:
     std::function<void(size_t)> onBeside;
     std::function<void(size_t)> onClose;
     std::function<void(size_t)> onRename;
-    GtkWidget* modes = nullptr;
-    GtkWidget* undo = nullptr;
+    GtkWidget* pageButton = nullptr;
+    GtkWidget* pageLabel = nullptr;
+    GtkWidget* search = nullptr;
+    GtkWidget* onlyPage = nullptr;
+    GtkWidget* check = nullptr;
+    GtkCssProvider* checkColor = nullptr;
     GtkWidget* more = nullptr;
     PopupMenu moreMenu;
-    GtkWidget* modeButtons[2] = {};
-    std::function<void(EditorMode)> onMode;
+    Editor editor;
+    GtkWindow* window = nullptr;
     bool editorShown = true;
-    bool modesShown = true;
-    bool updating = false;
+    bool board = false;
+    bool checkShown = true;
 };
 
 }  // namespace ambitus

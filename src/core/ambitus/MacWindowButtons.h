@@ -21,4 +21,7 @@ namespace ambitus::macwindow {
 /// the window realized (its NSWindow exists then); calling it again only puts the style back.
 void useSystemWindowButtons(GtkWindow* window, int barHeight, std::function<void(bool)> onFullscreen);
 
+/// Takes the system buttons off the window, or puts them back (while only the page is on screen)
+void setSystemButtonsHidden(GtkWindow* window, bool hidden);
+
 }  // namespace ambitus::macwindow

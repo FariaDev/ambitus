@@ -101,6 +101,10 @@ public:
     xoj::util::Rectangle<double> getVisibleRect();
 
 
+    /// Ambitus: room at the ends of the notebook for what lies over the page (the bar of the tools). Returns whether it
+    /// changed: the pages must be laid out again then
+    bool setRoom(int top, int bottom, int left, int right);
+
     /// recalculate and resize Layout
     void recalculate();
 
@@ -206,6 +210,11 @@ private:
 
     XournalView* view = nullptr;
     ScrollHandling* scrollHandling = nullptr;
+
+    int roomTop = 0;  ///< See setRoom
+    int roomBottom = 0;
+    int roomLeft = 0;
+    int roomRight = 0;
 
     std::vector<size_t> previouslyVisiblePages;  ///< indexes of pages with XojPageView::isVisible() == true
 

@@ -614,19 +614,24 @@ public:
     void setAmbitusSideRatio(double ratio);
     double getAmbitusSideRatio() const;
 
-    /// Ambitus: screen mode of the editor (1 studio, 2 focus)
-    void setEditorMode(int mode);
-    int getEditorMode() const;
-
-    /// Ambitus: the tools of the Studio palette, ids separated by commas (empty: the default ones)
+    /// Ambitus: the tools pinned to the simple bar, ids separated by commas (empty: the default ones)
     void setAmbitusPaletteTools(const std::string& tools);
     const std::string& getAmbitusPaletteTools() const;
 
-    /// Ambitus: the colours of the Studio palette, RRGGBB separated by commas (empty: the default ones)
+    /// Ambitus: the colours of the bar, RRGGBB separated by commas (empty: the default ones): of the pen, of the marker
     void setAmbitusPaletteColors(const std::string& colors);
     const std::string& getAmbitusPaletteColors() const;
+    void setAmbitusMarkerColors(const std::string& colors);
+    const std::string& getAmbitusMarkerColors() const;
 
-    /// Ambitus: the favourite pens of the Studio palette, "tool:RRGGBB:size" separated by semicolons (empty: none)
+    /// Ambitus: where the bar of the tools is: "top", "left", "right", or else the bottom
+    void setAmbitusBarSide(const std::string& side);
+    const std::string& getAmbitusBarSide() const;
+    /// Ambitus: the bar has every tool, instead of the pinned ones
+    void setAmbitusBarComplete(bool complete);
+    bool getAmbitusBarComplete() const;
+
+    /// Ambitus: the favourite pens of the bar, "tool:RRGGBB:size" separated by semicolons (empty: none)
     void setAmbitusPaletteFavorites(const std::string& favorites);
     const std::string& getAmbitusPaletteFavorites() const;
     void setAmbitusRadialSlots(const std::string& slots);
@@ -1249,12 +1254,12 @@ private:
     int ambitusLook{};           ///< which defaults of the bar and palette the file has taken (see load())
     bool ambitusLookRead{};
 
-    /// Ambitus: screen mode of the editor
-    int editorMode{};
-
-    /// Ambitus: tools and colours of the Studio palette, as saved
+    /// Ambitus: the bar of the tools, as saved
     std::string ambitusPaletteTools;
     std::string ambitusPaletteColors;
+    std::string ambitusMarkerColors;
+    std::string ambitusBarSide;
+    bool ambitusBarComplete{};
     std::string ambitusPaletteFavorites;
     std::string ambitusRadialSlots;
 

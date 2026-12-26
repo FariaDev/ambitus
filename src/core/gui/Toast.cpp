@@ -139,7 +139,7 @@ gboolean Toast::onChildPosition(GtkOverlay* overlay, GtkWidget* w, GdkRectangle*
     alloc->width = std::min(natural.width, areaW);
     alloc->height = natural.height;
     alloc->x = x + (areaW - alloc->width) / 2;
-    alloc->y = y + areaH - alloc->height;
+    alloc->y = y + areaH - alloc->height - self->roomBelow;
     return true;
 }
 

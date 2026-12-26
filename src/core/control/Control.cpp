@@ -690,18 +690,7 @@ void Control::setShowSidebar(bool enabled) {
     }
 }
 
-void Control::setShowToolbar(bool enabled) {
-    win->setToolbarVisible(enabled);
-    actionDB->setActionState(Action::SHOW_TOOLBAR, enabled);
-
-    if (settings->isToolbarVisible() != enabled &&
-        settings->getActiveViewMode() == PresetViewModeIds::VIEW_MODE_DEFAULT) {
-        settings->setToolbarVisible(enabled);
-        ViewMode viewMode = settings->getViewModes()[PresetViewModeIds::VIEW_MODE_DEFAULT];
-        viewMode.showToolbar = enabled;
-        settings->setViewMode(PresetViewModeIds::VIEW_MODE_DEFAULT, viewMode);
-    }
-}
+void Control::setShowToolbar(bool enabled) { win->setOnlyPage(!enabled); }
 
 void Control::setShowMenubar(bool enabled) {
     win->setMenubarVisible(enabled);
@@ -1350,7 +1339,7 @@ void Control::setBoardOpen(bool board) {
     // a board is seen whole from far away; notebooks keep the usual limit
     zoom->setMinimumZoomReal(board ? ambitus::board::MIN_ZOOM : DEFAULT_ZOOM_MIN);
     if (win) {
-        win->applyEditorMode();
+        win->applyLayout();
         gtk_widget_queue_draw(win->getXournal()->getWidget());
     }
 }
@@ -2569,11 +2558,8 @@ auto Control::loadViewMode(ViewModeId mode) -> bool {
     if (!settings->loadViewMode(mode)) {
         return false;
     }
-    this->win->setToolbarVisible(settings->isToolbarVisible());
-    this->win->setSidebarVisible(settings->isSidebarVisible());
-    if (mode == PresetViewModeIds::VIEW_MODE_DEFAULT) {
-        this->win->applyEditorMode();  // back from the presentation: the bars and the column of the mode
-    }
+    // Ambitus: the full screen and the presentation have only the page
+    this->win->setOnlyPage(mode != PresetViewModeIds::VIEW_MODE_DEFAULT);
     setFullscreen(settings->isFullscreen());
     return false;
 }

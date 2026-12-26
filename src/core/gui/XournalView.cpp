@@ -24,7 +24,7 @@
 #include "control/zoom/ZoomControl.h"            // for ZoomControl
 #include "gui/MainWindow.h"                      // for MainWindow
 #include "gui/PdfFloatingToolbox.h"              // for PdfFloatingToolbox
-#include "gui/StudioPalette.h"                   // for callPaletteFavorite
+#include "gui/WritingBar.h"                   // for callPaletteFavorite
 #include "gui/inputdevices/GeometryToolInputHandler.h"  // for GeometryToolInputHandler
 #include "gui/inputdevices/HandRecognition.h"    // for HandRecognition
 #include "gui/inputdevices/InputContext.h"       // for InputContext
@@ -339,22 +339,16 @@ auto XournalView::onKeyPressEvent(const KeyEvent& event) -> bool {
         }
     }
 
-    // Ambitus: with favourite pens in the Studio palette, the keys 1-4 call them instead of changing the colour
+    // Ambitus: with favourite pens in the bar, the keys 1-4 call them instead of changing the colour
     if (!state && keyval >= GDK_KEY_1 && keyval <= GDK_KEY_4) {
         if (ambitus::callPaletteFavorite(control, keyval - GDK_KEY_1)) {
             return true;
         }
     }
 
-    // Switch color on number key
-    auto& colors = control->getWindow()->getToolMenuHandler()->getColorToolItems();
-    if (!state && (keyval >= GDK_KEY_0) && (keyval < GDK_KEY_0 + std::min((std::size_t)10, colors.size()))) {
-        std::size_t index = std::min(colors.size() - 1, (std::size_t)(9 + (keyval - GDK_KEY_0)) % 10);
-        const auto& colorToolItem = colors.at(index);
-        if (auto* db = control->getActionDatabase(); db->isActionEnabled(Action::TOOL_COLOR)) {
-            control->getActionDatabase()->fireChangeActionState(Action::TOOL_COLOR, colorToolItem->getColor());
-        }
-        return true;
+    // Ambitus: else the numbers are the colours of the bar, of the pen or of the marker
+    if (!state && keyval >= GDK_KEY_1 && keyval <= GDK_KEY_9) {
+        return ambitus::callPaletteColor(control, keyval - GDK_KEY_1);
     }
     return false;
 }

@@ -381,7 +381,7 @@ struct ActionProperties<Action::SHOW_SIDEBAR> {
 template <>
 struct ActionProperties<Action::SHOW_TOOLBAR> {
     using state_type = bool;
-    static state_type initialState(Control* ctrl) { return ctrl->getSettings()->isToolbarVisible(); }
+    static constexpr state_type initialState(Control*) { return true; }  // Ambitus: false is the Focus
     static void callback(GSimpleAction*, GVariant* p, Control* ctrl) { ctrl->setShowToolbar(g_variant_get_boolean(p)); }
 };
 

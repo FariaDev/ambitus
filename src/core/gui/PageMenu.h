@@ -39,6 +39,9 @@ public:
     void open(const InputEvent& e);
     void close();
 
+    /// The types of paper that the page can have, the current one with a check, as items of `box`
+    static void addPapers(Control* control, PopupMenu& menu, GtkWidget* box);
+
     static constexpr int WIDTH = 220;  ///< px of the column of items
 
 private:

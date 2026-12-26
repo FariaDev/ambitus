@@ -377,8 +377,24 @@ void Layout::computePrecalculated() {
         pc.paddingRight += settings->getAddHorizontalSpaceAmountRight();
     }
 
+    pc.paddingTop += roomTop;
+    pc.paddingBottom += roomBottom;
+    pc.paddingLeft += roomLeft;
+    pc.paddingRight += roomRight;
+
     recomputeCenteringPaddingUnsafe(gtk_widget_get_allocated_width(view->getWidget()),
                                     gtk_widget_get_allocated_height(view->getWidget()));
+}
+
+bool Layout::setRoom(int top, int bottom, int left, int right) {
+    if (top == roomTop && bottom == roomBottom && left == roomLeft && right == roomRight) {
+        return false;
+    }
+    roomTop = top;
+    roomBottom = bottom;
+    roomLeft = left;
+    roomRight = right;
+    return true;
 }
 
 void Layout::recomputeCenteringPaddingUnsafe(int allocWidth, int allocHeight) {

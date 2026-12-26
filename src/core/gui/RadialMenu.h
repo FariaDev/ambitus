@@ -29,7 +29,7 @@
 
 #include <gtk/gtk.h>
 
-#include "gui/StudioPalette.h"
+#include "gui/WritingBar.h"
 #include "gui/inputdevices/InputEvents.h"
 
 class Control;

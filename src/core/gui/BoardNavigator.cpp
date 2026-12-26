@@ -111,6 +111,14 @@ BoardNavigator::~BoardNavigator() {
     }
 }
 
+void BoardNavigator::setOnLeft(bool left) {
+    for (GtkWidget* w: {map, pill}) {
+        gtk_widget_set_halign(w, left ? GTK_ALIGN_START : GTK_ALIGN_END);
+        gtk_widget_set_margin_start(w, left ? 16 : 0);
+        gtk_widget_set_margin_end(w, left ? 0 : 16);
+    }
+}
+
 void BoardNavigator::setVisible(bool v) {
     visible = v;
     gtk_widget_set_visible(map, v);

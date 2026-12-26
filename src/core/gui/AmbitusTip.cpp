@@ -148,7 +148,7 @@ void ensureWindow(GtkWidget* ref) {
 }
 
 /// Where the tip goes: centred above the button, GAP px from it; below it if the button is in the upper half of the
-/// window or there is no room above; always inside the window of the button
+/// window or there is no room above; always inside the window of the button. Beside it in a bar that stands
 void place(GtkWidget* button, GtkWidget* top) {
     Shared& s = shared();
     GtkRequisition size;
@@ -169,6 +169,16 @@ void place(GtkWidget* button, GtkWidget* top) {
     // cover the tabs
     if (y < oy || by + bh / 2 < th / 2) {
         y = oy + by + bh + GAP;
+    }
+    // a bar that stands at a side of the page: the tip goes beside it, over the page
+    for (GtkWidget* w = button; w && w != top; w = gtk_widget_get_parent(w)) {
+        if (gtk_style_context_has_class(gtk_widget_get_style_context(w), "amb-bar")) {
+            if (gtk_widget_get_allocated_height(w) > gtk_widget_get_allocated_width(w)) {
+                x = bx < tw / 2 ? ox + bx + bw + GAP : ox + bx - GAP - size.width;
+                y = oy + by + (bh - size.height) / 2;
+            }
+            break;
+        }
     }
     x = std::clamp(x, ox, std::max(ox, ox + tw - size.width));
     y = std::clamp(y, oy, std::max(oy, oy + th - size.height));

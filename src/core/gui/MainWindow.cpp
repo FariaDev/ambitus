@@ -39,6 +39,7 @@
 #include "gui/ToolitemDragDrop.h"                       // for ToolitemDragDrop
 #include "gui/inputdevices/InputEvents.h"               // for INPUT_DEVICE_TOUC...
 #include "gui/menus/menubar/Menubar.h"                  // for Menubar
+#include "gui/Layout.h"
 #include "gui/scroll/ScrollHandling.h"                  // for ScrollHandling
 #include "gui/sidebar/Sidebar.h"                        // for Sidebar
 #include "gui/toolbarMenubar/AbstractToolItem.h"        // for AbstractToolItem
@@ -74,7 +75,7 @@
 #include "SettingsCard.h"
 #include "SetupCard.h"
 #include "SidePane.h"
-#include "StudioPalette.h"       // for StudioPalette
+#include "WritingBar.h"       // for WritingBar
 #include "TitleBar.h"            // for TitleBar
 #include "Toast.h"               // for Toast
 #include "ToolbarDefinitions.h"  // for TOOLBAR_DEFINITIO...
@@ -94,8 +95,8 @@
 using std::string;
 
 namespace {
-/// Ambitus: the width of the column of the pages beside the Studio, in px
-constexpr int STUDIO_PAGES_WIDTH = 120;
+/// Ambitus: the width of the column of the pages, in px
+constexpr int PAGES_COLUMN_WIDTH = 120;
 }  // namespace
 
 static void themeCallback(GObject*, GParamSpec*, gpointer data) { static_cast<MainWindow*>(data)->updateColorscheme(); }
@@ -184,11 +185,15 @@ MainWindow::MainWindow(GladeSearchpath* gladeSearchPath, Control* control, GtkAp
 
     for (size_t i = 0; i < TOOLBAR_DEFINITIONS_LEN; i++) {
         this->toolbarWidgets[i].reset(get(TOOLBAR_DEFINITIONS[i].guiName), xoj::util::ref);
+        if (i < TBFloatFirst) {  // Ambitus: the tools are in the WritingBar
+            gtk_widget_set_no_show_all(this->toolbarWidgets[i].get(), true);
+            gtk_widget_hide(this->toolbarWidgets[i].get());
+        }
     }
 
     initXournalWidget();
     this->growHandle = std::make_unique<ambitus::PageGrowHandle>(control, xournal.get(), overlay);
-    this->studioPalette = std::make_unique<ambitus::StudioPalette>(control, overlay, winXournal);
+    this->writingBar = std::make_unique<ambitus::WritingBar>(control, overlay, winXournal);
     this->radialMenu = std::make_unique<ambitus::RadialMenu>(control, xournal.get(), overlay);
     this->pageMenu = std::make_unique<ambitus::PageMenu>(control, xournal.get(), overlay);
     this->radialMenu->setPageMenu(this->pageMenu.get());
@@ -199,13 +204,32 @@ MainWindow::MainWindow(GladeSearchpath* gladeSearchPath, Control* control, GtkAp
     gtk_box_pack_end(GTK_BOX(gtk_widget_get_parent(winXournal)), versionsPanel->getWidget(), false, false, 0);
     // Ambitus: the notebook beside the one in the window, in the other half of the split (starts hidden)
     this->sidePane = std::make_unique<ambitus::SidePane>(control, sideSplit);
-    // the palette of the Studio follows the pages on the left while the divider moves and the window is resized
+    // the bar of the tools follows the pages on the left while the divider moves and the window is resized
     g_signal_connect(sideSplit, "notify::position",
-                     G_CALLBACK(+[](GtkWidget*, GParamSpec*, MainWindow* self) { self->placeStudioPalette(); }), this);
+                     G_CALLBACK(+[](GtkWidget*, GParamSpec*, MainWindow* self) { self->placeWritingBar(); }), this);
     g_signal_connect_after(sideSplit, "size-allocate",
-                           G_CALLBACK(+[](GtkWidget*, GdkRectangle*, MainWindow* self) { self->placeStudioPalette(); }),
+                           G_CALLBACK(+[](GtkWidget*, GdkRectangle*, MainWindow* self) { self->placeWritingBar(); }),
                            this);
     this->toast = std::make_unique<ambitus::Toast>(overlay, winXournal);
+    writingBar->setOnPlaced([this] { updateBarRoom(); });
+
+    showAllButton = gtk_button_new_with_label(_("Show everything"));
+    gtk_button_set_image(GTK_BUTTON(showAllButton), gtk_image_new_from_icon_name("xopp-show-all", GTK_ICON_SIZE_BUTTON));
+    gtk_button_set_always_show_image(GTK_BUTTON(showAllButton), true);
+    gtk_widget_set_focus_on_click(showAllButton, false);
+    gtk_style_context_add_class(gtk_widget_get_style_context(showAllButton), "amb-show-all");
+    gtk_widget_set_halign(showAllButton, GTK_ALIGN_END);
+    gtk_widget_set_valign(showAllButton, GTK_ALIGN_START);
+    gtk_widget_set_margin_top(showAllButton, 16);
+    gtk_widget_set_margin_end(showAllButton, 16);
+    gtk_widget_set_margin_bottom(showAllButton, 16);
+    gtk_widget_set_margin_start(showAllButton, 16);
+    g_signal_connect_swapped(showAllButton, "clicked", G_CALLBACK(+[](MainWindow* self) { self->showEverything(); }),
+                             this);
+    gtk_widget_show_all(showAllButton);
+    gtk_widget_set_no_show_all(showAllButton, true);
+    gtk_widget_hide(showAllButton);
+    gtk_overlay_add_overlay(overlay, showAllButton);
     ambitus::CommandPalette::Notebooks paletteBooks;
     paletteBooks.all = [this] { return library->allNotebooks(); };
     paletteBooks.recent = [this] { return library->recentNotebooks(); };
@@ -321,16 +345,13 @@ void MainWindow::populate(GladeSearchpath* gladeSearchPath) {
 
     createToolbar();
 
-    setToolbarVisible(control->getSettings()->isToolbarVisible());
-
-    // Ambitus: our own title bar, with the modes and the whole menu under "⋯"
-    titleBar = std::make_unique<ambitus::TitleBar>(GTK_WINDOW(this->window), menubar->getModel(),
-                                                   [this](ambitus::EditorMode m) { setEditorMode(m); });
+    // Ambitus: our own title bar, with the tabs, the page and the menu under "⋯"
+    titleBar = std::make_unique<ambitus::TitleBar>(GTK_WINDOW(this->window), menubar->getModel());
     gtk_window_set_titlebar(GTK_WINDOW(this->window), titleBar->getWidget());
 #ifdef __APPLE__
     titleBar->setContentTop(contentTop);
 #endif
-    titleBar->setMode(static_cast<ambitus::EditorMode>(control->getSettings()->getEditorMode()));
+    initTitleBarMenus();
     titleBar->setTabCallbacks(
             [this](size_t i) {
                 if (i < control->getTabs().size()) {
@@ -351,8 +372,54 @@ void MainWindow::populate(GladeSearchpath* gladeSearchPath) {
     titleBar->setEditorShown(!isLibraryShown());
 }
 
-void MainWindow::placeStudioPalette() {
-    if (!studioPalette) {
+void MainWindow::initTitleBarMenus() {
+    ambitus::TitleBar::Editor editor;
+    editor.togglePages = [this] { togglePagesColumn(); };
+    editor.onlyPage = [this] { setOnlyPage(true); };
+    editor.newPage = [this](GtkWidget* anchor) { openNewPageMenu(anchor); };
+    editor.fillPaper = [this](ambitus::PopupMenu& menu, GtkWidget* box) {
+        ambitus::PageMenu::addPapers(control, menu, box);
+    };
+    editor.fillLayers = [this](ambitus::PopupMenu& menu, GtkWidget* box) {
+        auto* layers = control->getLayerController();
+        const auto now = layers->getCurrentLayerId();
+        for (auto id = layers->getLayerCount(); id > 0; id--) {  // the one on top first, as they lie
+            menu.addCallItem(box, id == now ? "xopp-check" : nullptr, layers->getLayerNameById(id).c_str(),
+                             [layers, id] { layers->switchToLay(id); });
+        }
+        menu.addSeparator(box);
+        menu.addItem(box, "xopp-plus", C_("Title bar menu", "New layer"), "layer-new-above-current", nullptr);
+        menu.addItem(box, "xopp-trash-danger", C_("Title bar menu", "Delete this layer"), "layer-delete", nullptr, true);
+    };
+    editor.zoomPercent = [this] {
+        auto* zoom = control->getZoomControl();
+        return static_cast<int>(std::lround(100 * zoom->getZoomReal()));
+    };
+    titleBar->setEditor(std::move(editor));
+}
+
+void MainWindow::updateBarRoom() {
+    // a board has no ends, and in the Focus the bar is out of the way
+    const bool clear = !onlyPage && !isLibraryShown() && !control->isBoardOpen();
+    const int room = clear ? writingBar->thickness() : 0;
+    const auto side = writingBar->side();
+    using ambitus::BarSide;
+    if (xournal->getLayout()->setRoom(side == BarSide::TOP ? room : 0, side == BarSide::BOTTOM ? room : 0,
+                                      side == BarSide::LEFT ? room : 0, side == BarSide::RIGHT ? room : 0)) {
+        xournal->layoutPages();
+    }
+    toast->setRoomBelow(side == BarSide::BOTTOM && !onlyPage ? writingBar->thickness() : 0);
+    // "Show everything" is at a corner that the bar does not come to
+    gtk_widget_set_valign(showAllButton, side == BarSide::TOP ? GTK_ALIGN_END : GTK_ALIGN_START);
+    gtk_widget_set_halign(showAllButton, side == BarSide::RIGHT ? GTK_ALIGN_START : GTK_ALIGN_END);
+    if (boardNavigator) {
+        boardNavigator->setOnLeft(side == BarSide::RIGHT);
+    }
+    gtk_widget_queue_resize(get("mainOverlay"));
+}
+
+void MainWindow::placeWritingBar() {
+    if (!writingBar) {
         return;
     }
     GtkWidget* editorOverlay = get("mainOverlay");
@@ -360,17 +427,17 @@ void MainWindow::placeStudioPalette() {
     int top = 0;
     if (!sidePane || !sidePane->isShown() ||
         !gtk_widget_translate_coordinates(winXournal, editorOverlay, 0, 0, &left, &top)) {
-        studioPalette->setSpan(0, 0);
+        writingBar->setSpan(0, 0);
         return;
     }
     const int right = gtk_widget_get_allocated_width(editorOverlay) - left - gtk_widget_get_allocated_width(winXournal);
-    studioPalette->setSpan(left, std::max(0, right));
+    writingBar->setSpan(left, std::max(0, right));
 }
 
 void MainWindow::tabsChanged() {
     if (sidePane) {
         sidePane->show(control->getSideNotebook());
-        placeStudioPalette();
+        placeWritingBar();
     }
     if (!titleBar) {
         return;
@@ -409,9 +476,31 @@ void MainWindow::tabsChanged() {
     updateDraftPill();
 }
 
-void MainWindow::setEditorMode(ambitus::EditorMode mode) {
-    control->getSettings()->setEditorMode(static_cast<int>(mode));
-    applyEditorMode();
+void MainWindow::setOnlyPage(bool on) {
+    if (on == onlyPage) {
+        return;
+    }
+    onlyPage = on;
+    applyLayout();
+    if (on) {
+        gtk_widget_grab_focus(xournal->getWidget());
+        showToast(_("The tools open with the right button, or at the edge where the bar is"));
+    } else {
+        toast->hide();
+    }
+    control->getActionDatabase()->setActionState(Action::SHOW_TOOLBAR, !on);
+}
+
+void MainWindow::showEverything() {
+    auto* db = control->getActionDatabase();
+    if (control->getSettings()->getActiveViewMode() == PresetViewModeIds::VIEW_MODE_DEFAULT) {
+        setOnlyPage(false);
+        return;
+    }
+    // the full screen and the presentation end through their own actions, which keep the menu in step
+    const auto mode = control->getSettings()->getActiveViewMode();
+    db->fireChangeActionState(
+            mode == PresetViewModeIds::VIEW_MODE_PRESENTATION ? Action::PRESENTATION_MODE : Action::FULLSCREEN, false);
 }
 
 void MainWindow::selectionChanged() {
@@ -420,69 +509,35 @@ void MainWindow::selectionChanged() {
     }
 }
 
-void MainWindow::applyEditorMode() {
+void MainWindow::applyLayout() {
     auto* settings = control->getSettings();
-    auto mode = static_cast<ambitus::EditorMode>(settings->getEditorMode());
-    // a board has its own layout: the palette above, no modes (the setting is left alone)
-    const bool board = control->isBoardOpen() && !isLibraryShown();
-    if (board) {
-        mode = ambitus::EditorMode::STUDIO;
-    }
-    bool focus = mode == ambitus::EditorMode::FOCUS;
-    // the column of the pages is the Studio's alone: not in Focus, and not on a board
-    const bool studioPages = mode == ambitus::EditorMode::STUDIO && !board && settings->getAmbitusStudioPages();
-    // the whole menu is under "⋯" in the title bar (and in the bar of the system on macOS)
+    const bool editor = !isLibraryShown();
+    const bool board = control->isBoardOpen() && editor;
+    const bool focus = onlyPage && editor;
+    // the menu bar is in the title bar (and in the bar of the system on macOS)
     gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(this->window), false);
-    updateStudioZoom();  // before the visibility of the bars, which counts the items of the bottom one
-    updateStudioPageItems();
-    for (size_t i = 0; i < TOOLBAR_DEFINITIONS_LEN; i++) {
-        if (i >= TBFloatFirst && i <= TBFloatLast) {
-            continue;  // the floating toolbox keeps its own
-        }
-        GtkWidget* w = this->toolbarWidgets[i].get();
-        bool bottom = std::string_view(TOOLBAR_DEFINITIONS[i].guiName).starts_with("tbBottom");
-        bool show = bottom && !focus && !board && settings->isToolbarVisible() &&
-                    gtk_toolbar_get_n_items(GTK_TOOLBAR(w)) != 0;
-        gtk_widget_set_visible(w, show);
-    }
-    setStudioPages(studioPages);  // before the sidebar: the column takes its place in the Studio
-    setSidebarVisible(studioPages);
-    if (studioPalette) {
+    const bool pages = !focus && !board && settings->getAmbitusStudioPages();
+    setPagesColumn(pages);  // before the sidebar: the column takes its place
+    setSidebarVisible(pages);
+    if (writingBar) {
         if (focus) {
-            studioPalette->setRevealOnHover();
+            writingBar->setRevealOnHover();
         } else {
-            studioPalette->setVisible(mode == ambitus::EditorMode::STUDIO);
+            writingBar->setVisible(true);
         }
+        updateBarRoom();
     }
     if (boardNavigator) {
-        boardNavigator->setVisible(board);
+        boardNavigator->setVisible(board && !focus);
     }
-    selectionChanged();  // the bar over the selection exists in the Studio and Focus modes only
-    // the Studio mode keeps a band above the pages for the palette, in the colour of the canvas
-    gtk_widget_set_margin_top(winXournal, mode == ambitus::EditorMode::STUDIO ? 60 : 0);
-    {
-        static GtkCssProvider* band = nullptr;
-        GtkWidget* contents = get("boxContents");
-        if (!band) {
-            band = gtk_css_provider_new();
-            gtk_style_context_add_provider(gtk_widget_get_style_context(contents), GTK_STYLE_PROVIDER(band),
-                                           GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
-        }
-        auto c = ambitus::stageColor(settings, darkMode);
-        if (board) {  // the band is part of the board: the colour of its paper
-            control->getDocument()->lock_shared();
-            if (auto p = control->getDocument()->getPage(0)) {
-                c = p->getBackgroundColor();
-            }
-            control->getDocument()->unlock_shared();
-        }
-        char css[96];
-        g_snprintf(css, sizeof(css), "box { background-color: #%02x%02x%02x; }", c.red, c.green, c.blue);
-        gtk_css_provider_load_from_data(band, css, -1, nullptr);
+    if (showAllButton) {
+        gtk_widget_set_visible(showAllButton, focus);
     }
+    selectionChanged();
     if (titleBar) {
-        titleBar->setMode(mode);
-        titleBar->setModesShown(!board);
+        titleBar->setBoard(board);
+        titleBar->setCheckShown(settings->getAmbitusSummaBridge());
+        titleBar->setHidden(focus);
     }
 }
 
@@ -585,7 +640,6 @@ void MainWindow::showNewNotebook(const fs::path& folder) {
             page.setBackgroundType(paperType(r.paper));
             page.setBackgroundColor(Colors::white);
             control->newFile(r.file, page);
-            setEditorMode(ambitus::EditorMode::STUDIO);
         }
         if (!r.file.empty() && r.size != PageSize::INFINITE && library) {
             library->setNotebookPaper(r.file, ambitus::settingsrows::paperId(r.paper));  // the paper of new pages
@@ -643,7 +697,6 @@ void MainWindow::makeDraft(ambitus::newnotebook::Paper paper, ambitus::newnotebo
     } else {
         control->newFile(file,
                          ambitus::drafts::pageTemplate(control->getSettings()->getPageTemplateSettings(), paper, size));
-        setEditorMode(ambitus::EditorMode::STUDIO);
         if (library && size != ambitus::newnotebook::PageSize::INFINITE) {
             library->setNotebookPaper(file, ambitus::settingsrows::paperId(paper));  // the paper of new pages
         }
@@ -904,7 +957,9 @@ gboolean MainWindow::draftPillPosition(GtkOverlay*, GtkWidget* w, GdkRectangle* 
     alloc->width = std::min(natural.width, areaW);
     alloc->height = natural.height;
     alloc->x = x + (areaW - alloc->width) / 2;
-    alloc->y = y + areaH - alloc->height;
+    // away from the bar of the tools: at the top when it lies at the bottom
+    const bool above = self->writingBar->side() == ambitus::BarSide::BOTTOM;
+    alloc->y = above ? y : y + areaH - alloc->height;
     return true;
 }
 
@@ -1198,22 +1253,18 @@ void MainWindow::openPalettePanel() {
         showEditor();
         moved = true;
     }
-    if (static_cast<ambitus::EditorMode>(control->getSettings()->getEditorMode()) != ambitus::EditorMode::STUDIO &&
-        !control->isBoardOpen()) {
-        setEditorMode(ambitus::EditorMode::STUDIO);  // the palette is only there in the Studio mode
+    if (onlyPage) {
+        showEverything();
         moved = true;
     }
-    if (!studioPalette) {
-        return;
-    }
     if (!moved) {
-        studioPalette->openPanel();
+        writingBar->openPanel();
         return;
     }
-    // the panel is a popover of the palette: it needs the palette on screen, one turn of the main loop later
+    // the panel is a popover of the bar: it needs the bar on screen, one turn of the main loop later
     g_idle_add(
             +[](gpointer d) -> gboolean {
-                static_cast<MainWindow*>(d)->studioPalette->openPanel();
+                static_cast<MainWindow*>(d)->writingBar->openPanel();
                 return G_SOURCE_REMOVE;
             },
             this);
@@ -1232,7 +1283,7 @@ void MainWindow::showLibrary() {
     tabsChanged();
     if (titleBar) {
         titleBar->setEditorShown(false);
-        applyEditorMode();
+        applyLayout();
     }
 }
 
@@ -1243,7 +1294,7 @@ void MainWindow::showEditor() {
     tabsChanged();
     if (titleBar) {
         titleBar->setEditorShown(true);
-        applyEditorMode();
+        applyLayout();
     }
 }
 
@@ -1680,14 +1731,14 @@ void MainWindow::updatePanedPosition(int contentWidth) {
     }
 }
 
-bool MainWindow::sidebarOnRight() const { return control->getSettings()->isSidebarOnRight() && !studioPagesShown; }
+bool MainWindow::sidebarOnRight() const { return control->getSettings()->isSidebarOnRight() && !pagesColumnShown; }
 
 int MainWindow::sidebarWidthNow() const {
-    return studioPagesShown ? STUDIO_PAGES_WIDTH : control->getSettings()->getSidebarWidth();
+    return pagesColumnShown ? PAGES_COLUMN_WIDTH : control->getSettings()->getSidebarWidth();
 }
 
-void MainWindow::setStudioPages(bool shown) {
-    if (shown == studioPagesShown) {
+void MainWindow::setPagesColumn(bool shown) {
+    if (shown == pagesColumnShown) {
         return;
     }
     Sidebar* sidebar = control->getSidebar();
@@ -1695,26 +1746,14 @@ void MainWindow::setStudioPages(bool shown) {
         // the width of the sidebar is saved before the column takes its place (in the column it does not save)
         sidebar->saveSize();
     }
-    studioPagesShown = shown;
+    pagesColumnShown = shown;
     if (sidebar) {
         sidebar->setStudioColumn(shown);
     }
-    if (studioPagesButton) {
-        // GTK emits "clicked" when the state is set here: the handler of the button must not take it as a click
-        studioPagesSyncing = true;
-        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(studioPagesButton), shown);
-        studioPagesSyncing = false;
+    if (titleBar) {
+        titleBar->setPagesShown(shown);
     }
     updateScrollbarSidebarPosition();  // the side and the width follow the column
-}
-
-void MainWindow::setToolbarVisible(bool visible) {
-    Settings* settings = control->getSettings();
-
-    settings->setToolbarVisible(visible);
-    if (titleBar) {
-        applyEditorMode();  // which of the bars show depends on the mode
-    }
 }
 
 void MainWindow::setMenubarVisible(bool visible) {
@@ -1779,11 +1818,6 @@ void MainWindow::toolbarSelected(ToolbarData* d) {
 }
 
 auto MainWindow::clearToolbar() -> const ToolbarData* {
-    // the Studio zoom buttons go with the bars they were put in
-    this->studioZoomItems.clear();
-    this->studioPageItems.clear();
-    this->studioPagesButton = nullptr;
-
     if (this->selectedToolbar != nullptr) {
         for (size_t i = 0; i < TOOLBAR_DEFINITIONS_LEN; i++) {
             ToolMenuHandler::unloadToolbar(this->toolbarWidgets[i].get());
@@ -1797,195 +1831,19 @@ auto MainWindow::clearToolbar() -> const ToolbarData* {
 void MainWindow::loadToolbar(ToolbarData* d) {
     this->selectedToolbar = d;
 
-    for (size_t i = 0; i < TOOLBAR_DEFINITIONS_LEN; i++) {
+    // Ambitus: only the floating toolbox is left of the bars of Xournal++; the tools are in the WritingBar
+    for (size_t i = TBFloatFirst; i <= TBFloatLast; i++) {
         this->toolbar->load(d, this->toolbarWidgets[i].get(), TOOLBAR_DEFINITIONS[i].propName,
                             TOOLBAR_DEFINITIONS[i].horizontal);
     }
 
-    this->updateStudioZoom();
-    this->updateStudioPageItems();
     this->floatingToolbox->flagRecalculateSizeRequired();
 }
 
-void MainWindow::updateStudioZoom() {
-    GtkWidget* bottom = nullptr;
-    for (size_t i = 0; i < TOOLBAR_DEFINITIONS_LEN; i++) {
-        if (std::string_view(TOOLBAR_DEFINITIONS[i].guiName) == "tbBottom1") {
-            bottom = this->toolbarWidgets[i].get();
-            break;
-        }
-    }
-    if (!bottom) {
-        return;
-    }
-
-    auto mode = static_cast<ambitus::EditorMode>(control->getSettings()->getEditorMode());
-    const bool board = control->isBoardOpen() && !isLibraryShown();
-    const bool studio = (mode == ambitus::EditorMode::STUDIO || board) && !isLibraryShown();
-
-    if (!studio) {
-        for (GtkToolItem* it: studioZoomItems) {
-            if (gtk_widget_get_parent(GTK_WIDGET(it)) == bottom) {
-                gtk_container_remove(GTK_CONTAINER(bottom), GTK_WIDGET(it));
-            }
-        }
-        studioZoomItems.clear();
-        return;
-    }
-    if (!studioZoomItems.empty() || this->toolbar->getToolItems().empty()) {
-        return;  // already there, or the tool items are not built yet
-    }
-
-    // the bottom bar alone has no zoom: the buttons of the preset are in the top bar, which the Studio hides
-    std::vector<std::string> present;
-    int position = -1;
-    const int count = gtk_toolbar_get_n_items(GTK_TOOLBAR(bottom));
-    for (int i = 0; i < count; i++) {
-        GtkWidget* widget = GTK_WIDGET(gtk_toolbar_get_nth_item(GTK_TOOLBAR(bottom), i));
-        if (auto* data = ToolitemDragDrop::metadataGetMetadata(widget); data && data->item) {
-            present.push_back(data->item->getId());
-            if (data->item->getId() == "ZOOM_SLIDER") {
-                position = i;  // the zoom buttons go before the slider, as in the other bars
-            }
-        }
-    }
-
-    for (const char* id: {"ZOOM_OUT", "ZOOM_IN", "ZOOM_FIT"}) {
-        if (std::find(present.begin(), present.end(), id) != present.end()) {
-            continue;  // the preset already brings this one in its bottom bar
-        }
-        for (const auto& item: this->toolbar->getToolItems()) {
-            if (item->getId() != id) {
-                continue;
-            }
-            auto toolItem = item->createToolItem(true);
-            gtk_toolbar_insert(GTK_TOOLBAR(bottom), GTK_TOOL_ITEM(toolItem.get()), position);
-            ToolitemDragDrop::attachMetadata(toolItem.get(), -1, item.get());
-            this->studioZoomItems.push_back(GTK_TOOL_ITEM(toolItem.get()));
-            if (position >= 0) {
-                position++;
-            }
-            break;
-        }
-    }
-}
-
-GtkWidget* MainWindow::studioBottomBar() const {
-    for (size_t i = 0; i < TOOLBAR_DEFINITIONS_LEN; i++) {
-        if (std::string_view(TOOLBAR_DEFINITIONS[i].guiName) == "tbBottom1") {
-            return this->toolbarWidgets[i].get();
-        }
-    }
-    return nullptr;
-}
-
-/// Ambitus: whether a widget is or holds a spin button (the page spinner of the bar holds one)
-static bool holdsSpinButton(GtkWidget* w) {
-    if (GTK_IS_SPIN_BUTTON(w)) {
-        return true;
-    }
-    if (!GTK_IS_CONTAINER(w)) {
-        return false;
-    }
-    bool found = false;
-    GList* children = gtk_container_get_children(GTK_CONTAINER(w));
-    for (GList* l = children; l != nullptr && !found; l = l->next) {
-        found = holdsSpinButton(GTK_WIDGET(l->data));
-    }
-    g_list_free(children);
-    return found;
-}
-
-void MainWindow::updateStudioPageItems() {
-    GtkWidget* bottom = studioBottomBar();
-    if (!bottom) {
-        return;
-    }
-
-    auto mode = static_cast<ambitus::EditorMode>(control->getSettings()->getEditorMode());
-    const bool board = control->isBoardOpen() && !isLibraryShown();
-    const bool studio = mode == ambitus::EditorMode::STUDIO && !board && !isLibraryShown();
-    if (!studio) {
-        for (GtkToolItem* it: studioPageItems) {
-            if (gtk_widget_get_parent(GTK_WIDGET(it)) == bottom) {
-                gtk_container_remove(GTK_CONTAINER(bottom), GTK_WIDGET(it));
-            }
-        }
-        studioPageItems.clear();
-        studioPagesButton = nullptr;
-        return;
-    }
-    if (!studioPageItems.empty()) {
-        return;
-    }
-
-    // "Pages" at the left of the bar: it opens and closes the column of the page thumbnails
-    IconNameHelper icons(control->getSettings());
-    GtkWidget* button = gtk_toggle_button_new();
-    GtkWidget* content = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget* icon =
-            gtk_image_new_from_icon_name(icons.iconName("sidebar-page-preview").c_str(), GTK_ICON_SIZE_SMALL_TOOLBAR);
-    gtk_box_pack_start(GTK_BOX(content), icon, false, false, 0);
-    gtk_box_pack_start(GTK_BOX(content), gtk_label_new(_("Pages")), false, false, 0);
-    gtk_container_add(GTK_CONTAINER(button), content);
-    gtk_widget_set_tooltip_text(button, _("Show or hide the pages beside the page"));
-    g_signal_connect_swapped(button, "clicked", G_CALLBACK(+[](MainWindow* self) {
-                                 if (!self->studioPagesSyncing) {  // a click of the user, not the state of the setting
-                                     self->toggleStudioPages();
-                                 }
-                             }),
-                             this);
-    gtk_widget_show_all(button);
-    studioPagesSyncing = true;  // the handler above ignores this "clicked" (GTK sends it when the state is set)
-    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(button), studioPagesShown);
-    studioPagesSyncing = false;
-    studioPagesButton = button;
-
-    GtkToolItem* toggle = gtk_tool_item_new();
-    gtk_container_add(GTK_CONTAINER(toggle), button);
-    gtk_widget_show_all(GTK_WIDGET(toggle));
-    GtkToolItem* separator = gtk_separator_tool_item_new();
-    gtk_widget_show(GTK_WIDGET(separator));
-    gtk_toolbar_insert(GTK_TOOLBAR(bottom), toggle, 0);
-    gtk_toolbar_insert(GTK_TOOLBAR(bottom), separator, 1);
-
-    // "+ Page" right after "Page n of m": the main part adds a page in the notebook's default paper right after the
-    // current one; the ▾ picks another paper for that one page
-    GtkWidget* addBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    gtk_style_context_add_class(gtk_widget_get_style_context(addBox), "amb-addpage");
-    GtkWidget* addButton = gtk_button_new_with_label(_("+ Page"));
-    gtk_style_context_add_class(gtk_widget_get_style_context(addButton), "amb-addpage-main");
-    gtk_widget_set_tooltip_text(addButton, _("New page after"));
-    g_signal_connect_swapped(addButton, "clicked", G_CALLBACK(+[](MainWindow* self) {
-                                 self->control->insertNewPage(self->control->getCurrentPageNo() + 1);
-                             }),
-                             this);
-    GtkWidget* arrowButton = gtk_button_new_with_label("▾");
-    gtk_style_context_add_class(gtk_widget_get_style_context(arrowButton), "amb-addpage-arrow");
-    gtk_widget_set_tooltip_text(arrowButton, _("Choose the paper of the new page"));
-    g_signal_connect(
-            arrowButton, "clicked",
-            G_CALLBACK(+[](GtkButton* button, MainWindow* self) { self->openNewPageMenu(GTK_WIDGET(button)); }), this);
-    gtk_box_pack_start(GTK_BOX(addBox), addButton, false, false, 0);
-    gtk_box_pack_start(GTK_BOX(addBox), arrowButton, false, false, 0);
-    GtkToolItem* add = gtk_tool_item_new();
-    gtk_container_add(GTK_CONTAINER(add), addBox);
-    gtk_widget_show_all(GTK_WIDGET(add));
-    int spinnerIndex = -1;
-    for (int i = 0; i < gtk_toolbar_get_n_items(GTK_TOOLBAR(bottom)); i++) {
-        if (holdsSpinButton(GTK_WIDGET(gtk_toolbar_get_nth_item(GTK_TOOLBAR(bottom), i)))) {
-            spinnerIndex = i;
-            break;
-        }
-    }
-    gtk_toolbar_insert(GTK_TOOLBAR(bottom), add, spinnerIndex < 0 ? 2 : spinnerIndex + 1);
-    studioPageItems = {toggle, separator, add};
-}
-
-void MainWindow::toggleStudioPages() {
+void MainWindow::togglePagesColumn() {
     auto* settings = control->getSettings();
     settings->setAmbitusStudioPages(!settings->getAmbitusStudioPages());
-    applyEditorMode();
+    applyLayout();
 }
 
 void MainWindow::reloadToolbars() {
@@ -2020,6 +1878,9 @@ void MainWindow::createToolbar() {
 
 void MainWindow::updatePageNumbers(size_t page, size_t pagecount, size_t pdfpage) {
     toolbar->setPageInfo(page, pagecount, pdfpage);
+    if (titleBar) {
+        titleBar->setPage(page, pagecount);
+    }
 }
 
 auto MainWindow::getMenubar() const -> Menubar* { return menubar.get(); }
@@ -2027,7 +1888,7 @@ auto MainWindow::getMenubar() const -> Menubar* { return menubar.get(); }
 void MainWindow::show(GtkWindow* parent) {
     gtk_widget_show(this->window);
     // after the menu bar is restored (queued in the constructor)
-    Util::execInUiThread([this]() { applyEditorMode(); });
+    Util::execInUiThread([this]() { applyLayout(); });
 }
 
 void MainWindow::setUndoDescription(const string& description) { menubar->setUndoDescription(description); }

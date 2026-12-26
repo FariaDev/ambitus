@@ -153,9 +153,9 @@ void Sidebar::setStudioColumn(bool studio) {
         }
         g_list_free(children);
         if (studio) {
-            gtk_style_context_add_class(gtk_widget_get_style_context(box), "amb-studio-pages");
+            gtk_style_context_add_class(gtk_widget_get_style_context(box), "amb-pages-column");
         } else {
-            gtk_style_context_remove_class(gtk_widget_get_style_context(box), "amb-studio-pages");
+            gtk_style_context_remove_class(gtk_widget_get_style_context(box), "amb-pages-column");
         }
     }
 

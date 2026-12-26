@@ -146,4 +146,12 @@ void useSystemWindowButtons(GtkWindow* window, int barHeight, std::function<void
     }
 }
 
+void setSystemButtonsHidden(GtkWindow* window, bool hidden) {
+    GdkWindow* gdkWindow = gtk_widget_get_window(GTK_WIDGET(window));
+    NSWindow* w = gdkWindow ? gdk_quartz_window_get_nswindow(gdkWindow) : nil;
+    for (NSWindowButton b: BUTTONS) {
+        [[w standardWindowButton:b] setHidden:hidden];
+    }
+}
+
 }  // namespace ambitus::macwindow

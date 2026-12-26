@@ -1,9 +1,11 @@
-#include "StudioPalette.h"
+#include "WritingBar.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <functional>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -26,14 +28,13 @@
 #include "FocusReveal.h"
 #include "MainWindow.h"
 #include "RadialMenu.h"
-#include "TitleBar.h"
 
 namespace ambitus {
 
 namespace {
 
-constexpr int PALETTE_TOP = 12;       ///< The palette's distance from the top of the window
-constexpr int REVEAL_DROP = 3;        ///< How far above its place it starts, in the Focus mode
+constexpr int BAR_EDGE = 18;    ///< The bar's distance from the edge it is at
+constexpr int REVEAL_DROP = 6;  ///< How far towards the edge it starts, when it comes back in the Focus
 constexpr guint REVEAL_POLL_MS = 50;  ///< How often the Focus mode looks at the pointer
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -41,48 +42,54 @@ constexpr guint REVEAL_POLL_MS = 50;  ///< How often the Focus mode looks at the
 // ---------------------------------------------------------------------------------------------------------------------
 
 enum class Kind {
-    TOOL,   ///< A tool of the select-tool action
-    MODE,   ///< A drawing type of the pen (a boolean action of the window)
-    AUDIO,  ///< The recording: a boolean action of the window, present only while the audio is on
+    TOOL,    ///< A tool of the select-tool action
+    MODE,    ///< A drawing type of the pen (a boolean action of the window)
+    TOGGLE,  ///< Something laid on the page (a boolean action of the window): it goes with any tool
 };
 
 struct Item {
     const char* id;
     Kind kind;
     ToolType tool;       ///< TOOL: the tool to select
-    const char* action;  ///< MODE and AUDIO: the action of the window, without "win."
+    const char* action;  ///< MODE and TOGGLE: the action of the window, without "win."
     const char* icon;
-    const char* name;  ///< In the panel
-    const char* tip;   ///< On the palette (null: the name)
+    const char* name;
     int group;
+    bool inComplete = true;  ///< Whether the complete bar has it (else only the panel, to be pinned)
 };
 
-constexpr const char* GROUPS[] = {N_("Write"), N_("Select"), N_("Shapes"), N_("Insert"), N_("Move")};
+constexpr const char* GROUPS[] = {N_("Write"), N_("Select"), N_("Shapes"), N_("Insert"), N_("Page tools")};
 
 constexpr Item ITEMS[] = {
-        {"pencil", Kind::TOOL, TOOL_PEN, nullptr, "xopp-tool-pencil", N_("Pen"), nullptr, 0},
-        {"highlighter", Kind::TOOL, TOOL_HIGHLIGHTER, nullptr, "xopp-tool-highlighter", N_("Marker"), nullptr, 0},
-        {"eraser", Kind::TOOL, TOOL_ERASER, nullptr, "xopp-tool-eraser", N_("Eraser"), nullptr, 0},
-        {"laser", Kind::TOOL, TOOL_LASER_POINTER_PEN, nullptr, "xopp-laser-pointer", N_("Laser pointer"), nullptr, 0},
+        {"pencil", Kind::TOOL, TOOL_PEN, nullptr, "xopp-tool-pencil", N_("Pen"), 0},
+        {"highlighter", Kind::TOOL, TOOL_HIGHLIGHTER, nullptr, "xopp-tool-highlighter", N_("Marker"), 0},
+        {"eraser", Kind::TOOL, TOOL_ERASER, nullptr, "xopp-tool-eraser", N_("Eraser"), 0},
+        {"laser", Kind::TOOL, TOOL_LASER_POINTER_PEN, nullptr, "xopp-laser-pointer", N_("Laser pointer"), 0},
 
-        {"lasso", Kind::TOOL, TOOL_SELECT_REGION, nullptr, "xopp-select-lasso", N_("Lasso"), N_("Selection"), 1},
-        {"rectsel", Kind::TOOL, TOOL_SELECT_RECT, nullptr, "xopp-select-rect", N_("Rectangle"), nullptr, 1},
-        {"objsel", Kind::TOOL, TOOL_SELECT_OBJECT, nullptr, "xopp-object-select", N_("Object"), nullptr, 1},
+        // the options of the lasso have the rectangle and the object too
+        {"lasso", Kind::TOOL, TOOL_SELECT_REGION, nullptr, "xopp-select-lasso", N_("Lasso"), 1},
+        {"rectsel", Kind::TOOL, TOOL_SELECT_RECT, nullptr, "xopp-select-rect", N_("Rectangle"), 1, false},
+        {"objsel", Kind::TOOL, TOOL_SELECT_OBJECT, nullptr, "xopp-object-select", N_("Object"), 1},
+        {"pdftext", Kind::TOOL, TOOL_SELECT_PDF_TEXT_LINEAR, nullptr, "xopp-select-pdf-text-ht", N_("Text of the PDF"),
+         1},
 
-        {"shapes", Kind::MODE, TOOL_NONE, "tool-draw-shape-recognizer", "xopp-shape-recognizer", N_("Shape recognizer"),
-         nullptr, 2},
-        {"line", Kind::MODE, TOOL_NONE, "tool-draw-line", "xopp-draw-line", N_("Line"), nullptr, 2},
-        {"arrow", Kind::MODE, TOOL_NONE, "tool-draw-arrow", "xopp-draw-arrow", N_("Arrow"), nullptr, 2},
-        {"rect", Kind::MODE, TOOL_NONE, "tool-draw-rectangle", "xopp-draw-rect", N_("Rectangle"), nullptr, 2},
-        {"ellipse", Kind::MODE, TOOL_NONE, "tool-draw-ellipse", "xopp-draw-ellipse", N_("Ellipse"), nullptr, 2},
+        {"shapes", Kind::MODE, TOOL_NONE, "tool-draw-shape-recognizer", "xopp-shape-recognizer", N_("Shapes"), 2},
+        {"line", Kind::MODE, TOOL_NONE, "tool-draw-line", "xopp-draw-line", N_("Line"), 2},
+        {"arrow", Kind::MODE, TOOL_NONE, "tool-draw-arrow", "xopp-draw-arrow", N_("Arrow"), 2},
+        {"rect", Kind::MODE, TOOL_NONE, "tool-draw-rectangle", "xopp-draw-rect", N_("Rectangle"), 2},
+        {"ellipse", Kind::MODE, TOOL_NONE, "tool-draw-ellipse", "xopp-draw-ellipse", N_("Ellipse"), 2},
+        {"spline", Kind::MODE, TOOL_NONE, "tool-draw-spline", "xopp-draw-spline", N_("Curve"), 2},
+        {"axes", Kind::MODE, TOOL_NONE, "tool-draw-coordinate-system", "xopp-draw-coordinate-system", N_("Axes"), 2},
 
-        {"text", Kind::TOOL, TOOL_TEXT, nullptr, "xopp-tool-text", N_("Text"), nullptr, 3},
-        {"latex", Kind::TOOL, TOOL_LATEX, nullptr, "xopp-tool-math-tex", N_("LaTeX"), nullptr, 3},
-        {"image", Kind::TOOL, TOOL_IMAGE, nullptr, "xopp-tool-image", N_("Image"), nullptr, 3},
-        {"vspace", Kind::TOOL, TOOL_VERTICAL_SPACE, nullptr, "xopp-vertical-space", N_("Vertical space"), nullptr, 3},
-        {"audio", Kind::AUDIO, TOOL_NONE, "audio-record", "xopp-audio-record", N_("Audio"), nullptr, 3},
+        {"text", Kind::TOOL, TOOL_TEXT, nullptr, "xopp-tool-text", N_("Text"), 3},
+        {"latex", Kind::TOOL, TOOL_LATEX, nullptr, "xopp-tool-math-tex", N_("Formula"), 3},
+        {"image", Kind::TOOL, TOOL_IMAGE, nullptr, "xopp-tool-image", N_("Image"), 3},
+        {"link", Kind::TOOL, TOOL_LINK, nullptr, "xopp-tool-link", N_("Link"), 3},
 
-        {"hand", Kind::TOOL, TOOL_HAND, nullptr, "xopp-hand", N_("Hand"), nullptr, 4},
+        {"hand", Kind::TOOL, TOOL_HAND, nullptr, "xopp-hand", N_("Move the page"), 4},
+        {"vspace", Kind::TOOL, TOOL_VERTICAL_SPACE, nullptr, "xopp-vertical-space", N_("Open space"), 4},
+        {"setsquare", Kind::TOGGLE, TOOL_NONE, "setsquare", "xopp-setsquare", N_("Setsquare"), 4},
+        {"compass", Kind::TOGGLE, TOOL_NONE, "compass", "xopp-compass", N_("Compass"), 4},
 };
 
 const Item* findItem(const std::string& id) {
@@ -107,9 +114,10 @@ GtkWidget* actionButton(const char* action, GVariant* target, const char* toolti
     return b;
 }
 
-GtkWidget* separator() {
-    GtkWidget* s = gtk_separator_new(GTK_ORIENTATION_VERTICAL);
-    addClass(s, "amb-pal-sep");
+/// Between two groups of the bar; `lying` when the bar is at the top or at the bottom
+GtkWidget* separator(bool lying) {
+    GtkWidget* s = gtk_separator_new(lying ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL);
+    addClass(s, lying ? "amb-pal-sep" : "amb-pal-sep-v");
     return s;
 }
 
@@ -408,17 +416,39 @@ GtkWidget* fontButton(Control* control) {
     return fb;
 }
 
-// what the favourites need from the palette, defined with it below
+// what the options need from the bar, defined with it below
 void saveFavorite(PaletteState* st, ToolType type);
 bool favoritesFull(PaletteState* st);
 void registerSaveButton(PaletteState* st, GtkWidget* button);
+void askColor(PaletteState* st);
+
+GtkWidget* panelImage(const char* icon, int pixels) {
+    GtkWidget* img = gtk_image_new_from_icon_name(icon, GTK_ICON_SIZE_MENU);
+    gtk_image_set_pixel_size(GTK_IMAGE(img), pixels);
+    return img;
+}
+
+/// A quiet button with an icon and a text, at the end of the options
+GtkWidget* linkButton(const char* icon, const char* text) {
+    GtkWidget* b = gtk_button_new();
+    gtk_button_set_relief(GTK_BUTTON(b), GTK_RELIEF_NONE);
+    gtk_widget_set_can_focus(b, false);
+    gtk_widget_set_halign(b, GTK_ALIGN_START);
+    addClass(b, "amb-lnk");
+    GtkWidget* label = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    gtk_box_pack_start(GTK_BOX(label), panelImage(icon, 14), false, false, 0);
+    gtk_box_pack_start(GTK_BOX(label), gtk_label_new(text), false, false, 0);
+    gtk_container_add(GTK_CONTAINER(b), label);
+    return b;
+}
 
 struct SaveFavorite {
     PaletteState* st;
     ToolType type;
 };
 
-/// "Save as favorite", at the end of the options of the pen and of the marker: tool, colour and thickness in use
+/// The end of the options of the pen and of the marker: "Save as favorite" (tool, colour and thickness in use) and
+/// "Another color"
 GtkWidget* favoriteFoot(PaletteState* st, ToolType type) {
     GtkWidget* foot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     addClass(foot, "amb-fav-foot");
@@ -427,18 +457,11 @@ GtkWidget* favoriteFoot(PaletteState* st, ToolType type) {
     GtkWidget* around = gtk_event_box_new();
     gtk_event_box_set_visible_window(GTK_EVENT_BOX(around), false);
     gtk_container_add(GTK_CONTAINER(around), foot);
-    GtkWidget* b = gtk_button_new();
-    gtk_button_set_relief(GTK_BUTTON(b), GTK_RELIEF_NONE);
-    gtk_widget_set_can_focus(b, false);
-    gtk_widget_set_halign(b, GTK_ALIGN_START);
-    addClass(b, "amb-lnk");
+    GtkWidget* b = linkButton("xopp-star", _("Save as favorite"));
     addClass(b, "amb-fav-save");
-    GtkWidget* label = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget* star = gtk_image_new_from_icon_name("xopp-star", GTK_ICON_SIZE_MENU);
-    gtk_image_set_pixel_size(GTK_IMAGE(star), 14);
-    gtk_box_pack_start(GTK_BOX(label), star, false, false, 0);
-    gtk_box_pack_start(GTK_BOX(label), gtk_label_new(_("Save as favorite")), false, false, 0);
-    gtk_container_add(GTK_CONTAINER(b), label);
+    GtkWidget* color = linkButton("xopp-plus", _("Another color"));
+    g_signal_connect(color, "clicked", G_CALLBACK(+[](GtkButton*, PaletteState* st) { askColor(st); }), st);
+    gtk_box_pack_end(GTK_BOX(foot), color, false, false, 0);
     gtk_box_pack_start(GTK_BOX(foot), b, false, false, 0);
     g_signal_connect_data(
             b, "clicked", G_CALLBACK(+[](GtkButton*, SaveFavorite* d) { saveFavorite(d->st, d->type); }),
@@ -508,50 +531,35 @@ GtkWidget* optionsOf(Control* control, PaletteState* st, ToolType type) {
     return body;
 }
 
-struct Popovers;
-
-struct ToolButton {
-    Popovers* pops;
-    GtkWidget* popover;  ///< Null for a tool without options
-};
-
-/// What the buttons of the tools share: the popovers, to close the others when the tool changes
-struct Popovers {
-    std::vector<GtkWidget*> all;
-    std::vector<std::unique_ptr<ToolButton>> buttons;  ///< Live as long as the palette
-};
-
-void onToolToggled(GtkToggleButton* b, ToolButton* tb) {
-    if (gtk_toggle_button_get_active(b)) {
-        // another tool was chosen: its options are not the ones on display
-        for (GtkWidget* p: tb->pops->all) {
-            if (p != tb->popover) {
-                gtk_popover_popdown(GTK_POPOVER(p));
-            }
-        }
-        return;
+bool boolState(GActionGroup* g, const char* action) {
+    GVariant* st = g_action_group_get_action_state(g, action);
+    bool on = st && g_variant_is_of_type(st, G_VARIANT_TYPE_BOOLEAN) && g_variant_get_boolean(st);
+    if (st) {
+        g_variant_unref(st);
     }
-    // Released: either the user touched the tool that is already active, or another tool took its place
-    GActionGroup* g = winActions(GTK_WIDGET(b));
-    GVariant* state = g ? g_action_group_get_action_state(g, "select-tool") : nullptr;
-    GVariant* target = gtk_actionable_get_action_target_value(GTK_ACTIONABLE(b));
-    bool stillActive = state && target && g_variant_equal(state, target);
-    if (state) {
-        g_variant_unref(state);
-    }
-    if (!stillActive) {
-        return;
-    }
-    gtk_toggle_button_set_active(b, true);  // the active tool stays on
-    if (!tb->popover) {
-        return;
-    }
-    if (gtk_widget_get_visible(tb->popover)) {
-        gtk_popover_popdown(GTK_POPOVER(tb->popover));
-    } else {
-        gtk_popover_popup(GTK_POPOVER(tb->popover));
-    }
+    return on;
 }
+
+ToolType toolInUse(GActionGroup* g) {
+    ToolType type = TOOL_NONE;
+    if (GVariant* st = g ? g_action_group_get_action_state(g, "select-tool") : nullptr) {
+        type = getGVariantValue<ToolType>(st);
+        g_variant_unref(st);
+    }
+    return type;
+}
+
+/// The shape the pen draws now (line, arrow...), or null when it writes
+const Item* modeInUse(GActionGroup* g) {
+    for (auto const& it: ITEMS) {
+        if (it.kind == Kind::MODE && boolState(g, it.action)) {
+            return &it;
+        }
+    }
+    return nullptr;
+}
+
+bool isSelection(ToolType t) { return t == TOOL_SELECT_REGION || t == TOOL_SELECT_RECT || t == TOOL_SELECT_OBJECT; }
 
 const char* selectionIcon(ToolType t) {
     switch (t) {
@@ -576,7 +584,7 @@ void followSelectionTool(GtkWidget* button) {
     g_object_set_data(G_OBJECT(button), "amb-follows", GINT_TO_POINTER(1));
     auto update = +[](GActionGroup*, const gchar*, GVariant* value, GtkWidget* btn) {
         ToolType t = getGVariantValue<ToolType>(value);
-        if (t != TOOL_SELECT_REGION && t != TOOL_SELECT_RECT && t != TOOL_SELECT_OBJECT) {
+        if (!isSelection(t)) {
             return;
         }
         gtk_actionable_set_action_target_value(GTK_ACTIONABLE(btn), makeGVariant(t));
@@ -590,30 +598,76 @@ void followSelectionTool(GtkWidget* button) {
         g_variant_unref(st);
     }
 }
+
+/// What the middle of the bar offers for the tool in use
+enum class Options { NONE, INK, MARKER, TEXT, ERASER, SELECTION };
+
+Options optionsKind(ToolType t) {
+    switch (t) {
+        case TOOL_PEN:
+            return Options::INK;
+        case TOOL_HIGHLIGHTER:
+            return Options::MARKER;
+        case TOOL_TEXT:
+            return Options::TEXT;
+        case TOOL_ERASER:
+            return Options::ERASER;
+        default:
+            return isSelection(t) ? Options::SELECTION : Options::NONE;
+    }
+}
+
+/// A widget of the bar and where it belongs: see barLines
+struct Atom {
+    GtkWidget* widget;
+    BarPiece piece;
+};
 }  // namespace
 
-/// Everything the palette knows, owned by its root widget (so the buttons never outlive it)
+/// Everything the bar knows, owned by its root widget (so the buttons never outlive it)
 struct PaletteState {
     Control* control = nullptr;
-    GtkWidget* box = nullptr;  ///< The palette itself
-    GtkWidget* favsBox = nullptr;  ///< The favourite pens, before the tools
-    GtkWidget* favSep = nullptr;   ///< Between the favourites and the tools: hidden with no favourite
-    GtkWidget* toolsBox = nullptr;
-    GtkWidget* colorsBox = nullptr;
-    GtkWidget* more = nullptr;      ///< The "..." button
-    GtkWidget* addColor = nullptr;  ///< The "+" button
-    GtkWidget* panel = nullptr;     ///< The popover with every tool
-    GtkWidget* count = nullptr;     ///< "N in the palette", in the panel
+    BarSide side = BarSide::BOTTOM;
+    bool complete = false;      ///< Every tool, instead of the pinned ones
+    GtkWidget* box = nullptr;   ///< The bar itself: a column of rows when it lies, a row of columns when it stands
+    std::vector<Atom> atoms;    ///< What is in the bar, in order; each one holds a reference
+    std::vector<size_t> lines;  ///< The first atom of each row (or column)
+    guint layoutId = 0;         ///< A new layout waiting for its turn
+    bool moving = false;        ///< The buttons are out of the window for a moment: what they report is not the user
+
+    // the pieces that stay while the tools change
+    GtkWidget* grip = nullptr;
+    GtkWidget* favsBox = nullptr;  ///< The favourite pens
+    GtkWidget* options = nullptr;  ///< The colours and the thickness, or what the tool in use has instead
+    GtkWidget* undo = nullptr;
+    GtkWidget* redo = nullptr;
+    GtkWidget* more = nullptr;  ///< Opens the panel
+    Options shown = Options::NONE;
+    ToolType shownFor = TOOL_NONE;
+    guint optionsId = 0;
+
+    // moving the bar
+    GtkWidget* ghost = nullptr;  ///< Where the bar goes if it is let go now
+    bool dragging = false;
+    BarSide target = BarSide::BOTTOM;
+    int spanStart = 0;
+    int spanEnd = 0;
+    std::function<void()> onPlaced;
+
+    GtkWidget* panel = nullptr;  ///< The popover with every tool
+    GtkWidget* count = nullptr;  ///< "N in the bar", in the panel
     std::vector<std::string> tools;
-    std::vector<uint32_t> colors;  ///< 0xRRGGBB
+    std::vector<uint32_t> colors;        ///< 0xRRGGBB, of the pen
+    std::vector<uint32_t> markerColors;  ///< 0xRRGGBB, of the marker
     std::vector<PaletteFavorite> favorites;
-    std::vector<GtkWidget*> favButtons;   ///< One for each favourite
-    bool syncingFavorites = false;        ///< set_active of a toggle button also emits "clicked"
-    std::vector<GtkWidget*> saveButtons;  ///< "Save as favorite", in the popovers of the pen and of the marker
-    Popovers pops;
+    std::vector<GtkWidget*> favButtons;            ///< One for each favourite
+    bool syncingFavorites = false;                 ///< set_active of a toggle button also emits "clicked"
+    std::vector<GtkWidget*> saveButtons;           ///< "Save as favorite", in the options of the pen and of the marker
+    std::map<ToolType, GtkWidget*> popovers;       ///< The options of each tool, made when they are first asked for
+    std::map<ToolType, GtkWidget*> toolButtons;    ///< The buttons of the tools now in the bar
     std::vector<std::pair<std::string, GtkWidget*>> pins;  ///< The pin of each row of the panel
-    std::vector<GtkWidget*> audioRows;                     ///< Hidden while the audio is off
-    std::vector<GtkWidget*> audioButtons;
+    std::vector<GtkWidget*> kits;                          ///< "Simple" and "Complete"
+    bool syncingKits = false;
 
     // the "Radial menu" tab of the panel
     GtkWidget* stack = nullptr;  ///< "tools" and "radial"
@@ -627,14 +681,16 @@ struct PaletteState {
     int radialHover = -1;                                   ///< The position under the pointer in the ring
     std::vector<std::pair<std::string, GtkWidget*>> chips;  ///< One for each option
 
-    // the Focus mode: the palette comes down when the pointer reaches the top of the page
+    // the Focus: the bar comes back when the pointer reaches its edge of the page
     GtkWidget* root = nullptr;  ///< The event box that goes on the overlay
-    GtkWidget* area = nullptr;  ///< The pages: its top is the strip
-    bool reveal = false;        ///< In the Focus mode
+    GtkWidget* area = nullptr;  ///< The pages: the strip is on its edge
+    bool reveal = false;        ///< In the Focus
     bool pressed = false;       ///< A button of the pointer was down at the last look
     FocusReveal focus;
     guint pollId = 0;  ///< Looks at the pointer while hidden or waiting to go away
-    guint tickId = 0;  ///< Follows the frames while it comes down or fades
+    guint tickId = 0;  ///< Follows the frames while it comes back or fades
+
+    bool lying() const { return side == BarSide::BOTTOM || side == BarSide::TOP; }
 };
 
 namespace {
@@ -650,23 +706,13 @@ void saveTools(PaletteState* st) {
 }
 void saveColors(PaletteState* st) {
     st->control->getSettings()->setAmbitusPaletteColors(serializePaletteColors(st->colors));
+    st->control->getSettings()->setAmbitusMarkerColors(serializePaletteColors(st->markerColors));
 }
 void saveFavorites(PaletteState* st) {
     st->control->getSettings()->setAmbitusPaletteFavorites(serializePaletteFavorites(st->favorites));
 }
 void saveRadial(PaletteState* st) {
     st->control->getSettings()->setAmbitusRadialSlots(serializeRadialSlots(st->radialSlots));
-}
-
-/// The audio controller is made after the window: ask when the palette is about to show, not when it is built
-void refreshAudio(PaletteState* st) {
-    bool on = st->control->getAudioController() != nullptr;
-    for (GtkWidget* w: st->audioRows) {
-        gtk_widget_set_visible(w, on);
-    }
-    for (GtkWidget* w: st->audioButtons) {
-        gtk_widget_set_visible(w, on);
-    }
 }
 
 /// The key of a tool, in capital, as the panel shows it
@@ -682,15 +728,6 @@ std::string keyLetterOf(ToolType type) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Choosing an item, from the panel or from its button on the palette
 // ---------------------------------------------------------------------------------------------------------------------
-
-bool boolState(GActionGroup* g, const char* action) {
-    GVariant* st = g_action_group_get_action_state(g, action);
-    bool on = st && g_variant_is_of_type(st, G_VARIANT_TYPE_BOOLEAN) && g_variant_get_boolean(st);
-    if (st) {
-        g_variant_unref(st);
-    }
-    return on;
-}
 
 /// A tool is selected. A drawing type belongs to the pen (and the marker): if the tool in use cannot draw shapes, the
 /// pen is taken first. `toggle`: a second touch turns the drawing type off (the button of the palette) instead of
@@ -712,7 +749,7 @@ void activateItem(GtkWidget* from, Item const& it, bool toggle) {
                 g_action_group_activate_action(g, it.action, nullptr);
             }
             break;
-        case Kind::AUDIO:
+        case Kind::TOGGLE:
             g_action_group_activate_action(g, it.action, nullptr);
             break;
     }
@@ -731,7 +768,7 @@ void syncMode(GtkWidget* button) {
     }
 }
 
-/// The button of a drawing type or of the recording is on while its action is
+/// The button of a drawing type or of the set square is on while its action is
 GtkWidget* modeButton(Item const& it) {
     GtkWidget* b = gtk_toggle_button_new();
     gtk_widget_set_can_focus(b, false);
@@ -763,65 +800,440 @@ GtkWidget* modeButton(Item const& it) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The tools of the palette
+// The bar: its pieces, in rows (or in columns when it stands)
 // ---------------------------------------------------------------------------------------------------------------------
 
-void addToolButton(PaletteState* st, Item const& it, bool followSelection) {
-    Popovers* popovers = &st->pops;
-    GtkWidget* b =
-            it.kind == Kind::TOOL ? actionButton("win.select-tool", makeGVariant(it.tool), nullptr) : modeButton(it);
-    setTip(b, _(it.tip ? it.tip : it.name), it.kind == Kind::TOOL ? it.tool : TOOL_NONE);
-    gtk_button_set_image(GTK_BUTTON(b), gtk_image_new_from_icon_name(it.icon, GTK_ICON_SIZE_LARGE_TOOLBAR));
-    addClass(b, "amb-pal-tool");
-    gtk_box_pack_start(GTK_BOX(st->toolsBox), b, false, false, 0);
+constexpr int BUTTON = 44;         ///< The side of a button, wide enough for the pen and the finger
+constexpr int COMPACT_BUTTON = 36;  ///< Along the complete bar, that has many
+constexpr int ACTION_LENGTH = 40;   ///< Undo, redo and "All tools"
+constexpr int FAV_LENGTH = 36;
+constexpr int DOT_LENGTH = 32;  ///< A colour
+constexpr int GRIP_LENGTH = 24;
+constexpr int BAR_PADDING = 6;
+constexpr int LINE_SPACING = 4;  ///< Between two rows of the bar
+constexpr size_t MIN_DOTS = 3;
 
-    if (it.kind == Kind::AUDIO) {
-        gtk_widget_set_no_show_all(b, true);
-        st->audioButtons.push_back(b);
-    }
-    if (it.kind != Kind::TOOL) {
-        return;
-    }
+constexpr int GROUP_FAVORITES = 1;
+constexpr int GROUP_TOOLS = 10;  ///< The complete bar goes on from here, one for each group of tools
+constexpr int GROUP_OPTIONS = 20;
+constexpr int GROUP_HISTORY = 21;
+constexpr int GROUP_MORE = 22;
 
-    // touching the tool that is already active opens its options, below the button
-    GtkWidget* pop = nullptr;
-    if (GtkWidget* options = optionsOf(st->control, st, it.tool)) {
-        pop = gtk_popover_new(b);
-        gtk_popover_set_position(GTK_POPOVER(pop), GTK_POS_BOTTOM);
-        addClass(pop, "amb-optpop");
-        gtk_container_add(GTK_CONTAINER(pop), options);
-        popovers->all.push_back(pop);
-    }
-    auto* tb = popovers->buttons.emplace_back(std::make_unique<ToolButton>(ToolButton{popovers, pop})).get();
-    g_signal_connect(b, "toggled", G_CALLBACK(onToolToggled), tb);
+std::string colorName(uint32_t rgb);
+void syncFavorites(PaletteState* st);
+void removeColor(PaletteState* st, uint32_t rgb);
 
-    if (it.tool == TOOL_SELECT_REGION && followSelection) {
-        g_signal_connect(b, "hierarchy-changed",
-                         G_CALLBACK(+[](GtkWidget* w, GtkWidget*, gpointer) { followSelectionTool(w); }), nullptr);
+/// Popovers open away from the edge the bar is at
+GtkPositionType awayFromEdge(BarSide side) {
+    switch (side) {
+        case BarSide::TOP:
+            return GTK_POS_BOTTOM;
+        case BarSide::LEFT:
+            return GTK_POS_RIGHT;
+        case BarSide::RIGHT:
+            return GTK_POS_LEFT;
+        default:
+            return GTK_POS_TOP;
     }
 }
 
-void rebuildTools(PaletteState* st) {
-    // the popovers first: they hang from the buttons that are about to go
-    for (GtkWidget* p: st->pops.all) {
-        gtk_popover_popdown(GTK_POPOVER(p));
-        gtk_widget_destroy(p);
+void closeOptions(PaletteState* st) {
+    for (auto const& [tool, pop]: st->popovers) {
+        gtk_popover_popdown(GTK_POPOVER(pop));
     }
-    gtk_container_foreach(GTK_CONTAINER(st->toolsBox), destroyChild, nullptr);
-    st->pops.all.clear();
-    st->pops.buttons.clear();
-    st->saveButtons.clear();
-    st->audioButtons.clear();
+}
 
-    // with the rectangle or the object pinned the lasso stays the lasso; alone it shows the selection tool used last
-    bool alone = !has(st, "rectsel") && !has(st, "objsel");
-    for (auto const& id: st->tools) {
-        if (Item const* it = findItem(id)) {
-            addToolButton(st, *it, alone);
+/// Opens the options of a tool from a button of the bar, or closes them when they are open
+void openOptions(PaletteState* st, ToolType tool, GtkWidget* anchor) {
+    if (isSelection(tool)) {
+        tool = TOOL_SELECT_REGION;  // the three share them
+    }
+    auto at = st->popovers.find(tool);
+    if (at == st->popovers.end()) {
+        GtkWidget* content = optionsOf(st->control, st, tool);
+        if (!content) {
+            return;
+        }
+        GtkWidget* pop = gtk_popover_new(anchor);
+        addClass(pop, "amb-optpop");
+        gtk_container_add(GTK_CONTAINER(pop), content);
+        at = st->popovers.emplace(tool, pop).first;
+    }
+    GtkWidget* pop = at->second;
+    if (gtk_widget_get_visible(pop)) {
+        gtk_popover_popdown(GTK_POPOVER(pop));
+        return;
+    }
+    closeOptions(st);
+    gtk_popover_set_relative_to(GTK_POPOVER(pop), anchor);
+    gtk_popover_set_position(GTK_POPOVER(pop), awayFromEdge(st->side));
+    gtk_popover_popup(GTK_POPOVER(pop));
+}
+
+void onToolToggled(GtkToggleButton* b, PaletteState* st) {
+    if (st->moving) {
+        return;  // out of the window it loses its action, and with it the mark
+    }
+    if (gtk_toggle_button_get_active(b)) {
+        closeOptions(st);  // another tool was chosen: its options are not the ones on display
+        return;
+    }
+    // Released: either the user touched the tool that is already active, or another tool took its place
+    GActionGroup* g = winActions(GTK_WIDGET(b));
+    GVariant* state = g ? g_action_group_get_action_state(g, "select-tool") : nullptr;
+    GVariant* target = gtk_actionable_get_action_target_value(GTK_ACTIONABLE(b));
+    bool stillActive = state && target && g_variant_equal(state, target);
+    if (state) {
+        g_variant_unref(state);
+    }
+    if (!stillActive) {
+        return;
+    }
+    gtk_toggle_button_set_active(b, true);  // the active tool stays on
+    if (const Item* mode = modeInUse(g)) {
+        g_action_group_activate_action(g, mode->action, nullptr);  // from drawing shapes back to writing
+        return;
+    }
+    openOptions(st, toolInUse(g), GTK_WIDGET(b));
+}
+
+GtkWidget* toolButton(PaletteState* st, Item const& it, bool followSelection) {
+    GtkWidget* b =
+            it.kind == Kind::TOOL ? actionButton("win.select-tool", makeGVariant(it.tool), nullptr) : modeButton(it);
+    setTip(b, _(it.name), it.kind == Kind::TOOL ? it.tool : TOOL_NONE);
+    gtk_button_set_image(GTK_BUTTON(b), gtk_image_new_from_icon_name(it.icon, GTK_ICON_SIZE_LARGE_TOOLBAR));
+    addClass(b, "amb-pal-tool");
+    if (it.kind == Kind::TOOL) {
+        g_signal_connect(b, "toggled", G_CALLBACK(onToolToggled), st);
+        st->toolButtons[it.tool] = b;
+        if (it.tool == TOOL_SELECT_REGION && followSelection) {
+            g_signal_connect(b, "hierarchy-changed",
+                             G_CALLBACK(+[](GtkWidget* w, GtkWidget*, gpointer) { followSelectionTool(w); }), nullptr);
         }
     }
-    gtk_widget_show_all(st->toolsBox);
-    refreshAudio(st);
+    return b;
+}
+
+/// While the pen draws shapes, the button of the shape is the one that is on, not the one of the pen
+void refreshModes(PaletteState* st) {
+    GActionGroup* g = winActions(st->box);
+    const bool drawing = g && modeInUse(g);
+    for (ToolType t: {TOOL_PEN, TOOL_HIGHLIGHTER}) {
+        if (auto at = st->toolButtons.find(t); at != st->toolButtons.end()) {
+            GtkStyleContext* ctx = gtk_widget_get_style_context(at->second);
+            if (drawing) {
+                gtk_style_context_add_class(ctx, "amb-drawing");
+            } else {
+                gtk_style_context_remove_class(ctx, "amb-drawing");
+            }
+        }
+    }
+}
+
+// ---- the options of the tool in use, in the bar ----
+
+int optionsLength(PaletteState* st) {
+    const size_t dots = std::max({st->colors.size(), st->markerColors.size(), MIN_DOTS});
+    return static_cast<int>(dots) * DOT_LENGTH + ACTION_LENGTH;
+}
+
+/// The thickness in use, as a line in the colour in use
+gboolean drawThickness(GtkWidget* w, cairo_t* cr, PaletteState* st) {
+    GActionGroup* g = winActions(st->box);
+    if (!g) {
+        return true;
+    }
+    GdkRGBA ink;
+    gtk_style_context_get_color(gtk_widget_get_style_context(w), gtk_widget_get_state_flags(w), &ink);
+    const bool dark = ink.green > 0.5;
+    if (GVariant* v = g_action_group_get_action_state(g, "tool-color")) {
+        const auto rgb = static_cast<uint32_t>(getGVariantValue<Color>(v)) & 0xffffffU;
+        g_variant_unref(v);
+        GdkRGBA c{((rgb >> 16) & 0xff) / 255.0, ((rgb >> 8) & 0xff) / 255.0, (rgb & 0xff) / 255.0, 1};
+        if (!dark || c.red + c.green + c.blue > .6) {
+            ink = c;  // the dark ink would vanish on the dark bar: it keeps the colour of the text
+        }
+    }
+    int size = TOOL_SIZE_MEDIUM;
+    if (GVariant* v = g_action_group_get_action_state(
+                g, toolInUse(g) == TOOL_HIGHLIGHTER ? "tool-highlighter-size" : "tool-pen-size")) {
+        size = static_cast<int>(getGVariantValue<ToolSize>(v));
+        g_variant_unref(v);
+    }
+    constexpr double WIDTHS[] = {1.5, 2.5, 4, 6.5, 10};
+    const double width = WIDTHS[std::clamp(size, 0, 4)];
+    const double cx = gtk_widget_get_allocated_width(w) / 2.0;
+    const double cy = gtk_widget_get_allocated_height(w) / 2.0;
+    gdk_cairo_set_source_rgba(cr, &ink);
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    cairo_set_line_width(cr, width);
+    const double half = 10 - width / 2;
+    cairo_move_to(cr, cx - half, cy);
+    cairo_line_to(cr, cx + half, cy);
+    cairo_stroke(cr);
+    return true;
+}
+
+void fillOptions(PaletteState* st) {
+    gtk_container_foreach(GTK_CONTAINER(st->options), destroyChild, nullptr);
+    const bool lying = st->lying();
+    gtk_orientable_set_orientation(GTK_ORIENTABLE(st->options),
+                                   lying ? GTK_ORIENTATION_HORIZONTAL : GTK_ORIENTATION_VERTICAL);
+    GtkWidget* row = gtk_box_new(gtk_orientable_get_orientation(GTK_ORIENTABLE(st->options)), 0);
+    gtk_box_set_center_widget(GTK_BOX(st->options), row);
+    auto add = [&](GtkWidget* b, int length) {
+        gtk_widget_set_size_request(b, lying ? length : BUTTON, lying ? BUTTON : length);
+        gtk_box_pack_start(GTK_BOX(row), b, false, false, 0);
+    };
+
+    GActionGroup* g = winActions(st->box);
+    const ToolType tool = toolInUse(g);
+    st->shown = optionsKind(tool);
+    st->shownFor = tool;
+    switch (st->shown) {
+        case Options::INK:
+        case Options::MARKER:
+        case Options::TEXT: {
+            for (uint32_t c: st->shown == Options::MARKER ? st->markerColors : st->colors) {
+                Dot dot{((c >> 16) & 0xff) / 255.0, ((c >> 8) & 0xff) / 255.0, (c & 0xff) / 255.0, 18, true};
+                Color color(static_cast<uint8_t>(c >> 16), static_cast<uint8_t>(c >> 8), static_cast<uint8_t>(c));
+                GtkWidget* b = dotButton("win.tool-color", makeGVariant(color), nullptr, dot, "amb-pal-dot");
+                setTip(b, colorName(c).c_str(), TOOL_NONE);
+                g_object_set_data(G_OBJECT(b), "amb-rgb", GUINT_TO_POINTER(c));
+                // the right button takes the colour off the bar (the last one stays)
+                g_signal_connect(b, "button-press-event",
+                                 G_CALLBACK(+[](GtkWidget* w, GdkEventButton* ev, PaletteState* st) -> gboolean {
+                                     if (ev->button != GDK_BUTTON_SECONDARY) {
+                                         return FALSE;
+                                     }
+                                     removeColor(st, static_cast<uint32_t>(GPOINTER_TO_UINT(
+                                                             g_object_get_data(G_OBJECT(w), "amb-rgb"))));
+                                     return TRUE;
+                                 }),
+                                 st);
+                add(b, DOT_LENGTH);
+            }
+            if (st->shown != Options::TEXT) {
+                GtkWidget* b = gtk_button_new();
+                gtk_widget_set_can_focus(b, false);
+                addClass(b, "amb-pal-thickness");
+                GtkWidget* line = gtk_drawing_area_new();
+                gtk_widget_set_size_request(line, 24, 24);
+                g_signal_connect(line, "draw", G_CALLBACK(drawThickness), st);
+                gtk_container_add(GTK_CONTAINER(b), line);
+                setOverlayTipText(b, _("Thickness and options"));
+                g_signal_connect(b, "clicked", G_CALLBACK(+[](GtkWidget* w, PaletteState* st) {
+                                     openOptions(st, toolInUse(winActions(w)), w);
+                                 }),
+                                 st);
+                add(b, ACTION_LENGTH);
+            }
+            break;
+        }
+        case Options::ERASER: {
+            struct Size {
+                ToolSize size;
+                double diameter;
+                const char* name;
+            };
+            for (auto const& [size, diameter, name]:
+                 {Size{TOOL_SIZE_FINE, 6, _("Small eraser")}, Size{TOOL_SIZE_MEDIUM, 11, _("Medium eraser")},
+                  Size{TOOL_SIZE_THICK, 17, _("Large eraser")}}) {
+                GtkWidget* b = dotButton("win.tool-eraser-size", makeGVariant(size), nullptr, Dot{0, 0, 0, diameter, false},
+                                         "amb-pal-tool");
+                setTip(b, name, TOOL_NONE);
+                add(b, ACTION_LENGTH);
+            }
+            break;
+        }
+        case Options::SELECTION:
+            for (const char* id: {"lasso", "rectsel", "objsel"}) {
+                const Item* it = findItem(id);
+                GtkWidget* b = actionButton("win.select-tool", makeGVariant(it->tool), nullptr);
+                gtk_button_set_image(GTK_BUTTON(b), gtk_image_new_from_icon_name(it->icon, GTK_ICON_SIZE_LARGE_TOOLBAR));
+                addClass(b, "amb-pal-tool");
+                setTip(b, _(it->name), TOOL_NONE);
+                add(b, ACTION_LENGTH);
+            }
+            break;
+        case Options::NONE:
+            if (lying) {
+                for (auto const& it: ITEMS) {
+                    if (it.kind == Kind::TOOL && it.tool == tool) {
+                        GtkWidget* name = gtk_label_new(_(it.name));
+                        gtk_label_set_ellipsize(GTK_LABEL(name), PANGO_ELLIPSIZE_END);
+                        addClass(name, "amb-pal-name");
+                        add(name, -1);
+                    }
+                }
+            }
+            break;
+    }
+    gtk_widget_show_all(st->options);
+}
+
+/// The tool, its colour, its thickness or the shape it draws has changed
+void toolStateChanged(PaletteState* st) {
+    syncFavorites(st);
+    refreshModes(st);
+    gtk_widget_queue_draw(st->options);
+    const ToolType tool = toolInUse(winActions(st->box));
+    const Options kind = optionsKind(tool);
+    if ((kind != st->shown || (kind == Options::NONE && tool != st->shownFor)) && !st->optionsId) {
+        // not from inside the event of a button that goes away
+        st->optionsId = g_idle_add_full(
+                G_PRIORITY_HIGH_IDLE,
+                +[](gpointer p) -> gboolean {
+                    auto* st = static_cast<PaletteState*>(p);
+                    st->optionsId = 0;
+                    fillOptions(st);
+                    return G_SOURCE_REMOVE;
+                },
+                st, nullptr);
+    }
+}
+
+// ---- rows and columns ----
+
+/// The length that a row of the bar can have now
+int barRoom(PaletteState* st) {
+    const int size = st->lying() ? gtk_widget_get_allocated_width(st->area) : gtk_widget_get_allocated_height(st->area);
+    return size <= 1 ? 100000 : size - 2 * (BAR_EDGE + BAR_PADDING + 1);
+}
+
+std::vector<BarPiece> piecesOf(PaletteState* st) {
+    std::vector<BarPiece> pieces;
+    for (Atom const& a: st->atoms) {
+        pieces.push_back(a.piece);
+    }
+    return pieces;
+}
+
+void layoutBar(PaletteState* st) {
+    st->moving = true;
+    for (Atom const& a: st->atoms) {
+        if (GtkWidget* parent = gtk_widget_get_parent(a.widget)) {
+            gtk_container_remove(GTK_CONTAINER(parent), a.widget);
+        }
+    }
+    gtk_container_foreach(GTK_CONTAINER(st->box), destroyChild, nullptr);
+    const bool lying = st->lying();
+    gtk_orientable_set_orientation(GTK_ORIENTABLE(st->box),
+                                   lying ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL);
+    st->lines = barLines(piecesOf(st), barRoom(st));
+    GtkWidget* line = nullptr;
+    for (size_t i = 0; i < st->atoms.size(); i++) {
+        Atom const& a = st->atoms[i];
+        if (std::find(st->lines.begin(), st->lines.end(), i) != st->lines.end()) {
+            line = gtk_box_new(lying ? GTK_ORIENTATION_HORIZONTAL : GTK_ORIENTATION_VERTICAL, BAR_GAP);
+            gtk_widget_set_halign(line, GTK_ALIGN_CENTER);
+            gtk_widget_set_valign(line, GTK_ALIGN_CENTER);
+            gtk_box_pack_start(GTK_BOX(st->box), line, false, false, 0);
+        } else if (a.piece.group != st->atoms[i - 1].piece.group) {
+            gtk_box_pack_start(GTK_BOX(line), separator(lying), false, false, 0);
+        }
+        gtk_box_pack_start(GTK_BOX(line), a.widget, false, false, 0);
+    }
+    gtk_widget_show_all(st->box);
+    st->moving = false;
+}
+
+/// The place for the bar has another size: other rows, if they change
+void fitBar(PaletteState* st) {
+    if (st->layoutId || barLines(piecesOf(st), barRoom(st)) == st->lines) {
+        return;
+    }
+    st->layoutId = g_idle_add_full(
+            G_PRIORITY_HIGH_IDLE,
+            +[](gpointer p) -> gboolean {
+                auto* st = static_cast<PaletteState*>(p);
+                st->layoutId = 0;
+                layoutBar(st);
+                if (st->onPlaced) {
+                    st->onPlaced();
+                }
+                return G_SOURCE_REMOVE;
+            },
+            st, nullptr);
+}
+
+void dropAtoms(PaletteState* st) {
+    for (Atom const& a: st->atoms) {
+        if (GtkWidget* parent = gtk_widget_get_parent(a.widget)) {
+            gtk_container_remove(GTK_CONTAINER(parent), a.widget);
+        }
+        g_object_unref(a.widget);
+    }
+    st->atoms.clear();
+}
+
+void rebuildBar(PaletteState* st) {
+    st->moving = true;
+    for (auto const& [tool, pop]: st->popovers) {  // they hang from buttons that are about to go
+        gtk_popover_popdown(GTK_POPOVER(pop));
+        gtk_popover_set_relative_to(GTK_POPOVER(pop), st->box);
+    }
+    st->toolButtons.clear();
+    dropAtoms(st);
+
+    const bool lying = st->lying();
+    auto take = [st, lying](GtkWidget* w, int length, int group) {
+        gtk_widget_set_size_request(w, lying ? length : BUTTON, lying ? BUTTON : length);
+        g_object_ref_sink(w);
+        st->atoms.push_back({w, {length, group}});
+    };
+
+    const bool favorites = !st->favButtons.empty();
+    take(st->grip, GRIP_LENGTH, favorites ? GROUP_FAVORITES : GROUP_TOOLS);
+    gtk_image_set_from_icon_name(GTK_IMAGE(gtk_bin_get_child(GTK_BIN(st->grip))),
+                                 lying ? "xopp-grip-vertical" : "xopp-grip-horizontal", GTK_ICON_SIZE_MENU);
+    if (favorites) {
+        const int n = static_cast<int>(st->favButtons.size());
+        gtk_orientable_set_orientation(GTK_ORIENTABLE(st->favsBox),
+                                       lying ? GTK_ORIENTATION_HORIZONTAL : GTK_ORIENTATION_VERTICAL);
+        take(st->favsBox, n * FAV_LENGTH + (n - 1) * BAR_GAP, GROUP_FAVORITES);
+    }
+
+    if (st->complete) {
+        // standing, they go two by two: the bar would not fit the window otherwise
+        GtkWidget* pair = nullptr;
+        int pairGroup = -1;
+        for (auto const& it: ITEMS) {
+            if (!it.inComplete) {
+                continue;
+            }
+            GtkWidget* b = toolButton(st, it, false);
+            if (lying) {
+                take(b, COMPACT_BUTTON, GROUP_TOOLS + it.group);
+                continue;
+            }
+            gtk_widget_set_size_request(b, COMPACT_BUTTON, COMPACT_BUTTON);
+            if (pair && pairGroup == it.group) {
+                gtk_box_pack_start(GTK_BOX(pair), b, false, false, 0);
+                pair = nullptr;
+                continue;
+            }
+            pair = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, BAR_GAP);
+            pairGroup = it.group;
+            gtk_box_pack_start(GTK_BOX(pair), b, false, false, 0);
+            take(pair, COMPACT_BUTTON, GROUP_TOOLS + it.group);
+        }
+    } else {
+        // with the rectangle or the object pinned the lasso stays the lasso; alone it shows the selection tool used last
+        const bool alone = !has(st, "rectsel") && !has(st, "objsel");
+        for (auto const& id: st->tools) {
+            if (Item const* it = findItem(id)) {
+                take(toolButton(st, *it, alone), BUTTON, GROUP_TOOLS);
+            }
+        }
+    }
+
+    take(st->options, optionsLength(st), GROUP_OPTIONS);
+    take(st->undo, ACTION_LENGTH, GROUP_HISTORY);
+    take(st->redo, ACTION_LENGTH, GROUP_HISTORY);
+    take(st->more, ACTION_LENGTH, GROUP_MORE);
+    layoutBar(st);
+    refreshModes(st);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -839,32 +1251,32 @@ void updatePanel(PaletteState* st) {
         } else {
             gtk_style_context_remove_class(ctx, "on");
         }
-        gtk_widget_set_tooltip_text(pin, on ? _("Remove from the palette") : _("Pin to the palette"));
+        gtk_widget_set_tooltip_text(pin, on ? _("Remove from the bar") : _("Pin to the bar"));
+        gtk_widget_set_visible(pin, !st->complete);  // the complete bar has them all
     }
-    gchar* text = g_strdup_printf(_("%d in the palette"), static_cast<int>(st->tools.size()));
-    gtk_label_set_text(GTK_LABEL(st->count), text);
+    gchar* text = g_strdup_printf(_("%d in the bar"), static_cast<int>(st->tools.size()));
+    gtk_label_set_text(GTK_LABEL(st->count), st->complete ? _("Every tool is in the bar") : text);
     g_free(text);
+    st->syncingKits = true;
+    for (size_t i = 0; i < st->kits.size(); i++) {
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(st->kits[i]), (i == 1) == st->complete);
+    }
+    st->syncingKits = false;
 }
 
 void togglePin(PaletteState* st, const char* id) {
     auto at = std::find(st->tools.begin(), st->tools.end(), id);
     if (at != st->tools.end()) {
         if (st->tools.size() <= 1) {
-            return;  // the palette never goes without a tool
+            return;  // the bar never goes without a tool
         }
         st->tools.erase(at);
     } else {
         st->tools.emplace_back(id);
     }
     saveTools(st);
-    rebuildTools(st);
+    rebuildBar(st);
     updatePanel(st);
-}
-
-GtkWidget* panelImage(const char* icon, int pixels) {
-    GtkWidget* img = gtk_image_new_from_icon_name(icon, GTK_ICON_SIZE_MENU);
-    gtk_image_set_pixel_size(GTK_IMAGE(img), pixels);
-    return img;
 }
 
 struct RowData {
@@ -911,11 +1323,6 @@ GtkWidget* panelRow(PaletteState* st, Item const& it) {
     gtk_box_pack_end(GTK_BOX(row), pin, false, false, 0);
     g_signal_connect(pin, "clicked", G_CALLBACK(+[](GtkButton*, RowData* d) { togglePin(d->st, d->it->id); }), data);
     st->pins.emplace_back(it.id, pin);
-
-    if (it.kind == Kind::AUDIO) {
-        gtk_widget_set_no_show_all(row, true);
-        st->audioRows.push_back(row);
-    }
     return row;
 }
 
@@ -1151,6 +1558,7 @@ GtkWidget* tabButton(PaletteState* st, const char* label, bool radial) {
 }
 
 void restoreDefaults(PaletteState* st);
+void setComplete(PaletteState* st, bool complete);
 
 GtkWidget* buildPanel(PaletteState* st) {
     GtkWidget* pop = gtk_popover_new(st->box);
@@ -1159,16 +1567,35 @@ GtkWidget* buildPanel(PaletteState* st) {
 
     GtkWidget* body = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 
-    // two tabs: the tools of the palette, and the ring of the right button
+    // two tabs: the tools of the bar, and the ring of the right button; beside them, how much the bar shows
+    GtkWidget* head = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 24);
+    gtk_widget_set_margin_bottom(head, 12);
     GtkWidget* tabs = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
     addClass(tabs, "amb-seg");
     gtk_widget_set_halign(tabs, GTK_ALIGN_START);
-    gtk_widget_set_margin_bottom(tabs, 12);
     st->tabTools = tabButton(st, _("Tools"), false);
     st->tabRadial = tabButton(st, _("Radial menu"), true);
     gtk_box_pack_start(GTK_BOX(tabs), st->tabTools, false, false, 0);
     gtk_box_pack_start(GTK_BOX(tabs), st->tabRadial, false, false, 0);
-    gtk_box_pack_start(GTK_BOX(body), tabs, false, false, 0);
+    gtk_box_pack_start(GTK_BOX(head), tabs, false, false, 0);
+    GtkWidget* kits = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
+    addClass(kits, "amb-seg");
+    for (bool complete: {false, true}) {
+        GtkWidget* b = gtk_toggle_button_new_with_label(complete ? _("Complete") : _("Simple"));
+        gtk_widget_set_tooltip_text(b, complete ? _("Every tool in the bar") : _("Only the pinned tools in the bar"));
+        gtk_widget_set_can_focus(b, false);
+        g_object_set_data(G_OBJECT(b), "amb-complete", GINT_TO_POINTER(complete));
+        g_signal_connect(b, "clicked", G_CALLBACK(+[](GtkWidget* w, PaletteState* st) {
+                             if (!st->syncingKits) {
+                                 setComplete(st, g_object_get_data(G_OBJECT(w), "amb-complete") != nullptr);
+                             }
+                         }),
+                         st);
+        gtk_box_pack_start(GTK_BOX(kits), b, false, false, 0);
+        st->kits.push_back(b);
+    }
+    gtk_box_pack_end(GTK_BOX(head), kits, false, false, 0);
+    gtk_box_pack_start(GTK_BOX(body), head, false, false, 0);
     st->stack = gtk_stack_new();
     gtk_stack_set_hhomogeneous(GTK_STACK(st->stack), true);
     gtk_stack_set_vhomogeneous(GTK_STACK(st->stack), false);
@@ -1198,14 +1625,7 @@ GtkWidget* buildPanel(PaletteState* st) {
     st->count = gtk_label_new("");
     addClass(st->count, "amb-pick-count");
     gtk_box_pack_start(GTK_BOX(foot), st->count, false, false, 0);
-    GtkWidget* restore = gtk_button_new();
-    gtk_button_set_relief(GTK_BUTTON(restore), GTK_RELIEF_NONE);
-    gtk_widget_set_can_focus(restore, false);
-    addClass(restore, "amb-lnk");
-    GtkWidget* label = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    gtk_box_pack_start(GTK_BOX(label), panelImage("xopp-undo-2", 14), false, false, 0);
-    gtk_box_pack_start(GTK_BOX(label), gtk_label_new(_("Restore the default")), false, false, 0);
-    gtk_container_add(GTK_CONTAINER(restore), label);
+    GtkWidget* restore = linkButton("xopp-undo-2", _("Restore the default"));
     gtk_box_pack_end(GTK_BOX(foot), restore, false, false, 0);
     g_signal_connect(restore, "clicked", G_CALLBACK(+[](GtkButton*, PaletteState* st) { restoreDefaults(st); }), st);
     gtk_box_pack_start(GTK_BOX(body), foot, false, false, 0);
@@ -1214,7 +1634,6 @@ GtkWidget* buildPanel(PaletteState* st) {
     gtk_widget_show_all(body);
     showTab(st, false);
     updateRadialPanel(st);
-    g_signal_connect(pop, "show", G_CALLBACK(+[](GtkWidget*, PaletteState* st) { refreshAudio(st); }), st);
     // the "..." button stays down while the panel is open
     g_signal_connect(pop, "notify::visible", G_CALLBACK(+[](GObject* o, GParamSpec*, PaletteState* st) {
                          gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(st->more),
@@ -1225,7 +1644,7 @@ GtkWidget* buildPanel(PaletteState* st) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The colours of the palette
+// The colours of the bar
 // ---------------------------------------------------------------------------------------------------------------------
 
 /// The colours of the Summa have a name; any other one is known by its hex
@@ -1241,51 +1660,49 @@ std::string colorName(uint32_t rgb) {
             return C_("Color", "Orange");
         case 0x0f7b55:
             return C_("Color", "Green");
+        case 0xfde047:
+            return C_("Color", "Yellow");
+        case 0x86efac:
+            return C_("Color", "Light green");
+        case 0xf9a8d4:
+            return C_("Color", "Pink");
         default:
             return paletteColorHex(rgb);
     }
 }
 
+std::vector<uint32_t>& colorsInUse(PaletteState* st) {
+    return toolInUse(winActions(st->box)) == TOOL_HIGHLIGHTER ? st->markerColors : st->colors;
+}
+
 void rebuildColors(PaletteState* st) {
-    gtk_container_foreach(GTK_CONTAINER(st->colorsBox), destroyChild, nullptr);
-    for (uint32_t c: st->colors) {
-        Dot dot{((c >> 16) & 0xff) / 255.0, ((c >> 8) & 0xff) / 255.0, (c & 0xff) / 255.0, 14, true};
-        Color color(static_cast<uint8_t>(c >> 16), static_cast<uint8_t>(c >> 8), static_cast<uint8_t>(c));
-        GtkWidget* b = dotButton("win.tool-color", makeGVariant(color), nullptr, dot, "amb-pal-dot");
-        setTip(b, colorName(c).c_str(), TOOL_NONE);
-        g_object_set_data(G_OBJECT(b), "amb-rgb", GUINT_TO_POINTER(c));
-        // the right button takes the colour off the palette (the last one stays)
-        g_signal_connect(
-                b, "button-press-event",
-                G_CALLBACK(+[](GtkWidget* w, GdkEventButton* ev, PaletteState* st) -> gboolean {
-                    if (ev->button != GDK_BUTTON_SECONDARY) {
-                        return FALSE;
-                    }
-                    auto rgb = static_cast<uint32_t>(GPOINTER_TO_UINT(g_object_get_data(G_OBJECT(w), "amb-rgb")));
-                    if (st->colors.size() > 1) {
-                        st->colors.erase(std::remove(st->colors.begin(), st->colors.end(), rgb), st->colors.end());
-                        saveColors(st);
-                        // not from inside the event of the button that goes away
-                        g_idle_add(
-                                +[](gpointer p) -> gboolean {
-                                    rebuildColors(static_cast<PaletteState*>(p));
-                                    return G_SOURCE_REMOVE;
-                                },
-                                st);
-                    }
-                    return TRUE;
-                }),
-                st);
-        gtk_box_pack_start(GTK_BOX(st->colorsBox), b, false, false, 0);
+    fillOptions(st);
+    rebuildBar(st);  // the options have another length
+}
+
+void removeColor(PaletteState* st, uint32_t rgb) {
+    auto& colors = colorsInUse(st);
+    if (colors.size() <= 1) {
+        return;
     }
-    gtk_widget_show_all(st->colorsBox);
-    gtk_widget_set_visible(st->addColor, st->colors.size() < PALETTE_MAX_COLORS);
+    colors.erase(std::remove(colors.begin(), colors.end(), rgb), colors.end());
+    saveColors(st);
+    // not from inside the event of the button that goes away
+    g_idle_add(
+            +[](gpointer p) -> gboolean {
+                rebuildColors(static_cast<PaletteState*>(p));
+                return G_SOURCE_REMOVE;
+            },
+            st);
 }
 
 void addColor(PaletteState* st, uint32_t rgb) {
-    if (std::find(st->colors.begin(), st->colors.end(), rgb) == st->colors.end() &&
-        st->colors.size() < PALETTE_MAX_COLORS) {
-        st->colors.push_back(rgb);
+    auto& colors = colorsInUse(st);
+    if (std::find(colors.begin(), colors.end(), rgb) == colors.end()) {
+        if (colors.size() >= PALETTE_MAX_COLORS) {
+            colors.pop_back();  // the last one gives its place
+        }
+        colors.push_back(rgb);
         saveColors(st);
         rebuildColors(st);
     }
@@ -1397,7 +1814,7 @@ void syncFavorites(PaletteState* st) {
     st->syncingFavorites = false;
 }
 
-void followFavorites(GtkWidget* box) {
+void followTool(GtkWidget* box) {
     if (g_object_get_data(G_OBJECT(box), "amb-follows")) {
         return;
     }
@@ -1408,12 +1825,20 @@ void followFavorites(GtkWidget* box) {
     g_object_set_data(G_OBJECT(box), "amb-follows", GINT_TO_POINTER(1));
     auto update = +[](GActionGroup*, const gchar*, GVariant*, GtkWidget* b) {
         if (auto* st = static_cast<PaletteState*>(g_object_get_data(G_OBJECT(b), "amb-state"))) {
-            syncFavorites(st);
+            toolStateChanged(st);
         }
     };
-    for (const char* action: {"select-tool", "tool-color", "tool-pen-size", "tool-highlighter-size"}) {
+    auto follow = [&](const char* action) {
         std::string signal = std::string("action-state-changed::") + action;
         g_signal_connect_object(g, signal.c_str(), G_CALLBACK(update), box, GConnectFlags(0));
+    };
+    for (const char* action: {"select-tool", "tool-color", "tool-pen-size", "tool-highlighter-size"}) {
+        follow(action);
+    }
+    for (auto const& it: ITEMS) {
+        if (it.kind == Kind::MODE) {
+            follow(it.action);
+        }
     }
 }
 
@@ -1479,6 +1904,7 @@ void rebuildFavorites(PaletteState* st) {
         gtk_widget_set_valign(b, GTK_ALIGN_CENTER);
         addClass(b, "amb-pal-tool");  // marked like the tools
         addClass(b, "amb-pal-fav");
+        gtk_widget_set_size_request(b, st->lying() ? FAV_LENGTH : BUTTON, st->lying() ? BUTTON : FAV_LENGTH);
         GtkWidget* area = gtk_drawing_area_new();
         gtk_widget_set_size_request(area, 24, 24);
         g_signal_connect_data(
@@ -1529,12 +1955,11 @@ void rebuildFavorites(PaletteState* st) {
         gtk_box_pack_start(GTK_BOX(st->favsBox), b, false, false, 0);
         st->favButtons.push_back(b);
     }
-    gtk_widget_set_visible(st->favsBox, !st->favorites.empty());
-    gtk_widget_set_visible(st->favSep, !st->favorites.empty());
     for (GtkWidget* b: st->saveButtons) {
         enableSaveButton(b, !favoritesFull(st));
     }
     syncFavorites(st);
+    rebuildBar(st);
 }
 
 bool favoritesFull(PaletteState* st) { return st->favorites.size() >= PALETTE_MAX_FAVORITES; }
@@ -1564,26 +1989,180 @@ void saveFavorite(PaletteState* st, ToolType type) {
 void restoreDefaults(PaletteState* st) {
     st->tools = defaultPaletteTools();
     st->colors = defaultPaletteColors();
+    st->markerColors = defaultMarkerColors();
     st->favorites.clear();
     st->radialSlots = defaultRadialSlots();
     saveTools(st);
     saveColors(st);
     saveFavorites(st);
     saveRadial(st);
-    rebuildTools(st);
-    rebuildColors(st);
+    fillOptions(st);
     rebuildFavorites(st);
     updatePanel(st);
     updateRadialPanel(st);
 }
 
-GtkWidget* paletteButton(const char* icon, const char* tip, GtkWidget* (*make)()) {
-    GtkWidget* b = make();
+void setComplete(PaletteState* st, bool complete) {
+    if (st->complete != complete) {
+        st->complete = complete;
+        st->control->getSettings()->setAmbitusBarComplete(complete);
+        rebuildBar(st);
+        if (st->onPlaced) {
+            st->onPlaced();
+        }
+    }
+    updatePanel(st);
+}
+
+GtkWidget* barButton(const char* icon, const char* tip, const char* action) {
+    GtkWidget* b = action ? gtk_button_new() : gtk_toggle_button_new();
     gtk_widget_set_can_focus(b, false);
     gtk_widget_set_valign(b, GTK_ALIGN_CENTER);
     gtk_button_set_image(GTK_BUTTON(b), gtk_image_new_from_icon_name(icon, GTK_ICON_SIZE_LARGE_TOOLBAR));
-    setOverlayTipText(b, tip);
+    if (action) {
+        gtk_actionable_set_action_name(GTK_ACTIONABLE(b), action);
+        setTip(b, tip, TOOL_NONE);
+    } else {
+        setOverlayTipText(b, tip);
+    }
     return b;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Where the bar is, and moving it by its grip
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// Puts a widget of the overlay at a side, `edge` px from it
+void placeAt(PaletteState* st, GtkWidget* w, BarSide side, int edge) {
+    const bool lying = side == BarSide::BOTTOM || side == BarSide::TOP;
+    gtk_widget_set_halign(w, lying ? GTK_ALIGN_CENTER : (side == BarSide::LEFT ? GTK_ALIGN_START : GTK_ALIGN_END));
+    gtk_widget_set_valign(w, !lying ? GTK_ALIGN_CENTER : (side == BarSide::TOP ? GTK_ALIGN_START : GTK_ALIGN_END));
+    gtk_widget_set_margin_top(w, side == BarSide::TOP ? edge : 0);
+    gtk_widget_set_margin_bottom(w, side == BarSide::BOTTOM ? edge : 0);
+    gtk_widget_set_margin_start(w, st->spanStart + (side == BarSide::LEFT ? edge : 0));
+    gtk_widget_set_margin_end(w, st->spanEnd + (side == BarSide::RIGHT ? edge : 0));
+}
+
+void moveBar(PaletteState* st, BarSide side) {
+    if (side == st->side) {
+        return;
+    }
+    st->side = side;
+    st->control->getSettings()->setAmbitusBarSide(barSideId(side));
+    gtk_popover_set_position(GTK_POPOVER(st->panel), awayFromEdge(side));
+    fillOptions(st);
+    rebuildFavorites(st);
+    placeAt(st, st->root, side, BAR_EDGE);
+    if (st->onPlaced) {
+        st->onPlaced();
+    }
+}
+
+/// The outline of the bar where it goes, and the bar itself faded meanwhile
+void showGhost(PaletteState* st) {
+    int along = 0;
+    int across = 0;
+    const bool lies = st->target == BarSide::BOTTOM || st->target == BarSide::TOP;
+    along = gtk_widget_get_allocated_width(st->root);
+    across = gtk_widget_get_allocated_height(st->root);
+    if (!st->lying()) {
+        std::swap(along, across);
+    }
+    GtkAllocation a;
+    gtk_widget_get_allocation(st->area, &a);
+    along = std::min(along, (lies ? a.width : a.height) - 2 * BAR_EDGE);
+    gtk_widget_set_size_request(st->ghost, lies ? along : across, lies ? across : along);
+    placeAt(st, st->ghost, st->target, BAR_EDGE);
+    gtk_widget_set_visible(st->ghost, st->target != st->side);
+}
+
+void endDrag(PaletteState* st) {
+    st->dragging = false;
+    gtk_widget_hide(st->ghost);
+    gtk_widget_set_opacity(st->root, 1);
+}
+
+GtkWidget* makeGrip(PaletteState* st) {
+    GtkWidget* grip = gtk_event_box_new();
+    gtk_event_box_set_visible_window(GTK_EVENT_BOX(grip), false);
+    addClass(grip, "amb-pal-grip");
+    gtk_container_add(GTK_CONTAINER(grip), gtk_image_new_from_icon_name("xopp-grip-vertical", GTK_ICON_SIZE_MENU));
+    gtk_widget_add_events(grip, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_BUTTON1_MOTION_MASK |
+                                        GDK_ENTER_NOTIFY_MASK | GDK_LEAVE_NOTIFY_MASK);
+    setOverlayTipText(grip, _("Drag to another side"));
+    g_signal_connect(grip, "realize", G_CALLBACK(+[](GtkWidget* w, gpointer) {
+                         // no window of its own is seen: the cursor goes on the one that takes the events
+                         GdkCursor* c = gdk_cursor_new_from_name(gtk_widget_get_display(w), "grab");
+                         for (GList* l = gdk_window_peek_children(gtk_widget_get_window(w)); c && l; l = l->next) {
+                             gpointer owner = nullptr;
+                             gdk_window_get_user_data(GDK_WINDOW(l->data), &owner);
+                             if (owner == w) {
+                                 gdk_window_set_cursor(GDK_WINDOW(l->data), c);
+                             }
+                         }
+                         g_clear_object(&c);
+                     }),
+                     nullptr);
+    g_signal_connect(grip, "button-press-event",
+                     G_CALLBACK(+[](GtkWidget*, GdkEventButton* ev, PaletteState* st) -> gboolean {
+                         if (ev->button != GDK_BUTTON_PRIMARY || ev->type != GDK_BUTTON_PRESS) {
+                             return ev->button == GDK_BUTTON_PRIMARY;
+                         }
+                         closeOptions(st);
+                         st->dragging = true;
+                         st->target = st->side;
+                         gtk_widget_set_opacity(st->root, .5);
+                         return true;
+                     }),
+                     st);
+    g_signal_connect(grip, "motion-notify-event",
+                     G_CALLBACK(+[](GtkWidget*, GdkEventMotion* ev, PaletteState* st) -> gboolean {
+                         GdkWindow* win = gtk_widget_get_window(st->area);
+                         if (!st->dragging || !win) {
+                             return false;
+                         }
+                         int ox = 0;
+                         int oy = 0;
+                         gdk_window_get_origin(win, &ox, &oy);
+                         GtkAllocation a;
+                         gtk_widget_get_allocation(st->area, &a);
+                         if (!gtk_widget_get_has_window(st->area)) {
+                             ox += a.x;
+                             oy += a.y;
+                         }
+                         st->target = nearestSide((ev->x_root - ox) / std::max(1, a.width),
+                                                  (ev->y_root - oy) / std::max(1, a.height), st->target);
+                         showGhost(st);
+                         return true;
+                     }),
+                     st);
+    g_signal_connect(grip, "button-release-event",
+                     G_CALLBACK(+[](GtkWidget*, GdkEventButton* ev, PaletteState* st) -> gboolean {
+                         if (!st->dragging || ev->button != GDK_BUTTON_PRIMARY) {
+                             return false;
+                         }
+                         endDrag(st);
+                         // the grip changes place: after its own event
+                         g_idle_add(
+                                 +[](gpointer p) -> gboolean {
+                                     auto* st = static_cast<PaletteState*>(p);
+                                     moveBar(st, st->target);
+                                     return G_SOURCE_REMOVE;
+                                 },
+                                 st);
+                         return true;
+                     }),
+                     st);
+    // the system took the pointer away (another window, a dialog): the bar stays where it was
+    g_signal_connect(grip, "grab-broken-event",
+                     G_CALLBACK(+[](GtkWidget*, GdkEvent*, PaletteState* st) -> gboolean {
+                         if (st->dragging) {
+                             endDrag(st);
+                         }
+                         return false;
+                     }),
+                     st);
+    return grip;
 }
 }  // namespace
 
@@ -1623,9 +2202,11 @@ std::string joinList(const std::vector<std::string>& items) {
 }
 }  // namespace
 
-std::vector<std::string> defaultPaletteTools() { return {"pencil", "highlighter", "eraser", "lasso", "text", "latex"}; }
+std::vector<std::string> defaultPaletteTools() { return {"pencil", "highlighter", "eraser", "lasso", "shapes"}; }
 
-std::vector<uint32_t> defaultPaletteColors() { return {0x161616, 0x8044ca, 0x2548c7, 0xc2410c, 0x0f7b55}; }
+std::vector<uint32_t> defaultPaletteColors() { return {0x161616, 0x2548c7, 0xc2410c}; }
+
+std::vector<uint32_t> defaultMarkerColors() { return {0xfde047, 0x86efac, 0xf9a8d4}; }
 
 std::vector<std::string> parsePaletteTools(const std::string& text) {
     std::vector<std::string> tools;
@@ -1639,7 +2220,7 @@ std::vector<std::string> parsePaletteTools(const std::string& text) {
 
 std::string serializePaletteTools(const std::vector<std::string>& tools) { return joinList(tools); }
 
-std::vector<uint32_t> parsePaletteColors(const std::string& text) {
+std::vector<uint32_t> parsePaletteColors(const std::string& text, const std::vector<uint32_t>& defaults) {
     std::vector<uint32_t> colors;
     for (auto const& item: splitList(text)) {
         std::string hex = !item.empty() && item[0] == '#' ? item.substr(1) : item;
@@ -1651,7 +2232,7 @@ std::vector<uint32_t> parsePaletteColors(const std::string& text) {
             colors.push_back(rgb);
         }
     }
-    return colors.empty() ? defaultPaletteColors() : colors;
+    return colors.empty() ? defaults : colors;
 }
 
 std::string serializePaletteColors(const std::vector<uint32_t>& colors) {
@@ -1726,12 +2307,12 @@ const std::vector<RadialOption>& radialOptions() {
             {"eraser", RadialKind::TOOL, TOOL_ERASER, nullptr, "xopp-tool-eraser", N_("Eraser")},
             {"lasso", RadialKind::TOOL, TOOL_SELECT_REGION, nullptr, "xopp-select-lasso", N_("Lasso")},
             {"text", RadialKind::TOOL, TOOL_TEXT, nullptr, "xopp-tool-text", N_("Text")},
-            {"latex", RadialKind::TOOL, TOOL_LATEX, nullptr, "xopp-tool-math-tex", N_("LaTeX")},
-            {"hand", RadialKind::TOOL, TOOL_HAND, nullptr, "xopp-hand", N_("Hand")},
+            {"latex", RadialKind::TOOL, TOOL_LATEX, nullptr, "xopp-tool-math-tex", N_("Formula")},
+            {"hand", RadialKind::TOOL, TOOL_HAND, nullptr, "xopp-hand", N_("Move the page")},
             {"laser", RadialKind::TOOL, TOOL_LASER_POINTER_PEN, nullptr, "xopp-laser-pointer", N_("Laser pointer")},
-            {"shapes", RadialKind::SHAPES, TOOL_PEN, nullptr, "xopp-shape-recognizer", N_("Shape recognizer")},
+            {"shapes", RadialKind::SHAPES, TOOL_PEN, nullptr, "xopp-shape-recognizer", N_("Shapes")},
             {"image", RadialKind::TOOL, TOOL_IMAGE, nullptr, "xopp-tool-image", N_("Image")},
-            {"vspace", RadialKind::TOOL, TOOL_VERTICAL_SPACE, nullptr, "xopp-vertical-space", N_("Vertical space")},
+            {"vspace", RadialKind::TOOL, TOOL_VERTICAL_SPACE, nullptr, "xopp-vertical-space", N_("Open space")},
             {"undo", RadialKind::ACTION, TOOL_NONE, "undo", "xopp-edit-undo", N_("Undo")},
             {"redo", RadialKind::ACTION, TOOL_NONE, "redo", "xopp-edit-redo", N_("Redo")},
             {"convert", RadialKind::ACTION, TOOL_NONE, "convert-to-text", "xopp-convert-text", N_("Convert to text")},
@@ -1777,9 +2358,6 @@ bool paletteColorIsLight(uint32_t rgb) {
 
 bool callPaletteFavorite(Control* control, size_t index) {
     Settings* settings = control->getSettings();
-    if (settings->getEditorMode() != static_cast<int>(EditorMode::STUDIO)) {
-        return false;
-    }
     auto favorites = parsePaletteFavorites(settings->getAmbitusPaletteFavorites());
     if (favorites.empty()) {
         return false;
@@ -1787,6 +2365,25 @@ bool callPaletteFavorite(Control* control, size_t index) {
     if (index < favorites.size()) {
         applyFavorite(gtk_widget_get_action_group(control->getWindow()->getWindow(), "win"), favorites[index]);
     }
+    return true;
+}
+
+bool callPaletteColor(Control* control, size_t index) {
+    GActionGroup* g = gtk_widget_get_action_group(control->getWindow()->getWindow(), "win");
+    if (!g || !g_action_group_get_action_enabled(g, "tool-color")) {
+        return false;
+    }
+    Settings* settings = control->getSettings();
+    const auto colors = toolInUse(g) == TOOL_HIGHLIGHTER ?
+                                parsePaletteColors(settings->getAmbitusMarkerColors(), defaultMarkerColors()) :
+                                parsePaletteColors(settings->getAmbitusPaletteColors());
+    if (index >= colors.size()) {
+        return false;
+    }
+    const uint32_t c = colors[index];
+    g_action_group_activate_action(g, "tool-color",
+                                   makeGVariant(Color(static_cast<uint8_t>(c >> 16), static_cast<uint8_t>(c >> 8),
+                                                      static_cast<uint8_t>(c))));
     return true;
 }
 
@@ -1798,69 +2395,128 @@ std::string paletteColorHex(uint32_t rgb) {
 
 std::string paletteColorName(uint32_t rgb) { return colorName(rgb); }
 
-StudioPalette::StudioPalette(Control* control, GtkOverlay* overlay, GtkWidget* area) {
+std::vector<size_t> barLines(const std::vector<BarPiece>& pieces, int room) {
+    std::vector<size_t> lines;
+    int used = 0;
+    for (size_t i = 0; i < pieces.size(); i++) {
+        int more = pieces[i].length;
+        if (!lines.empty()) {
+            more += BAR_GAP + (pieces[i].group != pieces[i - 1].group ? BAR_SEPARATOR + BAR_GAP : 0);
+        }
+        if (lines.empty() || used + more > room) {
+            lines.push_back(i);
+            used = pieces[i].length;
+        } else {
+            used += more;
+        }
+    }
+    return lines;
+}
+
+BarSide nearestSide(double x, double y, BarSide now) {
+    auto distance = [x, y](BarSide side) {
+        switch (side) {
+            case BarSide::LEFT:
+                return x;
+            case BarSide::RIGHT:
+                return 1 - x;
+            case BarSide::TOP:
+                return y;
+            default:
+                return 1 - y;
+        }
+    };
+    BarSide best = now;
+    for (BarSide side: {BarSide::BOTTOM, BarSide::TOP, BarSide::LEFT, BarSide::RIGHT}) {
+        if (distance(side) < distance(best) - .04) {  // clearly closer: near a corner it does not jump
+            best = side;
+        }
+    }
+    return best;
+}
+
+const char* barSideId(BarSide side) {
+    switch (side) {
+        case BarSide::TOP:
+            return "top";
+        case BarSide::LEFT:
+            return "left";
+        case BarSide::RIGHT:
+            return "right";
+        default:
+            return "bottom";
+    }
+}
+
+BarSide barSideFrom(const std::string& id) {
+    for (BarSide side: {BarSide::TOP, BarSide::LEFT, BarSide::RIGHT}) {
+        if (id == barSideId(side)) {
+            return side;
+        }
+    }
+    return BarSide::BOTTOM;
+}
+
+WritingBar::WritingBar(Control* control, GtkOverlay* overlay, GtkWidget* area) {
+    Settings* settings = control->getSettings();
     state = new PaletteState;
     state->control = control;
-    state->tools = parsePaletteTools(control->getSettings()->getAmbitusPaletteTools());
-    state->colors = parsePaletteColors(control->getSettings()->getAmbitusPaletteColors());
-    state->favorites = parsePaletteFavorites(control->getSettings()->getAmbitusPaletteFavorites());
-    state->radialSlots = parseRadialSlots(control->getSettings()->getAmbitusRadialSlots());
+    state->side = barSideFrom(settings->getAmbitusBarSide());
+    state->complete = settings->getAmbitusBarComplete();
+    state->tools = parsePaletteTools(settings->getAmbitusPaletteTools());
+    state->colors = parsePaletteColors(settings->getAmbitusPaletteColors());
+    state->markerColors = parsePaletteColors(settings->getAmbitusMarkerColors(), defaultMarkerColors());
+    state->favorites = parsePaletteFavorites(settings->getAmbitusPaletteFavorites());
+    state->radialSlots = parseRadialSlots(settings->getAmbitusRadialSlots());
 
-    // the event box catches the right button over the gaps of the palette too
+    // the event box catches the right button over the gaps of the bar too
     root = gtk_event_box_new();
     gtk_event_box_set_visible_window(GTK_EVENT_BOX(root), false);
-    g_object_set_data_full(
-            G_OBJECT(root), "amb-palette", state, +[](gpointer p) {
-                auto* st = static_cast<PaletteState*>(p);
-                if (st->pollId) {
-                    g_source_remove(st->pollId);
-                }
-                delete st;
-            });
     state->root = root;
     state->area = area;
-    gtk_widget_set_halign(root, GTK_ALIGN_CENTER);
-    gtk_widget_set_valign(root, GTK_ALIGN_START);
-    gtk_widget_set_margin_top(root, PALETTE_TOP);
 
-    GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
+    GtkWidget* box = gtk_box_new(GTK_ORIENTATION_VERTICAL, LINE_SPACING);
     addClass(box, "amb-palette");
+    addClass(box, "amb-bar");
     gtk_container_add(GTK_CONTAINER(root), box);
     state->box = box;
     g_object_set_data(G_OBJECT(box), "amb-state", state);
+    screenreader::name(box, _("Tools"));
 
-    // the favourites first; with none, neither they nor their separator show
-    state->favsBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
-    gtk_box_pack_start(GTK_BOX(box), state->favsBox, false, false, 0);
-    state->favSep = separator();
-    gtk_widget_set_no_show_all(state->favsBox, true);  // shown by rebuildFavorites, only with favourites
-    gtk_widget_set_no_show_all(state->favSep, true);
-    gtk_box_pack_start(GTK_BOX(box), state->favSep, false, false, 0);
+    state->grip = makeGrip(state);
+    state->favsBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, BAR_GAP);
+    state->options = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    state->undo = barButton("xopp-edit-undo", _("Undo"), "win.undo");
+    state->redo = barButton("xopp-edit-redo", _("Redo"), "win.redo");
+    state->more = barButton("xopp-all-tools", _("All tools"), nullptr);
+    addClass(state->more, "amb-pal-more");
+    for (GtkWidget* w: {state->grip, state->favsBox, state->options, state->undo, state->redo, state->more}) {
+        g_object_ref_sink(w);  // they go out of the bar and back at each new layout
+    }
+    g_object_set_data_full(
+            G_OBJECT(root), "amb-palette", state, +[](gpointer p) {
+                auto* st = static_cast<PaletteState*>(p);
+                for (guint id: {st->pollId, st->layoutId, st->optionsId}) {
+                    if (id) {
+                        g_source_remove(id);
+                    }
+                }
+                dropAtoms(st);
+                for (GtkWidget* w: {st->grip, st->favsBox, st->options, st->undo, st->redo, st->more}) {
+                    g_object_unref(w);
+                }
+                delete st;
+            });
     g_signal_connect(box, "hierarchy-changed", G_CALLBACK(+[](GtkWidget* w, GtkWidget*, gpointer) {
-                         followFavorites(w);
+                         followTool(w);
                          if (auto* st = static_cast<PaletteState*>(g_object_get_data(G_OBJECT(w), "amb-state"))) {
-                             syncFavorites(st);
+                             toolStateChanged(st);
                          }
                      }),
                      nullptr);
 
-    state->toolsBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
-    gtk_box_pack_start(GTK_BOX(box), state->toolsBox, false, false, 0);
-
-    state->more = paletteButton("xopp-ellipsis", _("All tools"), gtk_toggle_button_new);
-    addClass(state->more, "amb-pal-more");
-    gtk_box_pack_start(GTK_BOX(box), state->more, false, false, 0);
-
-    gtk_box_pack_start(GTK_BOX(box), separator(), false, false, 0);
-
-    state->colorsBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
-    gtk_box_pack_start(GTK_BOX(box), state->colorsBox, false, false, 0);
-    state->addColor = paletteButton("xopp-plus", _("Another color"), gtk_button_new);
-    gtk_box_pack_start(GTK_BOX(box), state->addColor, false, false, 0);
-    g_signal_connect(state->addColor, "clicked", G_CALLBACK(+[](GtkButton*, PaletteState* st) { askColor(st); }),
-                     state);
-
     state->panel = buildPanel(state);
+    gtk_popover_set_position(GTK_POPOVER(state->panel), awayFromEdge(state->side));
     g_signal_connect(state->more, "toggled", G_CALLBACK(+[](GtkToggleButton* b, PaletteState* st) {
                          if (gtk_toggle_button_get_active(b)) {
                              gtk_popover_popup(GTK_POPOVER(st->panel));
@@ -1880,36 +2536,45 @@ StudioPalette::StudioPalette(Control* control, GtkOverlay* overlay, GtkWidget* a
                      }),
                      state);
 
-    rebuildTools(state);
-    rebuildColors(state);
+    fillOptions(state);
     rebuildFavorites(state);
     updatePanel(state);
+    placeAt(state, root, state->side, BAR_EDGE);
 
     gtk_widget_show_all(root);
     gtk_widget_set_no_show_all(root, true);
     gtk_widget_hide(root);
+
+    state->ghost = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    addClass(state->ghost, "amb-bar-ghost");
+    gtk_widget_set_no_show_all(state->ghost, true);
+    gtk_overlay_add_overlay(overlay, state->ghost);
+    gtk_overlay_set_overlay_pass_through(overlay, state->ghost, true);
     gtk_overlay_add_overlay(overlay, root);
+
+    g_signal_connect_object(area, "size-allocate", G_CALLBACK(+[](GtkWidget*, GdkRectangle*, GtkWidget* box) {
+                                fitBar(static_cast<PaletteState*>(g_object_get_data(G_OBJECT(box), "amb-state")));
+                            }),
+                            box, G_CONNECT_AFTER);
 }
 
 namespace {
-/// How the palette sits while it comes down and fades: opaque and in its place, or not yet
+/// How the bar sits while it comes back and fades: opaque and in its place, or not yet
 void drawReveal(PaletteState* st, double level) {
     const double e = motion::easeOut(level);
     gtk_widget_set_opacity(st->root, e);
-    gtk_widget_set_margin_top(st->root, PALETTE_TOP - static_cast<int>(std::lround(REVEAL_DROP * (1 - e))));
+    placeAt(st, st->root, st->side, BAR_EDGE - static_cast<int>(std::lround(REVEAL_DROP * (1 - e))));
 }
 
 void drawResting(PaletteState* st) {
     gtk_widget_set_opacity(st->root, 1);
-    gtk_widget_set_margin_top(st->root, PALETTE_TOP);
+    placeAt(st, st->root, st->side, BAR_EDGE);
 }
 
 bool popoverOpen(PaletteState* st) {
-    if (gtk_widget_get_visible(st->panel)) {
-        return true;
-    }
-    return std::any_of(st->pops.all.begin(), st->pops.all.end(),
-                       [](GtkWidget* p) { return gtk_widget_get_visible(p); });
+    return gtk_widget_get_visible(st->panel) ||
+           std::any_of(st->popovers.begin(), st->popovers.end(),
+                       [](auto const& p) { return gtk_widget_get_visible(p.second); });
 }
 
 /// Where the pointer is, in the coordinates of `w`; false when it is not known
@@ -1931,18 +2596,28 @@ bool pointerIn(GtkWidget* w, int& x, int& y, bool& pressed) {
     return true;
 }
 
-/// The pointer is on the strip, on the palette, or something opened from the palette is on screen
+/// The pointer is on the strip, on the bar, or something opened from the bar is on screen
 bool revealHot(PaletteState* st) {
     bool pressed = false;
     int x = 0, y = 0;
     const bool known = pointerIn(st->area, x, y, pressed);
     st->pressed = pressed;
+    if (st->dragging) {
+        return true;
+    }
     if (!known) {
         return false;
     }
     const int w = gtk_widget_get_allocated_width(st->area);
-    if (x >= 0 && x < w && y >= 0 && y < FocusReveal::ZONE_HEIGHT) {
-        return true;
+    const int h = gtk_widget_get_allocated_height(st->area);
+    if (x >= 0 && x < w && y >= 0 && y < h) {
+        const int fromEdge = st->side == BarSide::TOP    ? y :
+                             st->side == BarSide::BOTTOM ? h - 1 - y :
+                             st->side == BarSide::LEFT   ? x :
+                                                           w - 1 - x;
+        if (fromEdge < FocusReveal::ZONE) {
+            return true;
+        }
     }
     if (!gtk_widget_get_visible(st->root)) {
         return false;
@@ -1970,7 +2645,7 @@ gboolean revealTick(GtkWidget*, GdkFrameClock* clock, gpointer data) {
     return G_SOURCE_REMOVE;
 }
 
-/// Looks at the pointer and moves the palette: called by the timer and, while it moves, at every frame
+/// Looks at the pointer and moves the bar: called by the timer and, while it moves, at every frame
 void revealStep(PaletteState* st, gint64 now) {
     if (!st->reveal) {
         return;
@@ -1985,12 +2660,11 @@ void revealStep(PaletteState* st, gint64 now) {
         }
         return;
     }
+    if (!st->dragging) {
+        drawReveal(st, level);
+    }
     if (wasHidden) {
-        refreshAudio(st);
-        drawReveal(st, level);
         gtk_widget_show(st->root);
-    } else {
-        drawReveal(st, level);
     }
     if (st->focus.animating() && !st->tickId) {
         st->tickId = gtk_widget_add_tick_callback(st->root, revealTick, st, nullptr);
@@ -2012,28 +2686,52 @@ void stopReveal(PaletteState* st) {
 }
 }  // namespace
 
-void StudioPalette::setVisible(bool visible) {
+void WritingBar::setVisible(bool visible) {
     stopReveal(state);
+    followTool(state->box);  // the actions may have come after the bar
+    toolStateChanged(state);
     gtk_widget_set_visible(root, visible);
-    if (visible) {
-        refreshAudio(state);
+}
+
+BarSide WritingBar::side() const { return state->side; }
+
+int WritingBar::thickness() const {
+    const int lines = static_cast<int>(state->box ? std::max<size_t>(state->lines.size(), 1) : 1);
+    int across = 0;
+    if (state->lying()) {
+        across = lines * BUTTON + (lines - 1) * LINE_SPACING;
+    } else {
+        GtkRequisition size;
+        gtk_widget_get_preferred_size(state->box, &size, nullptr);
+        across = std::max(BUTTON, size.width - 2 * (BAR_PADDING + 1));
     }
+    return BAR_EDGE + across + 2 * (BAR_PADDING + 1) + 10;
 }
 
-void StudioPalette::setSpan(int start, int end) {
-    gtk_widget_set_margin_start(root, start);
-    gtk_widget_set_margin_end(root, end);
+void WritingBar::setSide(BarSide side) { moveBar(state, side); }
+
+void WritingBar::setComplete(bool complete) { ambitus::setComplete(state, complete); }
+
+void WritingBar::setOnPlaced(std::function<void()> placed) { state->onPlaced = std::move(placed); }
+
+void WritingBar::setSpan(int start, int end) {
+    if (state->spanStart == start && state->spanEnd == end) {
+        return;
+    }
+    state->spanStart = start;
+    state->spanEnd = end;
+    placeAt(state, root, state->side, BAR_EDGE);
 }
 
-void StudioPalette::openPanel() {
+void WritingBar::openPanel() {
     if (gtk_widget_get_visible(root) && !gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(state->more))) {
         gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(state->more), true);
     }
 }
 
-void StudioPalette::setRevealOnHover() {
+void WritingBar::setRevealOnHover() {
     if (state->reveal) {
-        return;  // already so: the mode is applied more than once, and it must not hide the palette again
+        return;  // already so: it is applied more than once, and it must not hide the bar again
     }
     stopReveal(state);
     state->reveal = true;

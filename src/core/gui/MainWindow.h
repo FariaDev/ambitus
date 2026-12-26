@@ -51,7 +51,7 @@ namespace ambitus {
 class PageGrowHandle;
 class PopupMenu;
 class TitleBar;
-class StudioPalette;
+class WritingBar;
 class PageMenu;
 class RadialMenu;
 class SelectionBar;
@@ -63,7 +63,6 @@ class KeepDraftCard;
 class RenameCard;
 class VersionsPanel;
 class SidePane;
-enum class EditorMode;
 namespace newnotebook {
 enum class Paper;
 enum class PageSize;
@@ -94,16 +93,11 @@ public:
 private:
     const ToolbarData* clearToolbar();
     void loadToolbar(ToolbarData* d);
-    /// Ambitus: the Studio shows the bottom bar alone, so the zoom buttons of the preset (in the top bar) go there
-    void updateStudioZoom();
-    /// Ambitus: the "Pages" button at the left of the Studio bottom bar (none in the other modes)
-    void updateStudioPageItems();
-    GtkWidget* studioBottomBar() const;
-    /// Ambitus: opens or closes the column of the pages beside the Studio; the sidebar takes it or gives it back
-    void setStudioPages(bool shown);
-    /// Ambitus: the sidebar is at the right only when the setting says so and the Studio column is not shown
+    /// Ambitus: opens or closes the column of the pages at the left; the sidebar takes it or gives it back
+    void setPagesColumn(bool shown);
+    /// Ambitus: the sidebar is at the right only when the setting says so and the column of the pages is not shown
     bool sidebarOnRight() const;
-    /// Ambitus: the width of the sidebar: the column of the Studio, else the one of the sidebar
+    /// Ambitus: the width of the sidebar: the column of the pages, else the one of the sidebar
     int sidebarWidthNow() const;
 
 public:
@@ -127,7 +121,6 @@ public:
 
     void setMenubarVisible(bool visible);
     void setSidebarVisible(bool visible);
-    void setToolbarVisible(bool visible);
 
     Control* getControl() const;
 
@@ -165,8 +158,8 @@ public:
     void showNewNotebook(const fs::path& folder = {});
     /// Ambitus: the settings card (see ambitus::SettingsCard), in place of the Preferences of Xournal++
     void showSettingsCard();
-    /// Ambitus: opens the panel "All tools" of the Studio palette (the "Customize…" of the settings card); the Studio
-    /// mode comes on if it was not, and the library goes away if it was shown
+    /// Ambitus: opens the panel "All tools" of the bar (the "Customize…" of the settings card); everything comes back if
+    /// only the page was on screen, and the library goes away if it was shown
     void openPalettePanel();
     /// Ambitus: puts a folder in the library, as "Add folder" does; `replacing` (a folder added before) goes out
     bool setLibraryFolder(const fs::path& folder, const fs::path& replacing = {});
@@ -178,12 +171,19 @@ public:
     void versionsRestored();
     void showEditor();
     bool isLibraryShown() const;
-    /// Ambitus: Studio (floating palette) or Focus (only the page)
-    void setEditorMode(ambitus::EditorMode mode);
-    void applyEditorMode();
-    /// Ambitus: the "Pages" button of the Studio bottom bar: the column of the page thumbnails opens or closes
-    void toggleStudioPages();
-    /// Ambitus: the ▾ of the "+ Page" split button: picks the paper of the one page it adds
+    /// Ambitus: only the page on screen (the Focus): the title bar and the bar of the tools go away, and the latter comes
+    /// back at its edge. It is for now, not a setting
+    void setOnlyPage(bool on);
+    bool isOnlyPage() const { return onlyPage; }
+    /// Ambitus: out of the Focus, of the full screen and of the presentation
+    void showEverything();
+    /// Ambitus: what is on screen follows the state of the window: the library, a board, only the page...
+    void applyLayout();
+    /// Ambitus: the column of the page thumbnails opens or closes
+    void togglePagesColumn();
+    /// Ambitus: the bar of the tools, for the settings card
+    ambitus::WritingBar* getWritingBar() const { return writingBar.get(); }
+    /// Ambitus: the menu that picks the paper of the one page it adds
     void openNewPageMenu(GtkWidget* anchor);
     /// Ambitus: adds one page in a chosen paper right after the current page
     void insertNewPageWithPaper(ambitus::newnotebook::Paper paper);
@@ -205,8 +205,8 @@ public:
     void boardContentChanged();
     /// Ambitus: the open documents changed (opened, closed, saved, edited)
     void tabsChanged();
-    /// Ambitus: with a notebook beside, the Studio palette is centred over the pages on the left (see SidePane)
-    void placeStudioPalette();
+    /// Ambitus: with a notebook beside, the bar of the tools is centred over the pages on the left (see SidePane)
+    void placeWritingBar();
     /// Ambitus: "New draft" opens the card of the new notebook without its name and subject (see ambitus::drafts)
     void newDraft();
     /// Ambitus: makes the draft with the paper and the size chosen in that card; it saves on its own
@@ -237,6 +237,9 @@ private:
     void initDraftPill();
     void updateDraftPill();
     void updateDraftStatus();
+    /// Ambitus: the page keeps clear of the bar of the tools at the ends of the notebook
+    void updateBarRoom();
+    void initTitleBarMenus();
     static gboolean draftPillPosition(GtkOverlay* overlay, GtkWidget* w, GdkRectangle* alloc, MainWindow* self);
     void scheduleDraftSave();
     void saveDraft();
@@ -302,19 +305,15 @@ private:
     // Toolbars
     std::unique_ptr<ToolMenuHandler> toolbar;
     ToolbarData* selectedToolbar = nullptr;
-    /// Ambitus: the zoom buttons put in the bottom bar for the Studio (empty in the other modes)
-    std::vector<GtkToolItem*> studioZoomItems;
-    /// Ambitus: the "Pages" button and its separator, put at the left of the Studio bottom bar
-    std::vector<GtkToolItem*> studioPageItems;
-    GtkWidget* studioPagesButton = nullptr;
-    /// Ambitus: the ▾ menu of the "+ Page" split button in the Studio bottom bar
+    /// Ambitus: the menu of openNewPageMenu
     std::unique_ptr<ambitus::PopupMenu> newPageMenu;
-    /// Ambitus: whether the ▾ menu's "Use the choice as this notebook's default" is checked
+    /// Ambitus: whether that menu's "Use the choice as this notebook's default" is checked
     bool newPageUseAsDefault = false;
-    /// Ambitus: true while the state of the button is set from the setting (its "clicked" is not a click)
-    bool studioPagesSyncing = false;
-    /// Ambitus: the column of the page thumbnails is shown beside the Studio (the Sidebar holds it)
-    bool studioPagesShown = false;
+    /// Ambitus: the column of the page thumbnails is shown (the Sidebar holds it)
+    bool pagesColumnShown = false;
+    bool onlyPage = false;
+    /// Ambitus: "Show everything", at the corner while only the page is on screen
+    GtkWidget* showAllButton = nullptr;
 
     std::unique_ptr<Menubar> menubar;
 
@@ -341,8 +340,8 @@ private:
     std::unique_ptr<ambitus::library::LibraryView> library;
     /// Ambitus: "+5 cm" on the page edges
     std::unique_ptr<ambitus::PageGrowHandle> growHandle;
-    /// Ambitus: palette of the Studio mode
-    std::unique_ptr<ambitus::StudioPalette> studioPalette;
+    /// Ambitus: the bar of the tools
+    std::unique_ptr<ambitus::WritingBar> writingBar;
     /// Ambitus: the menu of the right mouse button (declared before the ring, which points at it)
     std::unique_ptr<ambitus::PageMenu> pageMenu;
     /// Ambitus: ring of tools on the stylus button

@@ -96,15 +96,9 @@ void PageMenu::open(const InputEvent& e) {
         menu.addSeparator(box);
         menu.addItem(box, "xopp-file-plus", C_("Page menu", "New page below"), "new-page-after", nullptr);
         menu.addSubmenuItem(box, "xopp-square", C_("Page menu", "Paper of this page"), [this](GtkWidget* sub) {
-            // the types of paper the Journal menu has (plain, ruled, graph, dotted...), the current one with a check
-            auto current = control->getCurrentPage()->getBackgroundType();
-            guint64 index = 0;
-            for (auto const& info: control->getPageTypes()->getPageTypes()) {
-                menu.addItem(sub, info->page == current ? "xopp-check" : nullptr, info->name.c_str(),
-                             "menu.pick-page-type", g_variant_new_uint64(index++));
-            }
+            addPapers(control, menu, sub);
         });
-        menu.addItem(box, "xopp-vertical-space", C_("Page menu", "Vertical space"), "select-tool",
+        menu.addItem(box, "xopp-vertical-space", C_("Page menu", "Open space"), "select-tool",
                      makeGVariant(TOOL_VERTICAL_SPACE));
         menu.addSeparator(box);
         menu.addItem(box, "xopp-send", C_("Page menu", "Send page to Summa"), "send-page-to-summa", nullptr);
@@ -112,6 +106,16 @@ void PageMenu::open(const InputEvent& e) {
         menu.addItem(box, "xopp-trash-danger", C_("Page menu", "Delete page"), "delete-page", nullptr, true);
     }
     menu.popup();
+}
+
+void PageMenu::addPapers(Control* control, PopupMenu& menu, GtkWidget* box) {
+    // the types of paper the Journal menu has (plain, ruled, graph, dotted...)
+    auto current = control->getCurrentPage()->getBackgroundType();
+    guint64 index = 0;
+    for (auto const& info: control->getPageTypes()->getPageTypes()) {
+        menu.addItem(box, info->page == current ? "xopp-check" : nullptr, info->name.c_str(), "menu.pick-page-type",
+                     g_variant_new_uint64(index++));
+    }
 }
 
 void PageMenu::close() { menu.close(); }

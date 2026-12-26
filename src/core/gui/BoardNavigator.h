@@ -30,6 +30,8 @@ public:
     BoardNavigator(const BoardNavigator&) = delete;
     BoardNavigator& operator=(const BoardNavigator&) = delete;
 
+    /// At the left corner, when the bar of the tools is at the right
+    void setOnLeft(bool left);
     void setVisible(bool visible);
     /// Content changed: the minimap is redrawn from the document
     void contentChanged();

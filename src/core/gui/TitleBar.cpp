@@ -1,6 +1,8 @@
 #include "TitleBar.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
 
 #include "util/i18n.h"
 #ifdef __APPLE__
@@ -21,7 +23,10 @@ void useSystemButtonsOf(GtkWidget* window, TitleBar* self) {
 
 GtkWidget* iconButton(const char* icon, const char* action, const char* tooltip) {
     GtkWidget* b = gtk_button_new_from_icon_name(icon, GTK_ICON_SIZE_BUTTON);
-    gtk_actionable_set_action_name(GTK_ACTIONABLE(b), action);
+    if (action) {
+        gtk_actionable_set_action_name(GTK_ACTIONABLE(b), action);
+    }
+    gtk_widget_set_focus_on_click(b, false);
     gtk_widget_set_tooltip_text(b, tooltip);
     gtk_widget_set_valign(b, GTK_ALIGN_CENTER);
     addClass(b, "amb-tb-icon");
@@ -29,8 +34,7 @@ GtkWidget* iconButton(const char* icon, const char* action, const char* tooltip)
 }
 }  // namespace
 
-TitleBar::TitleBar(GtkWindow* window, GMenuModel* menu, std::function<void(EditorMode)> onMode):
-        moreMenu([window] { return window; }), onMode(std::move(onMode)) {
+TitleBar::TitleBar(GtkWindow* window, GMenuModel* menu): moreMenu([window] { return window; }), window(window) {
     moreMenu.setFallbackAccels(menu);
     // the tab menu (right button on a tab) closes through this action, with the index of the tab
     if (G_IS_ACTION_MAP(window)) {
@@ -85,7 +89,7 @@ TitleBar::TitleBar(GtkWindow* window, GMenuModel* menu, std::function<void(Edito
                      G_CALLBACK(+[](GtkAdjustment*, TitleBar* self) { self->revealActiveTab(); }), this);
     gtk_header_bar_pack_start(GTK_HEADER_BAR(bar), scroller);
 
-    GtkWidget* plus = gtk_button_new_from_icon_name("list-add-symbolic", GTK_ICON_SIZE_MENU);
+    GtkWidget* plus = gtk_button_new_from_icon_name("xopp-plus", GTK_ICON_SIZE_MENU);
     gtk_actionable_set_action_name(GTK_ACTIONABLE(plus), "win.library");
     gtk_widget_set_tooltip_text(plus, _("Open another notebook"));
     gtk_widget_set_valign(plus, GTK_ALIGN_CENTER);
@@ -95,41 +99,53 @@ TitleBar::TitleBar(GtkWindow* window, GMenuModel* menu, std::function<void(Edito
     // no title in the middle: the active tab says it
     gtk_header_bar_set_custom_title(GTK_HEADER_BAR(bar), gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0));
 
-    // right (packed from the right edge): menu, undo, modes
-    more = gtk_button_new_from_icon_name("view-more-horizontal-symbolic", GTK_ICON_SIZE_BUTTON);
+    // right (packed from the right edge): check, menu, only the page, search, page
+    check = gtk_button_new_with_label(C_("Send to Summa", "Check"));
+    gtk_button_set_image(GTK_BUTTON(check), gtk_image_new_from_icon_name("xopp-check-work-symbolic", GTK_ICON_SIZE_BUTTON));
+    gtk_button_set_always_show_image(GTK_BUTTON(check), true);
+    gtk_actionable_set_action_name(GTK_ACTIONABLE(check), "win.send-page-to-summa");
+    gtk_widget_set_tooltip_text(check, _("Send to Summa, to check the work"));
+    gtk_widget_set_valign(check, GTK_ALIGN_CENTER);
+    gtk_widget_set_focus_on_click(check, false);
+    addClass(check, "amb-tb-check");
+    checkColor = gtk_css_provider_new();
+    for (GtkWidget* w: {check, gtk_button_get_image(GTK_BUTTON(check))}) {
+        gtk_style_context_add_provider(gtk_widget_get_style_context(w), GTK_STYLE_PROVIDER(checkColor),
+                                       GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+    }
+    gtk_header_bar_pack_end(GTK_HEADER_BAR(bar), check);
+
+    more = iconButton("xopp-ellipsis", nullptr, _("Menu"));
     g_signal_connect_swapped(more, "clicked", G_CALLBACK(+[](TitleBar* self) { self->openMenu(); }), this);
-    gtk_widget_set_tooltip_text(more, _("Menu"));
-    gtk_widget_set_valign(more, GTK_ALIGN_CENTER);
-    addClass(more, "amb-tb-icon");
     gtk_header_bar_pack_end(GTK_HEADER_BAR(bar), more);
 
-    undo = iconButton("edit-undo-symbolic", "win.undo", _("Undo"));
-    gtk_header_bar_pack_end(GTK_HEADER_BAR(bar), undo);
+    onlyPage = iconButton("xopp-only-page", nullptr, _("Show only the page"));
+    g_signal_connect_swapped(onlyPage, "clicked", G_CALLBACK(+[](TitleBar* self) {
+                                 if (self->editor.onlyPage) {
+                                     self->editor.onlyPage();
+                                 }
+                             }),
+                             this);
+    gtk_header_bar_pack_end(GTK_HEADER_BAR(bar), onlyPage);
 
-    modes = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
-    addClass(modes, "amb-modes");
-    gtk_widget_set_valign(modes, GTK_ALIGN_CENTER);
-    const char* names[2] = {_("Studio"), _("Focus")};
-    const char* tips[2] = {_("A floating palette above the page"), _("Only the page")};
-    GSList* group = nullptr;
-    for (int i = 0; i < 2; i++) {
-        GtkWidget* b = gtk_radio_button_new_with_label(group, names[i]);
-        group = gtk_radio_button_get_group(GTK_RADIO_BUTTON(b));
-        gtk_toggle_button_set_mode(GTK_TOGGLE_BUTTON(b), false);  // a button, not a radio dot
-        gtk_widget_set_tooltip_text(b, tips[i]);
-        g_object_set_data(G_OBJECT(b), "amb-mode", GINT_TO_POINTER(i + 1));
-        g_signal_connect(b, "toggled", G_CALLBACK(+[](GtkToggleButton* t, TitleBar* self) {
-                             if (self->updating || !gtk_toggle_button_get_active(t)) {
-                                 return;
-                             }
-                             int m = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(t), "amb-mode"));
-                             self->onMode(static_cast<EditorMode>(m));
-                         }),
-                         this);
-        gtk_box_pack_start(GTK_BOX(modes), b, false, false, 0);
-        modeButtons[i] = b;
-    }
-    gtk_header_bar_pack_end(GTK_HEADER_BAR(bar), modes);
+    search = iconButton("xopp-search", "win.command-palette", _("Search notebooks and commands"));
+    gtk_header_bar_pack_end(GTK_HEADER_BAR(bar), search);
+
+    pageButton = gtk_button_new();
+    pageLabel = gtk_label_new("");
+    gtk_container_add(GTK_CONTAINER(pageButton), pageLabel);
+    gtk_widget_set_valign(pageButton, GTK_ALIGN_CENTER);
+    gtk_widget_set_focus_on_click(pageButton, false);
+    addClass(pageButton, "amb-tb-page");
+    setPagesShown(false);
+    g_signal_connect_swapped(pageButton, "clicked", G_CALLBACK(+[](TitleBar* self) {
+                                 if (self->editor.togglePages) {
+                                     self->editor.togglePages();
+                                 }
+                             }),
+                             this);
+    gtk_header_bar_pack_end(GTK_HEADER_BAR(bar), pageButton);
+    setPage(0, 1);
 
 #ifdef __APPLE__
     holder = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -165,59 +181,145 @@ void TitleBar::openTabMenu(GtkWidget* tab, size_t index) {
 }
 
 void TitleBar::openMenu() {
-    // what the notebook gives: there is nothing to save, export or look back on in the library
-    auto onlyInEditor = [this](GtkWidget* item) {
-        if (!editorShown) {
-            gtk_widget_set_sensitive(item, false);
-        }
-    };
-
     GtkWidget* box = moreMenu.begin(more, GTK_POS_BOTTOM, MENU_WIDTH);
-    moreMenu.addItem(box, "xopp-file-plus", C_("Title bar menu", "New notebook"), "new-file", nullptr);
-    moreMenu.addItem(box, "xopp-folder", C_("Title bar menu", "Open…"), "open", nullptr);
-    moreMenu.addItem(box, "xopp-edit-undo", C_("Title bar menu", "Reopen closed tab"), "reopen-closed-tab", nullptr);
-    onlyInEditor(moreMenu.addItem(box, "xopp-edit-copy", C_("Title bar menu", "Save a copy as…"), "save-as", nullptr));
+    if (!editorShown) {
+        moreMenu.addItem(box, "xopp-file-plus", C_("Title bar menu", "New notebook"), "new-file", nullptr);
+        moreMenu.addItem(box, "xopp-folder", C_("Title bar menu", "Open…"), "open", nullptr);
+        moreMenu.addItem(box, "xopp-file-down", C_("Title bar menu", "Annotate a PDF…"), "annotate-pdf", nullptr);
+        moreMenu.addItem(box, "xopp-edit-undo", C_("Title bar menu", "Reopen closed tab"), "reopen-closed-tab",
+                         nullptr);
+        moreMenu.addSeparator(box);
+        moreMenu.addItem(box, "xopp-search", C_("Title bar menu", "Every command"), "command-palette", nullptr);
+        moreMenu.addItem(box, "xopp-settings", C_("Title bar menu", "Settings"), "app.preferences", nullptr);
+        moreMenu.addItem(box, "xopp-book", C_("Title bar menu", "About Ambitus"), "app.about", nullptr);
+        moreMenu.popup();
+        return;
+    }
+
+    moreMenu.addItem(box, "xopp-columns-2", C_("Title bar menu", "Open beside…"), "open-beside", nullptr);
+    if (!board) {
+        if (editor.newPage) {
+            moreMenu.addCallItem(box, "xopp-file-plus", C_("Title bar menu", "New page…"), [this] {
+                // once this menu is gone: the other one hangs from the same button
+                g_idle_add(
+                        +[](gpointer d) -> gboolean {
+                            auto* self = static_cast<TitleBar*>(d);
+                            self->editor.newPage(self->more);
+                            return G_SOURCE_REMOVE;
+                        },
+                        this);
+            });
+        }
+        if (editor.fillPaper) {
+            moreMenu.addSubmenuItem(box, "xopp-square", C_("Title bar menu", "Change the paper"),
+                                    [this](GtkWidget* sub) { editor.fillPaper(moreMenu, sub); });
+        }
+    }
+    if (editor.fillLayers) {
+        moreMenu.addSubmenuItem(box, "xopp-layers", C_("Title bar menu", "Layers"),
+                                [this](GtkWidget* sub) { editor.fillLayers(moreMenu, sub); });
+    }
+    if (editor.zoomPercent) {
+        const std::string zoom = std::string(C_("Title bar menu", "Zoom")) + " · " +
+                                 std::to_string(editor.zoomPercent()) + "%";
+        moreMenu.addSubmenuItem(box, "xopp-zoom-in", zoom.c_str(), [this](GtkWidget* sub) {
+            moreMenu.addItem(sub, "xopp-zoom-in", C_("Title bar menu", "Closer"), "zoom-in", nullptr);
+            moreMenu.addItem(sub, "xopp-zoom-out", C_("Title bar menu", "Farther"), "zoom-out", nullptr);
+            moreMenu.addItem(sub, "xopp-zoom-original", C_("Title bar menu", "Actual size"), "zoom-100", nullptr);
+            moreMenu.addItem(sub, "xopp-zoom-fit-best", C_("Title bar menu", "The width of the window"), "zoom-fit",
+                             g_variant_new_boolean(true));
+        });
+    }
     moreMenu.addSeparator(box);
-    onlyInEditor(
-            moreMenu.addItem(box, "xopp-file-down", C_("Title bar menu", "Export as PDF…"), "export-as-pdf", nullptr));
-    moreMenu.addItem(box, "xopp-tool-image", C_("Title bar menu", "Annotate a PDF…"), "annotate-pdf", nullptr);
-    // the notebook of the window: only in the editor, and only when it has a name to change
+    moreMenu.addItem(box, "xopp-convert-text", C_("Title bar menu", "Convert the selection to text"),
+                     "convert-to-text", nullptr);
+    moreMenu.addItem(box, "xopp-history", C_("Title bar menu", "Versions of this notebook"), "earlier-versions",
+                     nullptr);
+    moreMenu.addItem(box, "xopp-presentation", C_("Title bar menu", "Present"), "presentation-mode",
+                     g_variant_new_boolean(true));
+    moreMenu.addSeparator(box);
+    moreMenu.addItem(box, "xopp-file-down", C_("Title bar menu", "Export as PDF…"), "export-as-pdf", nullptr);
+    moreMenu.addItem(box, "xopp-edit-copy", C_("Title bar menu", "Save a copy as…"), "save-as", nullptr);
     for (size_t i = 0; i < items.size(); i++) {
-        if (items[i].active && items[i].renamable && editorShown && onRename) {
+        if (items[i].active && items[i].renamable && onRename) {
             moreMenu.addCallItem(box, "xopp-tool-pencil", C_("Title bar menu", "Rename…"), [this, i] { onRename(i); });
         }
     }
-    onlyInEditor(moreMenu.addItem(box, "xopp-history", C_("Title bar menu", "Versions of this notebook"),
-                                  "earlier-versions", nullptr));
     moreMenu.addSeparator(box);
-    moreMenu.addItem(box, "xopp-search", C_("Title bar menu", "Commands and notebooks"), "command-palette", nullptr);
-    onlyInEditor(moreMenu.addItem(box, "xopp-columns-2", C_("Title bar menu", "Open beside…"), "open-beside", nullptr));
+    moreMenu.addItem(box, "xopp-search", C_("Title bar menu", "Every command"), "command-palette", nullptr);
     moreMenu.addItem(box, "xopp-settings", C_("Title bar menu", "Settings"), "app.preferences", nullptr);
-    moreMenu.addSeparator(box);
-    moreMenu.addItem(box, "xopp-book", C_("Title bar menu", "About Ambitus"), "app.about", nullptr);
     moreMenu.popup();
+}
+
+void TitleBar::refreshEditorButtons() {
+    gtk_widget_set_visible(pageButton, editorShown && !board);
+    for (GtkWidget* w: {search, onlyPage}) {
+        gtk_widget_set_visible(w, editorShown);
+    }
+    gtk_widget_set_visible(check, editorShown && checkShown);
 }
 
 void TitleBar::setEditorShown(bool editor) {
     const bool changed = editor != editorShown;
     editorShown = editor;
-    gtk_widget_set_visible(modes, editor && modesShown);
-    gtk_widget_set_visible(undo, editor);
+    refreshEditorButtons();
     // a click on the active tab comes here too: rebuilding then would take the tab away before its double click
     if (changed) {
         rebuildTabs();
     }
 }
 
-void TitleBar::setModesShown(bool shown) {
-    modesShown = shown;
-    gtk_widget_set_visible(modes, editorShown && modesShown);
+void TitleBar::setBoard(bool isBoard) {
+    board = isBoard;
+    refreshEditorButtons();
 }
 
-void TitleBar::setMode(EditorMode mode) {
-    updating = true;
-    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(modeButtons[static_cast<int>(mode) - 1]), true);
-    updating = false;
+void TitleBar::setCheckShown(bool shown) {
+    checkShown = shown;
+    refreshEditorButtons();
+}
+
+void TitleBar::setHidden(bool hidden) {
+    gtk_widget_set_visible(holder, !hidden);
+#ifdef __APPLE__
+    macwindow::setSystemButtonsHidden(window, hidden);
+    if (contentTop && gtk_widget_get_parent(bar) == contentTop) {
+        gtk_widget_set_visible(contentTop, !hidden);  // full screen: the bar is in the window
+    }
+#endif
+}
+
+void TitleBar::setPage(size_t page, size_t count) {
+    gchar* text = g_strdup_printf(_("Page %d of %d"), static_cast<int>(page) + 1, static_cast<int>(count));
+    gtk_label_set_text(GTK_LABEL(pageLabel), text);
+    g_free(text);
+}
+
+void TitleBar::setPagesShown(bool shown) {
+    gtk_widget_set_tooltip_text(pageButton, shown ? _("Hide the pages") : _("Show the pages"));
+    auto* style = gtk_widget_get_style_context(pageButton);
+    if (shown) {
+        gtk_style_context_add_class(style, "on");
+    } else {
+        gtk_style_context_remove_class(style, "on");
+    }
+}
+
+void TitleBar::colorCheck() {
+    std::string css;
+    GdkRGBA c;
+    for (auto const& it: items) {
+        if (it.active && !it.color.empty() && gdk_rgba_parse(&c, it.color.c_str())) {
+            auto linear = [](double v) { return v <= .04045 ? v / 12.92 : std::pow((v + .055) / 1.055, 2.4); };
+            const double light = .2126 * linear(c.red) + .7152 * linear(c.green) + .0722 * linear(c.blue);
+            // the text that reads better on it: the black of the Summa (light .008) or white
+            const char* ink = (light + .05) / .058 > 1.05 / (light + .05) ? "#161616" : "#ffffff";
+            css = "* { color: " + std::string(ink) + "; } button { background: " + it.color +
+                  "; } button:hover { background: shade(" + it.color + ", 1.06); } button:active { background: shade(" +
+                  it.color + ", .94); }";
+        }
+    }
+    gtk_css_provider_load_from_data(checkColor, css.c_str(), -1, nullptr);
 }
 
 void TitleBar::setTabCallbacks(std::function<void(size_t)> activate, std::function<void(size_t)> close) {
@@ -251,6 +353,7 @@ void TitleBar::setTabs(std::vector<TabItem> newItems) {
     }
     items = std::move(newItems);
     rebuildTabs();
+    colorCheck();
 }
 
 void TitleBar::rebuildTabs() {
@@ -259,7 +362,7 @@ void TitleBar::rebuildTabs() {
     activeTab = nullptr;
     libraryTab = gtk_button_new();
     GtkWidget* lbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    gtk_container_add(GTK_CONTAINER(lbox), gtk_image_new_from_icon_name("view-grid-symbolic", GTK_ICON_SIZE_MENU));
+    gtk_container_add(GTK_CONTAINER(lbox), gtk_image_new_from_icon_name("xopp-book", GTK_ICON_SIZE_MENU));
     gtk_container_add(GTK_CONTAINER(lbox), gtk_label_new(_("Library")));
     gtk_container_add(GTK_CONTAINER(libraryTab), lbox);
     gtk_actionable_set_action_name(GTK_ACTIONABLE(libraryTab), "win.library");
@@ -322,7 +425,7 @@ void TitleBar::rebuildTabs() {
         g_object_set_data(G_OBJECT(tab), "amb-name", label);
 
         if (it.closable) {
-            GtkWidget* x = gtk_button_new_from_icon_name("window-close-symbolic", GTK_ICON_SIZE_MENU);
+            GtkWidget* x = gtk_button_new_from_icon_name("xopp-x", GTK_ICON_SIZE_MENU);
             addClass(x, "amb-tab-close");
             gtk_widget_set_tooltip_text(x, _("Close"));
             gtk_widget_set_valign(x, GTK_ALIGN_CENTER);
@@ -422,6 +525,7 @@ TitleBar::~TitleBar() {
     if (revealId) {
         g_source_remove(revealId);
     }
+    g_object_unref(checkColor);
 }
 
 #ifdef __APPLE__

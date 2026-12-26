@@ -82,7 +82,25 @@ TEST(SettingsTest, testReadWrite) {
     saveReloadTest(fs::temp_directory_path());
 }
 
-// Ambitus: the column of the pages beside the Studio is closed by default and remembers that it was opened
+// Ambitus: the bar of the tools starts at the bottom, simple, and remembers where it was put
+TEST(SettingsTest, theBarOfTheToolsRemembersItsPlace) {
+    const fs::path outPath = fs::temp_directory_path() / "xournalpp-test-units_Settings_bar.xml";
+    fs::remove(outPath);
+    Settings settings(outPath);
+    EXPECT_TRUE(settings.getAmbitusBarSide().empty());  // the bottom, for the bar
+    EXPECT_FALSE(settings.getAmbitusBarComplete());
+    settings.setAmbitusBarSide("left");
+    settings.setAmbitusBarComplete(true);
+    settings.setAmbitusMarkerColors("fde047,86efac");
+    Settings loaded(outPath);
+    ASSERT_TRUE(loaded.load());
+    EXPECT_EQ(loaded.getAmbitusBarSide(), "left");
+    EXPECT_TRUE(loaded.getAmbitusBarComplete());
+    EXPECT_EQ(loaded.getAmbitusMarkerColors(), "fde047,86efac");
+    fs::remove(outPath);
+}
+
+// Ambitus: the column of the pages is closed by default and remembers that it was opened
 TEST(SettingsTest, studioPagesColumnIsRememberedAndClosedByDefault) {
     const fs::path outPath = fs::temp_directory_path() / "xournalpp-test-units_Settings_studioPages.xml";
     if (fs::exists(outPath)) {
@@ -130,7 +148,6 @@ TEST(SettingsTest, theSettingsOfAmbitus1OpenWithoutTheClassicModeAndTheColouredI
                               "<property name=\"ambitusNewPaper\" value=\"grid\"/></settings>";
     Settings settings(outPath);
     ASSERT_TRUE(settings.load());
-    EXPECT_EQ(settings.getEditorMode(), 1);
     EXPECT_EQ(settings.getAmbitusNewPaper(), "grid");
     fs::remove(outPath);
 }

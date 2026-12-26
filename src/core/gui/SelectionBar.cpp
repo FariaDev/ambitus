@@ -20,7 +20,7 @@
 #include "util/i18n.h"
 
 #include "AmbitusTip.h"
-#include "StudioPalette.h"
+#include "WritingBar.h"
 #include "TitleBar.h"
 
 namespace ambitus {

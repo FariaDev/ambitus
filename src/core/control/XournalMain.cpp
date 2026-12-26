@@ -393,7 +393,7 @@ auto findResourcePath(const fs::path& searchFile) -> fs::path {
 }
 
 /**
- * Ambitus: registers the fonts shipped in ui/fonts (IBM Plex, STIX Two) so the interface does not depend on the
+ * Ambitus: registers the fonts shipped in ui/fonts (Wix Madefor, STIX Two) so the interface does not depend on the
  * fonts installed on the system. Only with fontconfig; Windows and macOS still fall back to the system fonts.
  */
 void registerBundledFonts(GladeSearchpath* gladePath) {

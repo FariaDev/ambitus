@@ -49,6 +49,8 @@ public:
     void showAction(const std::string& text, const std::string& actionLabel, std::function<void()> callback);
     /// The error card: stays until closed; the detail is not in the text, a button copies it to the clipboard
     void showError(const std::string& text, const std::string& detail);
+    /// The room that the bar of the tools takes at the bottom of the area
+    void setRoomBelow(int px) { roomBelow = px; }
     void hide();
 
 private:
@@ -61,6 +63,7 @@ private:
 
     GtkOverlay* overlay = nullptr;
     GtkWidget* area = nullptr;
+    int roomBelow = 0;
     gulong positionId = 0;
     GtkWidget* revealer = nullptr;
     GtkWidget* strip = nullptr;

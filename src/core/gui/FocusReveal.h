@@ -1,9 +1,9 @@
 /*
  * Ambitus
  *
- * When the palette of the Studio shows up in the Focus mode: it comes down when the pointer reaches the top of the
- * page, stays while the pointer is on the strip or on the palette (or a panel opened from it) and goes away 1.5 s after
- * the pointer leaves. This is the state machine alone, with the times; the palette feeds it the pointer and draws the
+ * When the bar of the tools shows up in the Focus: it comes back when the pointer reaches the edge of the page where
+ * the bar is, stays while the pointer is on the strip or on the bar (or a panel opened from it) and goes away 1.5 s after
+ * the pointer leaves. This is the state machine alone, with the times; the bar feeds it the pointer and draws the
  * level.
  *
  * @license GNU GPLv2 or later
@@ -19,9 +19,9 @@ namespace ambitus {
 
 class FocusReveal {
 public:
-    /// The height of the strip at the top of the page that calls the palette, in pixels
-    static constexpr int ZONE_HEIGHT = 48;
-    /// How long the palette stays after the pointer leaves
+    /// The strip at the edge of the page that calls the bar, in pixels
+    static constexpr int ZONE = 32;
+    /// How long the bar stays after the pointer leaves
     static constexpr gint64 GRACE_US = 1500 * 1000;
 
     /// Back to hidden, at once
@@ -32,15 +32,15 @@ public:
         last = -1;
     }
 
-    /// 0 (hidden) to 1 (all there): how far the entrance (BASE_US) or the exit (FAST_US) has gone, in time. The palette
+    /// 0 (hidden) to 1 (all there): how far the entrance (BASE_US) or the exit (FAST_US) has gone, in time. The bar
     /// draws it through the ease-out
     double level() const { return shown; }
     /// Whether the level is moving
     bool animating() const { return phase == Phase::SHOWING || phase == Phase::HIDING; }
     bool hidden() const { return phase == Phase::HIDDEN; }
 
-    /// `now` in microseconds, always growing. `hot`: the pointer is on the strip, on the palette, or a panel of the
-    /// palette is open. `busy`: a button is pressed (a tool is drawing): it does not make the palette show, but it does
+    /// `now` in microseconds, always growing. `hot`: the pointer is on the strip, on the bar, or a panel of the
+    /// bar is open. `busy`: a button is pressed (a tool is drawing): it does not make the bar show, but it does
     /// not take it away either. `animate`: false when the system wants less movement, and then it only appears and
     /// disappears. Returns the level
     double update(gint64 now, bool hot, bool busy, bool animate) {
