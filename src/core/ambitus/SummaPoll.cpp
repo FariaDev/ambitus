@@ -138,6 +138,22 @@ auto sleepOrStop(SummaPoller::Shared& shared, std::chrono::seconds time) -> bool
     return shared.wake.wait_for(lock, time, [&] { return shared.stop.load(); });
 }
 
+/// Waits as sleepOrStop, but no longer than until a Summa opens (its bridge is another one then)
+auto waitForSumma(SummaPoller::Shared& shared, std::chrono::seconds time,
+                  const std::optional<library::SummaBridge>& last) -> bool {
+    const auto until = std::chrono::steady_clock::now() + time;
+    while (std::chrono::steady_clock::now() < until) {
+        if (sleepOrStop(shared, 1s)) {
+            return true;
+        }
+        const auto now = library::findSummaBridge();
+        if (now && (!last || now->port != last->port || now->token != last->token)) {
+            return false;
+        }
+    }
+    return false;
+}
+
 void answerRequest(const std::shared_ptr<SummaPoller::Shared>& shared, const library::SummaBridge& bridge,
                    const std::string& id) {
     Control* ctrl = shared->ctrl;
@@ -175,7 +191,7 @@ void run(const std::shared_ptr<SummaPoller::Shared>& shared) {
                 answerRequest(shared, *bridge, reply.id);
                 break;
             default:
-                if (sleepOrStop(*shared, library::pollBackoff(++failures))) {
+                if (waitForSumma(*shared, library::pollBackoff(++failures), bridge)) {
                     return;
                 }
                 break;

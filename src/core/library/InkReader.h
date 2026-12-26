@@ -32,11 +32,13 @@ struct SummaBridge {
 };
 
 /// Where Summa writes the bridge file: its runtime folder ($LEARNING_DESK_RUNTIME, else "runtimePath" of its
-/// config.json, else "runtime" next to it). configJson is the content of the config (may be empty).
+/// config.json, else "runtime" next to it; Summa 2 always uses the last one). configJson is the content of the config
+/// (may be empty).
 fs::path summaBridgePath(const fs::path& configPath, const std::string& configJson, const char* envRuntime);
 /// The bridge from the content of the file; empty when it is not a bridge of a version Ambitus knows
 std::optional<SummaBridge> parseSummaBridge(const std::string& json);
-/// The bridge of the Summa running now, from its runtime folder; empty when Summa is closed
+/// The bridge of the Summa running now, from its runtime folder (with Summa 1 and Summa 2 open, the last one opened);
+/// empty when Summa is closed
 std::optional<SummaBridge> findSummaBridge();
 
 /// Why a page was not read
@@ -105,7 +107,8 @@ std::string pageAnswerJson(const std::string& requestId, const std::string& note
 std::string noPageAnswerJson(const std::string& requestId);
 /// Sends the answer (blocking: worker thread); true when Summa took it
 bool postPageAnswer(const SummaBridge& bridge, const std::string& json, GCancellable* cancel);
-/// How long to wait before the long-poll tries again after `failures` in a row (2 s, 5 s, 15 s, then 30 s)
+/// How long to wait before the long-poll tries again after `failures` in a row (2 s, 5 s, 15 s, then 30 s); a Summa
+/// that opens meanwhile ends the wait
 std::chrono::seconds pollBackoff(int failures);
 
 /// What happened to a page sent to Summa's side chat

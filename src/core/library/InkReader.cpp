@@ -1,8 +1,9 @@
 #include "InkReader.h"
 
-#include <cstdlib>  // for atoi, strtoul
-#include <set>      // for set
-#include <utility>  // for pair
+#include <algorithm>  // for stable_sort
+#include <cstdlib>    // for atoi, strtoul
+#include <set>        // for set
+#include <utility>    // for pair
 
 #include <gio/gio.h>
 #include <glib.h>
@@ -120,6 +121,9 @@ auto readFile(const fs::path& p) -> std::optional<std::string> {
 auto summaBridgePath(const fs::path& configPath, const std::string& configJson, const char* envRuntime) -> fs::path {
     if (envRuntime && *envRuntime) {
         return Util::fromGFilename(envRuntime) / BRIDGE_FILE;
+    }
+    if (isSumma2Folder(configPath.parent_path())) {
+        return configPath.parent_path() / "runtime" / BRIDGE_FILE;  // whatever its "runtimePath" says
     }
     xoj::util::GObjectSPtr<JsonParser> parser;
     if (JsonObject* obj = configJson.empty() ? nullptr : parseObject(configJson, parser)) {
@@ -311,10 +315,40 @@ auto pollBackoff(int failures) -> std::chrono::seconds {
     return std::chrono::seconds(steps[at]);
 }
 
+namespace {
+auto someoneListens(int port) -> bool {
+    xoj::util::GObjectSPtr<GSocketClient> client(g_socket_client_new(), xoj::util::adopt);
+    g_socket_client_set_timeout(client.get(), 1);
+    xoj::util::GObjectSPtr<GSocketConnection> conn(
+            g_socket_client_connect_to_host(client.get(), "127.0.0.1", static_cast<guint16>(port), nullptr, nullptr),
+            xoj::util::adopt);
+    return static_cast<bool>(conn);
+}
+}  // namespace
+
 auto findSummaBridge() -> std::optional<SummaBridge> {
-    const fs::path config = summaConfigPath();
-    auto file = readFile(summaBridgePath(config, readFile(config).value_or(""), g_getenv("LEARNING_DESK_RUNTIME")));
-    return file ? parseSummaBridge(*file) : std::nullopt;
+    // a Summa that was killed leaves its file behind: with more than one, the newest that answers
+    std::vector<std::pair<fs::file_time_type, SummaBridge>> found;
+    for (const auto& config: summaConfigPaths()) {
+        const auto path = summaBridgePath(config, readFile(config).value_or(""), g_getenv("LEARNING_DESK_RUNTIME"));
+        auto file = readFile(path);
+        if (auto bridge = file ? parseSummaBridge(*file) : std::nullopt) {
+            std::error_code ec;
+            found.emplace_back(fs::last_write_time(path, ec), std::move(*bridge));
+        }
+    }
+    if (found.empty()) {
+        return std::nullopt;
+    }
+    std::stable_sort(found.begin(), found.end(), [](auto& a, auto& b) { return a.first > b.first; });
+    if (found.size() > 1) {
+        for (auto& [time, bridge]: found) {
+            if (someoneListens(bridge.port)) {
+                return bridge;
+            }
+        }
+    }
+    return found.front().second;
 }
 
 auto parsePageReply(int status, const std::string& body) -> PageSend {

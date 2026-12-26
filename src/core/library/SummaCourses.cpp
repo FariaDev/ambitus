@@ -11,7 +11,8 @@
 namespace ambitus::library {
 
 namespace {
-constexpr auto SUMMA_DATA_FOLDER = "Mesa de Estudos";
+constexpr auto SUMMA_FOLDER = "Summa Nativo";         ///< Summa 2
+constexpr auto SUMMA_1_FOLDER = "Mesa de Estudos";  ///< Summa 1; Summa 2 copies it on its first start and leaves it
 
 auto validColor(const std::string& c) -> bool {
     if (c.size() != 7 || c[0] != '#') {
@@ -38,9 +39,9 @@ auto stringMember(JsonObject* obj, const char* name) -> std::string {
 }
 }  // namespace
 
-auto summaConfigPath() -> fs::path {
+auto summaConfigPaths() -> std::vector<fs::path> {
     if (const char* runtime = g_getenv("LEARNING_DESK_RUNTIME"); runtime && *runtime) {
-        return Util::fromGFilename(runtime) / "config.json";
+        return {Util::fromGFilename(runtime) / "config.json"};
     }
 #if defined(_WIN32)
     const char* appData = g_getenv("APPDATA");
@@ -51,8 +52,21 @@ auto summaConfigPath() -> fs::path {
 #else
     fs::path base = Util::fromGFilename(g_get_user_config_dir());
 #endif
-    return base / SUMMA_DATA_FOLDER / "config.json";
+    return {base / SUMMA_FOLDER / "config.json", base / SUMMA_1_FOLDER / "config.json"};
 }
+
+auto summaConfigPath() -> fs::path {
+    const auto paths = summaConfigPaths();
+    for (const auto& path: paths) {
+        std::error_code ec;
+        if (fs::exists(path, ec)) {
+            return path;
+        }
+    }
+    return paths.front();
+}
+
+auto isSumma2Folder(const fs::path& folder) -> bool { return folder.filename() == fs::path(SUMMA_FOLDER); }
 
 auto parseSummaCourses(const std::string& json) -> std::vector<Course> {
     std::vector<Course> courses;

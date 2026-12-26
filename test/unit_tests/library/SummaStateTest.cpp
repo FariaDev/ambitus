@@ -71,6 +71,7 @@ TEST(SummaState, readsTheLanguageAndTheAccentOfTheFile) {
 TEST(SummaState, acceptsEnglishAndGraphite) {
     EXPECT_EQ(parseSummaState(R"({"uiLanguage": "en", "accent": "graphite"})").language, "en");
     EXPECT_EQ(parseSummaState(R"({"uiLanguage": "en", "accent": "graphite"})").accent, "graphite");
+    EXPECT_EQ(parseSummaState(R"({"uiLanguage": "en", "accent": "subject"})").accent, "subject");
 }
 
 TEST(SummaState, noFileLeavesBothEmpty) {
@@ -121,6 +122,10 @@ TEST(SummaState, theFileIsInTheRuntimeFolderOfSumma) {
               fs::path("/home/u/.config/Mesa de Estudos/runtime/desk.json"));
     EXPECT_EQ(summaStatePath(config, "{quebrado", nullptr),
               fs::path("/home/u/.config/Mesa de Estudos/runtime/desk.json"));
+    // Summa 2 keeps it next to its config, with another name
+    EXPECT_EQ(summaStatePath("/home/u/.config/Summa Nativo/config.json",
+                             R"({"runtimePath": "/home/u/.config/Summa Nativo"})", nullptr),
+              fs::path("/home/u/.config/Summa Nativo/estado.json"));
     // Summa honours $LEARNING_DESK_RUNTIME for both, and so does Ambitus
     EXPECT_EQ(summaStatePath(config, R"({"runtimePath": "/dados/rt"})", "/tmp/rt"), fs::path("/tmp/rt/desk.json"));
 }

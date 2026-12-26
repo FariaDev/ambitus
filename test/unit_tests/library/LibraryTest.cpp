@@ -86,8 +86,14 @@ TEST(LibrarySumma, configPathHonoursRuntimeEnv) {
     g_setenv("LEARNING_DESK_RUNTIME", "/tmp/summa-runtime", true);
     EXPECT_EQ(summaConfigPath(), fs::path("/tmp/summa-runtime/config.json"));
     g_unsetenv("LEARNING_DESK_RUNTIME");
-    EXPECT_EQ(summaConfigPath().filename(), fs::path("config.json"));
-    EXPECT_EQ(summaConfigPath().parent_path().filename(), fs::path("Mesa de Estudos"));
+    const auto paths = summaConfigPaths();
+    ASSERT_EQ(paths.size(), 2U);
+    EXPECT_EQ(paths[0].filename(), fs::path("config.json"));
+    EXPECT_EQ(paths[0].parent_path().filename(), fs::path("Summa Nativo"));
+    EXPECT_EQ(paths[1].parent_path().filename(), fs::path("Mesa de Estudos"));
+    EXPECT_EQ(paths[0].parent_path().parent_path(), paths[1].parent_path().parent_path());
+    EXPECT_TRUE(isSumma2Folder(paths[0].parent_path()));
+    EXPECT_FALSE(isSumma2Folder(paths[1].parent_path()));
 }
 
 TEST(LibraryScanner, findsNotebooksAndSkipsTheRest) {

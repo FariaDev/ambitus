@@ -19,7 +19,7 @@ namespace ambitus::library {
 struct SummaState {
     /// "pt-BR" or "en"; empty when Summa did not choose an interface language (or chose one Ambitus does not know)
     std::string language;
-    /// "graphite" or "violet"; empty when Summa did not choose an accent
+    /// "graphite", "violet" (Summa 1) or "subject" (Summa 2: the colour of the course); empty when Summa did not choose an accent
     std::string accent;
 };
 
@@ -31,7 +31,7 @@ SummaState parseSummaState(const std::string& json);
 
 /**
  * Where Summa keeps desk.json: its runtime folder ($LEARNING_DESK_RUNTIME, else "runtimePath" of its config.json, else
- * "runtime" next to it), the same folder of the bridge. `configJson` is the content of the config (may be empty).
+ * "runtime" next to it), the same folder of the bridge. Summa 2 calls it estado.json, next to its config.json. `configJson` is the content of the config (may be empty).
  */
 fs::path summaStatePath(const fs::path& configPath, const std::string& configJson, const char* envRuntime);
 

@@ -26,11 +26,17 @@ struct Course {
 };
 
 /**
- * Where Summa keeps its config.json: $LEARNING_DESK_RUNTIME when set (Summa honours it too), otherwise the Electron
- * userData folder "Mesa de Estudos" (Linux: $XDG_CONFIG_HOME, macOS: ~/Library/Application Support,
- * Windows: %APPDATA%).
+ * Where a Summa may keep its config.json, the newest Summa first: $LEARNING_DESK_RUNTIME when set (Summa honours it
+ * too), otherwise "Summa Nativo" (Summa 2) and "Mesa de Estudos" (Summa 1) in the folder of the applications' data
+ * (Linux: $XDG_CONFIG_HOME, macOS: ~/Library/Application Support, Windows: %APPDATA%).
  */
+std::vector<fs::path> summaConfigPaths();
+
+/// The one of summaConfigPaths() to read: the first that exists
 fs::path summaConfigPath();
+
+/// Whether the folder is the one of Summa 2, which keeps its files in other places than Summa 1
+bool isSumma2Folder(const fs::path& folder);
 
 /**
  * Parses the "courses" array of a Summa config.json. Entries without id, name or path are skipped; a colour that is

@@ -31,6 +31,10 @@ TEST(InkReader, theBridgeFileIsInSummasRuntimeFolder) {
               fs::path("/home/u/.config/Mesa de Estudos/runtime/ambitus-bridge.json"));
     EXPECT_EQ(summaBridgePath(config, "{quebrado", nullptr),
               fs::path("/home/u/.config/Mesa de Estudos/runtime/ambitus-bridge.json"));
+    // Summa 2 says its own folder in "runtimePath", but the bridge stays in "runtime"
+    EXPECT_EQ(summaBridgePath("/home/u/.config/Summa Nativo/config.json",
+                              R"({"runtimePath": "/home/u/.config/Summa Nativo"})", nullptr),
+              fs::path("/home/u/.config/Summa Nativo/runtime/ambitus-bridge.json"));
     // Summa honours $LEARNING_DESK_RUNTIME for both, and so does Ambitus
     EXPECT_EQ(summaBridgePath(config, R"({"runtimePath": "/dados/rt"})", "/tmp/rt"),
               fs::path("/tmp/rt/ambitus-bridge.json"));

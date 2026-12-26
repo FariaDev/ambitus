@@ -41,13 +41,16 @@ auto parseSummaState(const std::string& json) -> SummaState {
         state.language = language;
     }
     const std::string accent = stringMember(obj, "accent");
-    if (accent == "graphite" || accent == "violet") {
+    if (accent == "graphite" || accent == "violet" || accent == "subject") {
         state.accent = accent;
     }
     return state;
 }
 
 auto summaStatePath(const fs::path& configPath, const std::string& configJson, const char* envRuntime) -> fs::path {
+    if (!(envRuntime && *envRuntime) && isSumma2Folder(configPath.parent_path())) {
+        return configPath.parent_path() / "estado.json";
+    }
     // desk.json lives in the same runtime folder as the bridge of the handwriting
     return summaBridgePath(configPath, configJson, envRuntime).parent_path() / "desk.json";
 }
