@@ -432,22 +432,13 @@ void SettingsCard::buildNotebooks() {
     folderRowIndex = rows.size() - 1;
     updateFolderLine();
 
-    // saving by itself: the timer of Xournal++, and the tabs that wait aside
-    const int minutes = std::max(1, settings->getAutosaveTimeout());
-    std::string when;
-    if (minutes == 1) {
-        when = _("every minute");
-    } else {
-        gchar* text = g_strdup_printf(_("every %d minutes"), minutes);
-        when = text;
-        g_free(text);
-    }
-    addSwitch(NOTEBOOKS, _("Save automatically"), when, settings->isAutosaveEnabled(), [this](bool on) {
+    // saving by itself (ambitus/LiveSave.h); a document without a file yet has the timer of Xournal++
+    addSwitch(NOTEBOOKS, _("Save while you write"), _("a moment after you stop"), settings->isAutosaveEnabled(), [this](bool on) {
         ctrl->getSettings()->setAutosaveEnabled(on);
         ctrl->enableAutosave(on);
     });
 
-    addSwitch(NOTEBOOKS, _("Keep earlier versions"), _("one per ten minutes of work; the 30 newest"),
+    addSwitch(NOTEBOOKS, _("Keep earlier versions"), _("one per ten minutes of work; the 30 newest and one per day before them"),
               settings->getAmbitusKeepVersions(), [this](bool on) { ctrl->getSettings()->setAmbitusKeepVersions(on); });
 
     addSwitch(NOTEBOOKS, _("Open with the tabs from last time"), "", settings->getAmbitusOpenTabsFromLastTime(),

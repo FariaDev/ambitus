@@ -163,27 +163,56 @@ std::vector<Version> list(const fs::path& root, const fs::path& notebook) {
     return out;
 }
 
+std::vector<size_t> beyondKept(const std::vector<Version>& newestFirst, size_t keepCount) {
+    std::vector<size_t> out;
+    if (newestFirst.size() <= keepCount) {
+        return out;
+    }
+    size_t days = 0;
+    for (auto const& day: groupByDay(newestFirst, Clock::now())) {
+        for (size_t k = 0; k < day.items.size(); k++) {
+            const size_t i = day.items[k];
+            if (i < keepCount) {
+                continue;
+            }
+            if (k == 0 && days < DAYS_KEPT) {
+                days++;  // an older day keeps the last copy made on it
+                continue;
+            }
+            out.push_back(i);
+        }
+    }
+    return out;
+}
+
 bool keep(const fs::path& root, const fs::path& notebook, Clock::time_point now, std::chrono::seconds gap,
           size_t keepCount) {
-    std::error_code ec;
-    if (!fs::is_regular_file(notebook, ec)) {
-        return false;
+    if (gap.count() > 0) {
+        const auto existing = list(root, notebook);
+        if (!existing.empty() && now - existing.front().when < gap) {
+            return false;
+        }
     }
-    auto existing = list(root, notebook);
-    if (gap.count() > 0 && !existing.empty() && now - existing.front().when < gap) {
+    return add(root, notebook, notebook, now, keepCount);
+}
+
+bool add(const fs::path& root, const fs::path& notebook, const fs::path& file, Clock::time_point now,
+         size_t keepCount) {
+    std::error_code ec;
+    if (!fs::is_regular_file(file, ec)) {
         return false;
     }
     const fs::path folder = folderFor(root, notebook);
     fs::create_directories(folder, ec);
     // the save comes after this copy: never take the room it needs (a margin of 64 MiB beyond the copy)
-    const auto size = fs::file_size(notebook, ec);
+    const auto size = fs::file_size(file, ec);
     const auto space = fs::space(folder, ec);
     if (ec || space.available < size + (std::uintmax_t{64} << 20)) {
         g_warning("Ambitus: no version of %s: not enough room", char_cast(notebook.u8string().c_str()));
         return false;
     }
     const fs::path tmp = folder / ".copiando";
-    fs::copy_file(notebook, tmp, fs::copy_options::overwrite_existing, ec);
+    fs::copy_file(file, tmp, fs::copy_options::overwrite_existing, ec);
     if (ec) {
         g_warning("Ambitus: no version of %s: %s", char_cast(notebook.u8string().c_str()), ec.message().c_str());
         std::error_code ignored;
@@ -196,8 +225,8 @@ bool keep(const fs::path& root, const fs::path& notebook, Clock::time_point now,
     }
     // which notebook this folder is of, for whoever looks at it by hand
     std::ofstream(folder / ORIGIN_FILE, std::ios::trunc) << char_cast(notebook.u8string()) << "\n";
-    existing = list(root, notebook);
-    for (size_t i = keepCount; i < existing.size(); i++) {
+    const auto existing = list(root, notebook);
+    for (size_t i: beyondKept(existing, keepCount)) {
         fs::remove(existing[i].file, ec);
     }
     return true;

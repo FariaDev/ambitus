@@ -10,6 +10,7 @@
 #include <string>
 #include <utility>
 
+#include "ambitus/LiveSave.h"
 #include "control/Control.h"
 #include "control/CrashHandler.h"
 #include "control/ScrollHandler.h"
@@ -94,6 +95,7 @@ void Control::parkActiveTab() {
     }
     clearSelectionEndText();
     resetGeometryTool();
+    liveSave->saveNow();  // what was just written goes to the file while the tab waits aside
 
     doc->lock_shared();
     auto file = doc->getEvMetadataFilename();
@@ -179,6 +181,27 @@ void Control::deleteTabAutosaves() {
             g_warning("Could not remove the autosave of a tab: %s", e.what());
         }
         tab.autosave.clear();
+    }
+}
+
+void Control::savedInBackground(const fs::path& file, std::uint64_t id) {
+    doc->lock_shared();
+    const bool inWindow = doc->getFilepath() == file;
+    doc->unlock_shared();
+    if (inWindow) {
+        undoRedo->documentSavedAt(id);
+        if (!lastAutosaveFilename.empty()) {
+            deleteLastAutosaveFile();  // the notebook has it all now
+        }
+        updateWindowTitle();
+        return;
+    }
+    for (auto& tab: tabs) {
+        if (tab.doc && tab.path == file) {
+            tab.undo.savedAt(id);
+            tabsChanged();
+            return;
+        }
     }
 }
 
@@ -357,6 +380,8 @@ void Control::followRenamedFile(const fs::path& from, const fs::path& to) {
         const fs::path moved = ambitus::tabs::autosavePath(now, {}, 0, 0);
         autosave = fs::exists(moved) ? moved : fs::path{};
     };
+
+    liveSave->followMove(from, to);
 
     // the position of the open document is written under the old name first, then its entry is copied to the new one
     metadata->documentChanged();

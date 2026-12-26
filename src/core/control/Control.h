@@ -72,6 +72,7 @@ class XournalScheduler;
 class ZoomControl;
 namespace ambitus {
 class SummaPoller;
+class LiveSave;
 }
 class ToolMenuHandler;
 class XojFont;
@@ -192,6 +193,10 @@ public:
      * Marks the current document as saved if it is currently marked as unsaved.
      */
     void resetSavedStatus();
+    /// Ambitus: saves the notebook while it is written on (ambitus/LiveSave.h)
+    ambitus::LiveSave& getLiveSave() { return *liveSave; }
+    /// Ambitus: the file has the document, in the window or aside, as it was at that action (see UndoRedoHandler)
+    void savedInBackground(const fs::path& file, std::uint64_t id);
 
     /**
      * Close the current document, prompting to save unsaved changes.
@@ -593,6 +598,7 @@ private:
     ambitus::ClosedTabs closedTabs;
     /// Ambitus: answers the "Check" of Summa with the page on screen (ambitus/SummaPoll.h)
     std::unique_ptr<ambitus::SummaPoller> summaPoller;
+    std::unique_ptr<ambitus::LiveSave> liveSave;
     size_t activeTab = ambitus::NO_TAB;
     /// the tabs as they were when the quit began, written once it goes through (see quit)
     std::optional<std::string> tabsAtQuit;

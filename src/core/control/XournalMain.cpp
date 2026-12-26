@@ -30,6 +30,7 @@
 
 #include "ambitus/Folders.h"                 // for adoptXournalppFolders
 #include "ambitus/MacFonts.h"                // for registerFont
+#include "ambitus/Recovery.h"                // for untitledToDrafts
 #include "control/RecentManager.h"           // for RecentManager
 #include "control/jobs/ExportParameters.h"   // for ExportBackgroundType
 #include "control/jobs/XournalScheduler.h"   // for XournalScheduler
@@ -144,7 +145,7 @@ void checkForEmergencySave(Control* control) {
         return;
     }
 
-    const std::string msg = _("Xournal++ crashed last time. Would you like to restore the last edited file?");
+    const std::string msg = _("Ambitus closed by accident last time. Would you like to restore the last edited file?");
     enum { DELETE_FILE = 1, RESTORE_FILE };
     XojMsgBox::askQuestion(
             control->getGtkWindow(), _("Recovery file detected"), msg,
@@ -570,6 +571,7 @@ void on_startup(GApplication* application, XMPtr app_data) {
                 }
 
                 checkForEmergencySave(ctrl);
+                ambitus::recovery::untitledToDrafts(ctrl);
 
                 // There is a timing issue with the layout
                 // This fixes it, see #405

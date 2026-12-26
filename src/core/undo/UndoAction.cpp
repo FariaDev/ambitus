@@ -1,8 +1,13 @@
 #include "UndoAction.h"
 
+#include <atomic>   // for atomic
 #include <utility>  // for move
 
-UndoAction::UndoAction(std::string className): className(std::move(className)) {}
+namespace {
+std::atomic<std::uint64_t> nextId{1};
+}
+
+UndoAction::UndoAction(std::string className): className(std::move(className)), id(nextId++) {}
 
 auto UndoAction::getPages() -> std::vector<PageRef> {
     std::vector<PageRef> pages;

@@ -154,6 +154,8 @@ public:
     /// Ambitus: a card with an action ("Undo") and the seconds left to use it
     void showToastAction(const std::string& text, const std::string& actionLabel, std::function<void()> callback);
     /// Ambitus: an error card that stays until closed; the technical detail goes to its "Copy the detail" button
+    /// Ambitus: files came or went without the library knowing
+    void refreshLibrary();
     void showToastError(const std::string& text, const std::string& detail);
     /// Ambitus: the command palette (see ambitus::CommandPalette)
     /// beside: the palette opens to put a notebook beside the one in the window

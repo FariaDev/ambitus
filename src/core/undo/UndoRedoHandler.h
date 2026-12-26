@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <cstdint>  // for uint64_t
 #include <deque>   // for deque
 #include <string>  // for string
 #include <vector>  // for vector
@@ -50,14 +51,16 @@ public:
     struct State {
         std::deque<UndoActionPtr> undoList;
         std::deque<UndoActionPtr> redoList;
-        UndoAction* savedUndo = nullptr;
-        UndoAction* autosavedUndo = nullptr;
+        std::uint64_t savedUndo = 0;
+        std::uint64_t autosavedUndo = 0;
         /// whether the document had changes since it was saved
         bool isChanged() const;
         /// whether the document had changes since it was autosaved
         bool isChangedAutosave() const;
         /// marks the document as autosaved as it is now
         void autosaved();
+        /// marks the document as saved as it was after that action (see currentId)
+        void savedAt(std::uint64_t id);
     };
     /// Takes the whole history out, leaving the handler empty
     State takeState();
@@ -78,6 +81,10 @@ public:
     bool isChangedAutosave();
     void documentAutosaved();
     void documentSaved();
+    /// Ambitus: which action the document is at, 0 before the first one
+    std::uint64_t currentId() const;
+    /// Ambitus: the file on disk is as the document was at that action; what came after it is still a change
+    void documentSavedAt(std::uint64_t id);
 
 private:
     void clearRedo();
@@ -87,8 +94,9 @@ private:
     std::deque<UndoActionPtr> undoList;
     std::deque<UndoActionPtr> redoList;
 
-    UndoAction* savedUndo = nullptr;
-    UndoAction* autosavedUndo = nullptr;
+    /// the action (its id) the file on disk is at; 0 when it is before the first one
+    std::uint64_t savedUndo = 0;
+    std::uint64_t autosavedUndo = 0;
 
     std::vector<UndoRedoListener*> listener;
 

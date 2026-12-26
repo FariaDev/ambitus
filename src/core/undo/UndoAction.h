@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <cstdint>  // for uint64_t
 #include <memory>  // for unique_ptr
 #include <string>  // for string
 #include <vector>  // for vector
@@ -37,11 +38,18 @@ public:
 
     auto getClassName() const -> std::string const&;
 
+    /// Ambitus: a number no other action of this run has. It tells which action the file on disk is at; the address
+    /// of an action does not, for a new one may take the place in memory of one thrown away.
+    auto getId() const -> std::uint64_t { return id; }
+
 protected:
     // This is only for debugging / Testing purpose
     std::string className;
     PageRef page;
     bool undone = false;
+
+private:
+    const std::uint64_t id;
 };
 
 using UndoActionPtr = std::unique_ptr<UndoAction>;

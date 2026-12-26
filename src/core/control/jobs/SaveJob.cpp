@@ -7,6 +7,7 @@
 #include <glib.h>   // for g_warning, g_error
 
 #include "ambitus/Board.h"                // for isBoard, previewArea
+#include "ambitus/LiveSave.h"
 #include "ambitus/Versions.h"
 #include "control/Control.h"              // for Control
 #include "control/jobs/BlockingJob.h"     // for BlockingJob
@@ -45,6 +46,12 @@ void SaveJob::afterRun() {
         callback(false);
     } else {
         this->control->resetSavedStatus();
+        // Ambitus: the user has just decided what the file is
+        control->getDocument()->lock_shared();
+        const fs::path file = control->getDocument()->getFilepath();
+        control->getDocument()->unlock_shared();
+        control->getLiveSave().release(file);
+        control->getLiveSave().seen(file);
         callback(true);
     }
 }

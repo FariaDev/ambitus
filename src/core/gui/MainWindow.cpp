@@ -9,6 +9,7 @@
 #include <gtk/gtkcssprovider.h>     // for gtk_css_provider_...
 
 #include "ambitus/Drafts.h"
+#include "ambitus/LiveSave.h"
 #include "ambitus/NewNotebook.h"
 #include "ambitus/NotebookPaper.h"
 #include "ambitus/Rename.h"
@@ -521,6 +522,12 @@ MainWindow::~MainWindow() {
     }
 }
 
+void MainWindow::refreshLibrary() {
+    if (library) {
+        library->refresh();
+    }
+}
+
 void MainWindow::showToast(const std::string& text, bool busy) {
     if (toast) {
         toast->show(text, busy);
@@ -968,7 +975,7 @@ void MainWindow::saveDraft() {
     draftSaveTimer = 0;
     if (control->isDraftOpen()) {
         const fs::path saving = activeFilePath();
-        control->save([this, saving](bool ok) {
+        control->getLiveSave().saveNow([this, saving](bool ok) {
             if (ok && saving == draftPendingPath) {
                 draftDirty = false;
                 draftPendingPath.clear();

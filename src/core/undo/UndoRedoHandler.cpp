@@ -46,6 +46,10 @@ inline void printUndoList(const std::deque<PtrType>& list) {
     }
 }
 
+namespace {
+std::uint64_t idOfLast(const std::deque<UndoActionPtr>& list) { return list.empty() ? 0 : list.back()->getId(); }
+}  // namespace
+
 #ifdef UNDO_TRACE
 constexpr bool UNDO_TRACE_BOOL = true;
 #else
@@ -59,11 +63,7 @@ void UndoRedoHandler::printContents() {
         printUndoList(this->redoList);     // NOLINT
         g_message("undoList");             // NOLINT
         printUndoList(this->undoList);     // NOLINT
-        g_message("savedUndo");            // NOLINT
-        if (this->savedUndo)               // NOLINT
-        {                                  // NOLINT
-            printAction(this->savedUndo);  // NOLINT
-        }                                  // NOLINT
+        g_message("savedUndo %" G_GUINT64_FORMAT, this->savedUndo);  // NOLINT
     }
 }
 
@@ -81,8 +81,8 @@ void UndoRedoHandler::clearContents() {
     undoList.clear();
     clearRedo();
 
-    this->savedUndo = nullptr;
-    this->autosavedUndo = nullptr;
+    this->savedUndo = 0;
+    this->autosavedUndo = 0;
 
     printContents();
 }
@@ -184,8 +184,8 @@ auto UndoRedoHandler::takeState() -> State {
     State s;
     s.undoList = std::move(this->undoList);
     s.redoList = std::move(this->redoList);
-    s.savedUndo = std::exchange(this->savedUndo, nullptr);
-    s.autosavedUndo = std::exchange(this->autosavedUndo, nullptr);
+    s.savedUndo = std::exchange(this->savedUndo, 0);
+    s.autosavedUndo = std::exchange(this->autosavedUndo, 0);
     this->undoList.clear();
     this->redoList.clear();
     return s;
@@ -200,14 +200,19 @@ void UndoRedoHandler::restoreState(State state) {
 }
 
 auto UndoRedoHandler::State::isChanged() const -> bool {
-    return undoList.empty() ? savedUndo != nullptr : savedUndo != undoList.back().get();
+    return savedUndo != idOfLast(undoList);
 }
 
 auto UndoRedoHandler::State::isChangedAutosave() const -> bool {
-    return undoList.empty() ? autosavedUndo != nullptr : autosavedUndo != undoList.back().get();
+    return autosavedUndo != idOfLast(undoList);
 }
 
-void UndoRedoHandler::State::autosaved() { autosavedUndo = undoList.empty() ? nullptr : undoList.back().get(); }
+void UndoRedoHandler::State::autosaved() { autosavedUndo = idOfLast(undoList); }
+
+void UndoRedoHandler::State::savedAt(std::uint64_t id) {
+    savedUndo = id;
+    autosavedUndo = id;
+}
 
 auto UndoRedoHandler::undoDescription() -> string {
     if (!this->undoList.empty()) {
@@ -251,25 +256,17 @@ void UndoRedoHandler::removeUndoRedoListener(UndoRedoListener* listener) {
     this->listener.erase(std::remove(this->listener.begin(), this->listener.end(), listener), this->listener.end());
 }
 
-auto UndoRedoHandler::isChanged() -> bool {
-    if (this->undoList.empty()) {
-        return this->savedUndo;
-    }
+auto UndoRedoHandler::isChanged() -> bool { return this->savedUndo != currentId(); }
 
-    return this->savedUndo != this->undoList.back().get();
-}
+auto UndoRedoHandler::isChangedAutosave() -> bool { return this->autosavedUndo != currentId(); }
 
-auto UndoRedoHandler::isChangedAutosave() -> bool {
-    if (this->undoList.empty()) {
-        return this->autosavedUndo;
-    }
-    return this->autosavedUndo != this->undoList.back().get();
-}
+void UndoRedoHandler::documentAutosaved() { this->autosavedUndo = currentId(); }
 
-void UndoRedoHandler::documentAutosaved() {
-    this->autosavedUndo = this->undoList.empty() ? nullptr : this->undoList.back().get();
-}
+void UndoRedoHandler::documentSaved() { this->savedUndo = currentId(); }
 
-void UndoRedoHandler::documentSaved() {
-    this->savedUndo = this->undoList.empty() ? nullptr : this->undoList.back().get();
+auto UndoRedoHandler::currentId() const -> std::uint64_t { return idOfLast(this->undoList); }
+
+void UndoRedoHandler::documentSavedAt(std::uint64_t id) {
+    this->savedUndo = id;
+    this->autosavedUndo = id;
 }

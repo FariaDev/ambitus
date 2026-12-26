@@ -17,6 +17,8 @@
 #include "ambitus/RestoreTabs.h"                                 // for restoretabs::serialize
 #include "ambitus/SideTab.h"                                     // for sidetab::afterErase
 #include "ambitus/SummaPoll.h"                                   // for SummaPoller
+#include "ambitus/LiveSave.h"
+#include "ambitus/Recovery.h"
 #include "ambitus/Versions.h"                                    // for followMove
 #include "control/AudioController.h"                             // for Audi...
 #include "control/ClipboardHandler.h"                            // for Clip...
@@ -134,6 +136,7 @@ using std::string;
 
 Control::Control(GApplication* gtkApp, GladeSearchpath* gladeSearchPath): gtkApp(gtkApp) {
     this->undoRedo = new UndoRedoHandler(this);
+    this->liveSave = std::make_unique<ambitus::LiveSave>(this);  // Ambitus
     this->undoRedo->addUndoRedoListener(this);
     this->isBlocking = false;
 
@@ -1200,6 +1203,7 @@ void Control::undoRedoChanged() {
 
     updateWindowTitle();
     growBoardToFit();
+    liveSave->documentChanged();
 }
 
 void Control::growBoardToFit() {
@@ -1761,6 +1765,8 @@ void Control::replaceDocument(std::unique_ptr<Document> doc, int scrollToPage) {
     this->closeDocument();
 
     fs::path filepath = doc->getFilepath();
+    liveSave->release(filepath);
+    liveSave->seen(filepath);
 
     this->doc->lock();
     *this->doc = *doc;  // This calls fireDocumentChanged(DOCUMENT_CHANGE_COMPLETE). No need to fire it again
@@ -1831,6 +1837,13 @@ static auto formatErrorMessages(const std::vector<std::string>& errorMessages) -
 }
 
 void Control::openXoppFile(fs::path filepath, int scrollToPage, std::function<void(bool)> callback) {
+    // Ambitus: the last session may have ended before what was written got to the file
+    if (win && ambitus::recovery::askIfNewer(getGtkWindow(), filepath, [this, filepath, scrollToPage, callback]() {
+            openXoppFile(filepath, scrollToPage, callback);
+        })) {
+        return;
+    }
+
     std::unique_ptr<Document> doc{};
     std::optional<MissingPdfData> missingPdf{};
     bool fileFormatNewerThanSupported{};
@@ -1856,9 +1869,13 @@ void Control::openXoppFile(fs::path filepath, int scrollToPage, std::function<vo
     }
 
     auto afterOpen = [ctrl = this, missingPdf = std::move(missingPdf), errorMessages = std::move(errorMessages),
-                      doc = std::move(doc), filepath, scrollToPage]() mutable {
+                      doc = std::move(doc), filepath, scrollToPage,
+                      newerFormat = fileFormatNewerThanSupported]() mutable {
         ctrl->replaceDocument(std::move(doc), scrollToPage);
 
+        if (!errorMessages.empty() || newerFormat || missingPdf) {
+            ctrl->liveSave->hold(filepath);  // Ambitus: not whole in memory, so only the user writes over it
+        }
         if (!errorMessages.empty()) {
             std::string msg =
                     FS(_F("There were some errors while loading the file. Some information might have been lost. "
@@ -2571,6 +2588,16 @@ void Control::close(std::function<void(bool)> callback, const bool allowDestroy,
     bool safeToClose = forceClose || !undoRedo->isChanged();
     if (!safeToClose) {
         fs::path path = doc->getFilepath();
+        if (liveSave->covers(path)) {
+            // Ambitus: a notebook that saves by itself has nothing to ask about
+            saveImpl(false, [ctrl = this, allowDestroy, cb = std::move(callback)](bool saved) {
+                if (saved && allowDestroy) {
+                    ctrl->closeDocument();
+                }
+                cb(saved);
+            });
+            return;
+        }
         const bool fileRemoved = !path.empty() && !fs::exists(path);
         const auto message = fileRemoved ? _("Document file was removed.") : _("This document is not saved yet.");
         const bool saveAs = fileRemoved || path.empty();

@@ -48,13 +48,23 @@ void markSaved(const fs::path& root, const fs::path& notebook);
 /// when one was adopted. Nothing in the .xopp changes.
 bool adoptOrphan(const fs::path& root, const fs::path& notebook);
 
+/// Older days than those of the newest copies keep one copy each, up to this many days
+constexpr size_t DAYS_KEPT = 30;
+
+/// Which copies (indices of the list, newest first) go when only the newest keepCount and one per older day stay
+std::vector<size_t> beyondKept(const std::vector<Version>& newestFirst, size_t keepCount);
+
 /// Copies the notebook as it is on disk now, unless it does not exist or the newest copy is younger than gap
-/// (gap 0 always copies); then keeps only the newest keep. True when a copy was made.
+/// (gap 0 always copies); then keeps only the newest keepCount and one per older day. True when a copy was made.
 bool keep(const fs::path& root, const fs::path& notebook, Clock::time_point now, std::chrono::seconds gap,
           size_t keepCount);
 
 /// The copies of a notebook, newest first
 std::vector<Version> list(const fs::path& root, const fs::path& notebook);
+
+/// Like keep(), always, with the content of another file: it becomes a version of the notebook
+bool add(const fs::path& root, const fs::path& notebook, const fs::path& file, Clock::time_point now,
+         size_t keepCount);
 
 /// Where the copies are: "versions" in Ambitus's data folder
 fs::path defaultRoot();

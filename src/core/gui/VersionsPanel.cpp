@@ -233,7 +233,7 @@ VersionsPanel::VersionsPanel(Control* control, GtkOverlay* overlay, GtkWidget* a
     gtk_widget_set_valign(emptyLabel, GTK_ALIGN_START);
     gtk_box_pack_start(GTK_BOX(panel), emptyLabel, true, true, 0);
 
-    GtkWidget* foot = label(_("One every ten minutes of work; the 30 newest stay."), "amb-vers-foot");
+    GtkWidget* foot = label(_("One every ten minutes of work; the 30 newest stay, and one per day before them."), "amb-vers-foot");
     gtk_label_set_line_wrap(GTK_LABEL(foot), true);
     gtk_label_set_max_width_chars(GTK_LABEL(foot), 24);
     gtk_box_pack_end(GTK_BOX(panel), foot, false, false, 0);

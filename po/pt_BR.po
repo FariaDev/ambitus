@@ -5098,8 +5098,8 @@ msgstr "Voltar à atual"
 msgid "Restore this one"
 msgstr "Restaurar esta"
 
-msgid "One every ten minutes of work; the 30 newest stay."
-msgstr "Uma a cada dez minutos de trabalho; ficam as 30 mais novas."
+msgid "One every ten minutes of work; the 30 newest stay, and one per day before them."
+msgstr "Uma a cada dez minutos de trabalho; ficam as 30 mais novas e uma por dia antes delas."
 
 msgid "Version from {1} restored. The one before it was kept."
 msgstr "Versão de {1} restaurada. A de antes ficou guardada."
@@ -5649,9 +5649,6 @@ msgstr "Salvar sozinho"
 msgid "Keep earlier versions"
 msgstr "Guardar versões anteriores"
 
-msgid "one per ten minutes of work; the 30 newest"
-msgstr "uma por dez minutos de trabalho; as 30 mais novas"
-
 msgid "Paper of new notebooks"
 msgstr "Papel dos cadernos novos"
 
@@ -6092,3 +6089,42 @@ msgstr "Escrever aqui"
 
 msgid "Page {1} of {2}"
 msgstr "Página {1} de {2}"
+
+msgid "Save while you write"
+msgstr "Salvar enquanto você escreve"
+
+msgid "a moment after you stop"
+msgstr "um instante depois que você para"
+
+msgid "one per ten minutes of work; the 30 newest and one per day before them"
+msgstr "uma a cada dez minutos de trabalho; as 30 mais novas e uma por dia antes delas"
+
+msgid "Could not save the notebook. Trying again."
+msgstr "Não consegui salvar o caderno. Vou tentar de novo."
+
+msgid "The file was changed by another program, and there was no room to keep that version."
+msgstr "Outro programa mudou o arquivo, e não havia espaço para guardar aquela versão."
+
+msgid "There is a newer copy of this notebook"
+msgstr "Há uma cópia mais nova deste caderno"
+
+msgid "Ambitus closed before saving \"{1}\". The copy is from {2}. The one you do not open stays in the earlier versions of the notebook."
+msgstr "O Ambitus fechou antes de salvar \"{1}\". A cópia é de {2}. A que você não abrir fica nas versões anteriores do caderno."
+
+msgid "Open as it was saved"
+msgstr "Abrir como foi salvo"
+
+msgid "Open the newer copy"
+msgstr "Abrir a cópia mais nova"
+
+msgid "Could not do it. The copy is still at \"{1}\"."
+msgstr "Não deu certo. A cópia continua em \"{1}\"."
+
+msgid "What was not saved last time is in the drafts."
+msgstr "O que não foi salvo da última vez está nos rascunhos."
+
+msgid "{1} documents not saved last time are in the drafts."
+msgstr "{1} documentos não salvos da última vez estão nos rascunhos."
+
+msgid "Ambitus closed by accident last time. Would you like to restore the last edited file?"
+msgstr "O Ambitus fechou por acidente da última vez. Quer recuperar o último arquivo editado?"
