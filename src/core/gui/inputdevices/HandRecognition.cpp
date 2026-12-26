@@ -1,7 +1,8 @@
 #include "HandRecognition.h"
 
-#include <cstring>  // for strcmp
-#include <string>   // for all...
+#include <algorithm>  // for max
+#include <cstring>    // for strcmp
+#include <string>     // for all...
 
 #include "control/settings/Settings.h"                            // for SEl...
 #include "gtk/gtk.h"                                              // for Gtk...
@@ -39,16 +40,29 @@ HandRecognition::~HandRecognition() {
     touchImpl = nullptr;
 }
 
+auto HandRecognition::isOn(Settings* settings) -> bool {
+    bool on = true;  // Ambitus: on until it is switched off
+    settings->getCustomElement("touch").getBool("disableTouch", on);
+    return on;
+}
+
+auto HandRecognition::touchWait(gint64 now, gint64 lastPenAction, bool penDown, int timeout) -> gint64 {
+    if (penDown) {
+        return timeout;  // held still on the page there are no events, and the hand is there all the same
+    }
+    return std::max<gint64>(0, lastPenAction + timeout - now);
+}
+
 /**
  * Reload settings
  */
 void HandRecognition::reload() {
     SElement& touch = settings->getCustomElement("touch");
 
-    enabled = false;
-    touch.getBool("disableTouch", enabled);
+    enabled = isOn(settings);
 
     if (!enabled) {
+        penDown = false;
         delete touchImpl;
         touchImpl = nullptr;
         return;
@@ -81,14 +95,8 @@ void HandRecognition::reload() {
         touch.getString("cmdDisable", disableCommand);
 
         touchImpl = new TouchDisableCustom(enableCommand, disableCommand);
-    } else  // Auto detect
-    {
-#ifdef ENABLE_X11
-        if (x11Session) {
-            touchImpl = new TouchDisableX11();
-        }
-#endif
     }
+    // Ambitus: otherwise only the page ignores the hand. The rest of the computer keeps its touchscreen
 
     if (touchImpl) {
         touchImpl->init();
@@ -101,14 +109,9 @@ void HandRecognition::reload() {
  * @return true to call again
  */
 auto HandRecognition::enableTimeout(HandRecognition* self) -> bool {
-    gint64 now = g_get_monotonic_time() / 1000;
-    gint64 lastPenActionTime = now - self->lastPenAction;
-    if (lastPenActionTime < 20) {
-        // Pen action within the last 20ms, so simple restart timeout
-        return true;
-    }
-
-    if (lastPenActionTime > self->disableTimeout) {
+    const auto left =
+            touchWait(g_get_monotonic_time() / 1000, self->lastPenAction, self->penDown, self->disableTimeout);
+    if (left == 0) {
         // Timeout elapsed, enable touch again
         self->enableTouch();
         self->touchState = true;
@@ -118,10 +121,8 @@ auto HandRecognition::enableTimeout(HandRecognition* self) -> bool {
         return false;
     }
 
-    auto nextTime = static_cast<guint>(now - self->lastPenAction + self->disableTimeout);
-
     self->timer.consume();
-    self->timer = g_timeout_add(strict_cast<guint>(nextTime), xoj::util::wrap_v<enableTimeout>, self);
+    self->timer = g_timeout_add(strict_cast<guint>(left), xoj::util::wrap_v<enableTimeout>, self);
 
     // Do not call again, a new time is scheduled
     return false;
@@ -169,11 +170,16 @@ void HandRecognition::disableTouch() {
 /**
  * An event from a device occurred
  */
-void HandRecognition::event(InputDeviceClass device) {
+void HandRecognition::event(InputDeviceClass device, InputEventType type) {
     if (!enabled) {
         return;
     }
     if (device == INPUT_DEVICE_PEN || device == INPUT_DEVICE_ERASER) {
+        if (type == BUTTON_PRESS_EVENT) {
+            penDown = true;
+        } else if (type == BUTTON_RELEASE_EVENT || type == GRAB_BROKEN_EVENT || type == PROXIMITY_OUT_EVENT) {
+            penDown = false;
+        }
         penEvent();
     }
 }

@@ -22,6 +22,7 @@ class TouchDrawingInputHandler: public PenInputHandler {
 private:
     GdkEventSequence* primarySequence = nullptr;
     GdkEventSequence* secondarySequence = nullptr;
+    DeviceId primaryDevice;  ///< of primarySequence
 
 public:
     explicit TouchDrawingInputHandler(InputContext* inputContext);
@@ -38,6 +39,9 @@ protected:
      * @return false if tool was not changed successfully
      */
     bool changeTool(InputEvent const& event) override;
+
+    /// The pen came near: what the hand was drawing goes away
+    void onBlock() override;
 
 private:
     void updateKineticScrollingEnabled();

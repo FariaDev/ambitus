@@ -15,6 +15,7 @@
 #include "gui/CreatePreviewImage.h"              // for createPreviewImage
 #include "gui/MainWindow.h"                      // for MainWindow
 #include "gui/XournalView.h"                     // for XournalView
+#include "gui/inputdevices/HandRecognition.h"    // for HandRecognition
 #include "gui/toolbarMenubar/ToolMenuHandler.h"  // for ToolMenuHandler
 #include "gui/toolbarMenubar/icon/ColorIcon.h"
 #include "gui/toolbarMenubar/model/ColorPalette.h"  // for Palette
@@ -31,12 +32,12 @@
 #include "util/safe_casts.h"                        // for round_cast
 #include "util/utf8_view.h"                         // for utf8
 
-#include "ButtonConfigGui.h"       // for ButtonConfigGui
-#include "DeviceTestingArea.h"     // for DeviceTestingArea
-#include "LanguageConfigGui.h"     // for LanguageConfigGui
-#include "LatexSettingsPanel.h"    // for LatexSettingsPanel
-#include "XojOpenDlg.h"            // for showSelectFolderDialog
-#include "filesystem.h"            // for is_directory
+#include "ButtonConfigGui.h"     // for ButtonConfigGui
+#include "DeviceTestingArea.h"   // for DeviceTestingArea
+#include "LanguageConfigGui.h"   // for LanguageConfigGui
+#include "LatexSettingsPanel.h"  // for LatexSettingsPanel
+#include "XojOpenDlg.h"          // for showSelectFolderDialog
+#include "filesystem.h"          // for is_directory
 
 class GladeSearchpath;
 
@@ -664,9 +665,7 @@ void SettingsDialog::load() {
 
 
     SElement& touch = settings->getCustomElement("touch");
-    bool disablePen = false;
-    touch.getBool("disableTouch", disablePen);
-    loadCheckbox("cbDisableTouchOnPenNear", disablePen);
+    loadCheckbox("cbDisableTouchOnPenNear", HandRecognition::isOn(settings));
 
     string disableMethod;
     touch.getString("method", disableMethod);

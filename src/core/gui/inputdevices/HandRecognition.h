@@ -37,7 +37,13 @@ public:
     /**
      * An event from a device occurred
      */
-    void event(InputDeviceClass device);
+    void event(InputDeviceClass device, InputEventType type);
+
+    /// Whether the hand is ignored while the pen is near (the setting)
+    static bool isOn(Settings* settings);
+
+    /// How long (ms) until the touchscreen is back; 0 when it can be back now. Times in ms
+    static gint64 touchWait(gint64 now, gint64 lastPenAction, bool penDown, int timeout);
 
     /**
      * Unblock the touchscreen immediately
@@ -82,6 +88,11 @@ private:
      * When the pen last was seen
      */
     gint64 lastPenAction = -1;
+
+    /**
+     * The pen is on the page
+     */
+    bool penDown = false;
 
     /**
      * Timeout in ms

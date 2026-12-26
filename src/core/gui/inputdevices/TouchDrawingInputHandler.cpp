@@ -87,6 +87,7 @@ auto TouchDrawingInputHandler::handleImpl(InputEvent const& event) -> bool {
     // Trigger start of action when pen/mouse is pressed
     if (event.type == BUTTON_PRESS_EVENT && this->primarySequence == nullptr) {
         this->primarySequence = event.sequence;
+        this->primaryDevice = event.deviceId;
         this->deviceClassPressed = true;
 
         this->actionStart(event);
@@ -120,6 +121,17 @@ auto TouchDrawingInputHandler::handleImpl(InputEvent const& event) -> bool {
     }
 
     return false;
+}
+
+void TouchDrawingInputHandler::onBlock() {
+    if (this->deviceClassPressed && !this->secondarySequence && this->sequenceStartPage) {
+        this->sequenceStartPage->onSequenceCancelEvent(this->primaryDevice);
+    }
+    this->sequenceStartPage = nullptr;
+    this->inputRunning = false;
+    this->deviceClassPressed = false;
+    this->primarySequence = nullptr;
+    this->secondarySequence = nullptr;
 }
 
 auto TouchDrawingInputHandler::changeTool(InputEvent const& event) -> bool {

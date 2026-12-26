@@ -182,7 +182,7 @@ auto InputContext::handle(GdkEvent* sourceEvent) -> bool {
     }
 
     // Deactivate touchscreen when a pen event occurs
-    this->handRecognition->event(event.deviceClass);
+    this->handRecognition->event(event.deviceClass, event.type);
 
     // separate events to appropriate handlers
     // handle geometry tool
