@@ -98,6 +98,22 @@ auto iconButton(const char* icon, const char* text, const char* cssClass) -> Gtk
     return b;
 }
 
+/// The two buttons at the side of "New notebook" show their names only when the head of the library is wide enough
+gboolean fitHeadButtons(gpointer head) {
+    constexpr int WIDE = 620;
+    const bool wide = gtk_widget_get_allocated_width(GTK_WIDGET(head)) >= WIDE;
+    for (const char* key: {"amb-board", "amb-draft"}) {
+        auto* button = GTK_BIN(g_object_get_data(G_OBJECT(head), key));
+        if (!button) {
+            continue;
+        }
+        GList* parts = gtk_container_get_children(GTK_CONTAINER(gtk_bin_get_child(button)));
+        gtk_widget_set_visible(GTK_WIDGET(g_list_last(parts)->data), wide);
+        g_list_free(parts);
+    }
+    return G_SOURCE_REMOVE;
+}
+
 /// "hoje", "ontem" or "12 nov"
 auto relativeDate(time_t t) -> std::string {
     GDateTime* then = g_date_time_new_from_unix_local(t);
@@ -206,6 +222,19 @@ LibraryView::LibraryView(fs::path storeFile, fs::path indexFile, Actions a):
         }
     });
     gtk_container_add(GTK_CONTAINER(head), newBtn);
+    // in a narrow window the two at the side are only their icons, so that the title has where to be
+    for (auto [b, text]: {std::pair{boardBtn, _("New board")}, std::pair{draftBtn, _("Draft")}}) {
+        gtk_widget_set_tooltip_text(b, text);
+        screenreader::name(b, text);
+    }
+    g_object_set_data(G_OBJECT(head), "amb-board", boardBtn);
+    g_object_set_data(G_OBJECT(head), "amb-draft", draftBtn);
+    // after the allocation, not in it: a size asked for there would be lost
+    g_signal_connect_after(head, "size-allocate", G_CALLBACK(+[](GtkWidget* head, GdkRectangle*, gpointer) {
+                               g_idle_add_full(G_PRIORITY_HIGH_IDLE, fitHeadButtons, g_object_ref(head),
+                                               g_object_unref);
+                           }),
+                           nullptr);
     gtk_container_add(GTK_CONTAINER(main), head);
 
     scroller = gtk_scrolled_window_new(nullptr, nullptr);

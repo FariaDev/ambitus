@@ -119,6 +119,19 @@ void BoardNavigator::setOnLeft(bool left) {
     }
 }
 
+void BoardNavigator::setRaised(int room) {
+    if (gtk_widget_get_margin_bottom(pill) != room + 16) {
+        gtk_widget_set_margin_bottom(pill, room + 16);
+        gtk_widget_set_margin_bottom(map, room + 64);
+    }
+}
+
+int BoardNavigator::width() const {
+    int natural = 0;
+    gtk_widget_get_preferred_width(pill, nullptr, &natural);
+    return natural;
+}
+
 void BoardNavigator::setVisible(bool v) {
     visible = v;
     gtk_widget_set_visible(map, v);

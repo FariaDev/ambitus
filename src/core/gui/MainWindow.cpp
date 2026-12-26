@@ -407,13 +407,14 @@ void MainWindow::updateBarRoom() {
                                       side == BarSide::LEFT ? room : 0, side == BarSide::RIGHT ? room : 0)) {
         xournal->layoutPages();
     }
-    toast->setRoomBelow(side == BarSide::BOTTOM && !onlyPage ? writingBar->thickness() : 0);
+    toast->setRoomBelow(side == BarSide::BOTTOM ? writingBar->thickness() : 0);
     // "Show everything" is at a corner that the bar does not come to
     gtk_widget_set_valign(showAllButton, side == BarSide::TOP ? GTK_ALIGN_END : GTK_ALIGN_START);
     gtk_widget_set_halign(showAllButton, side == BarSide::RIGHT ? GTK_ALIGN_START : GTK_ALIGN_END);
     if (boardNavigator) {
         boardNavigator->setOnLeft(side == BarSide::RIGHT);
     }
+    placeWritingBar();
     gtk_widget_queue_resize(get("mainOverlay"));
 }
 
@@ -429,6 +430,11 @@ void MainWindow::placeWritingBar() {
     }
     const int right = gtk_widget_get_allocated_width(editorOverlay) - left - gtk_widget_get_allocated_width(winXournal);
     writingBar->setSpan(left, std::max(0, right));
+    if (boardNavigator) {
+        const int beside = (gtk_widget_get_allocated_width(editorOverlay) - writingBar->width()) / 2;
+        const bool covers = writingBar->side() == ambitus::BarSide::BOTTOM && beside < boardNavigator->width() + 8;
+        boardNavigator->setRaised(covers ? writingBar->thickness() : 0);
+    }
 }
 
 void MainWindow::tabsChanged() {
@@ -481,7 +487,9 @@ void MainWindow::setOnlyPage(bool on) {
     applyLayout();
     if (on) {
         gtk_widget_grab_focus(xournal->getWidget());
-        showToast(_("The tools open with the right button, or at the edge where the bar is"));
+        if (control->getSettings()->getActiveViewMode() != PresetViewModeIds::VIEW_MODE_PRESENTATION) {
+            showToast(_("The tools open with the right button, or at the edge where the bar is"));
+        }
     } else {
         toast->hide();
     }

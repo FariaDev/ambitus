@@ -32,6 +32,10 @@ public:
 
     /// At the left corner, when the bar of the tools is at the right
     void setOnLeft(bool left);
+    /// Higher, over the bar at the bottom: `room` px, 0 when the two fit side by side
+    void setRaised(int room);
+    /// How wide the pill is, with its margin
+    int width() const;
     void setVisible(bool visible);
     /// Content changed: the minimap is redrawn from the document
     void contentChanged();

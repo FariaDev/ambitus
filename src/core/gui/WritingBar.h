@@ -165,6 +165,8 @@ public:
     BarSide side() const;
     /// How far from its edge the bar goes into the page, in px
     int thickness() const;
+    /// How wide it is
+    int width() const;
     void setSide(BarSide side);
     void setComplete(bool complete);
     /// Called when the bar has gone to another side

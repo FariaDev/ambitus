@@ -2712,6 +2712,12 @@ void WritingBar::setSide(BarSide side) { moveBar(state, side); }
 
 void WritingBar::setComplete(bool complete) { ambitus::setComplete(state, complete); }
 
+int WritingBar::width() const {
+    int natural = 0;
+    gtk_widget_get_preferred_width(root, nullptr, &natural);
+    return natural;
+}
+
 void WritingBar::setOnPlaced(std::function<void()> placed) { state->onPlaced = std::move(placed); }
 
 void WritingBar::setSpan(int start, int end) {
