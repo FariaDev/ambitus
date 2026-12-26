@@ -50,11 +50,21 @@ void drawIcon(cairo_t* cr, GtkWidget* w, const char* name, double x, double y, i
     cairo_surface_destroy(s);
     g_object_unref(pb);
 }
+
+constexpr double COLOR_STEP = 17 * M_PI / 180;  ///< from one colour of the arc to the next
+
+/// A slice of a ring centred at (x, y)
+void slice(cairo_t* cr, double x, double y, double inner, double outer, double from, double to) {
+    cairo_new_sub_path(cr);
+    cairo_arc(cr, x, y, outer, from, to);
+    cairo_arc_negative(cr, x, y, inner, to, from);
+    cairo_close_path(cr);
+}
 }  // namespace
 
 int RadialMenu::itemAt(double dx, double dy, size_t count) {
     double d = std::hypot(dx, dy);
-    if (count == 0 || d < HOLE / 2 || d > SIZE / 2 + 24) {
+    if (count == 0 || d < HOLE / 2 || d > SIZE / 2) {
         return -1;
     }
     // item 0 is at the top, the others follow clockwise
@@ -62,6 +72,17 @@ int RadialMenu::itemAt(double dx, double dy, size_t count) {
     double step = 2 * M_PI / static_cast<double>(count);
     int i = static_cast<int>(std::floor(a / step + 0.5));
     return ((i % static_cast<int>(count)) + static_cast<int>(count)) % static_cast<int>(count);
+}
+
+int RadialMenu::colorAt(double dx, double dy, int item, size_t count, size_t colors) {
+    const double d = std::hypot(dx, dy);
+    if (item < 0 || count == 0 || colors == 0 || d <= SIZE / 2 || d > ARC + ARC_WIDTH / 2 + 6) {
+        return -1;
+    }
+    double a = std::atan2(dy, dx) + M_PI / 2 - item * 2 * M_PI / static_cast<double>(count);
+    a = std::remainder(a, 2 * M_PI);  // from the middle of the arc
+    const int i = static_cast<int>(std::floor(a / COLOR_STEP + static_cast<double>(colors) / 2));
+    return i >= 0 && i < static_cast<int>(colors) ? i : -1;
 }
 
 RadialMenu::RadialMenu(Control* control, XournalView* xournal, GtkOverlay* overlay):
@@ -116,14 +137,9 @@ bool RadialMenu::onPagesEvent(const InputEvent& e) {
         return true;
     }
 
-    if (swallowRelease && e.type == BUTTON_RELEASE_EVENT && e.button == 3) {
-        swallowRelease = false;
-        return true;
-    }
     if (e.type != BUTTON_PRESS_EVENT || e.button != 3) {
         return false;
     }
-    swallowRelease = false;
     Button b;
     if (e.deviceClass == INPUT_DEVICE_MOUSE) {
         b = BUTTON_MOUSE_RIGHT;
@@ -136,11 +152,7 @@ bool RadialMenu::onPagesEvent(const InputEvent& e) {
     if (!cfg || cfg->getAction() != TOOL_NONE) {
         return false;  // the button has a tool of its own
     }
-    if (pageMenu && opensPageMenu(e.deviceClass)) {
-        pageMenu->open(e);
-        swallowRelease = true;
-        return true;
-    }
+    openedBy = e;
     double x, y;
     toOverlay(e, x, y);
     openAt(x, y);
@@ -153,12 +165,14 @@ void RadialMenu::openAt(double x, double y) {
     // keep the ring inside the window
     double w = gtk_widget_get_allocated_width(GTK_WIDGET(overlay));
     double h = gtk_widget_get_allocated_height(GTK_WIDGET(overlay));
-    double r = SIZE / 2 + 4;
+    double r = ARC + ARC_WIDTH / 2 + 4;
     cx = std::clamp(x, r, std::max(r, w - r));
     cy = std::clamp(y, r, std::max(r, h - r));
     loadItems();
     open = true;
     hovered = -1;
+    hoveredColor = -1;
+    arc.clear();
     gtk_widget_show(layer);
     gtk_widget_grab_focus(layer);
     // an entrance that comes while the ring is still fading out starts from the opacity it has then
@@ -263,11 +277,39 @@ bool RadialMenu::relayToPage(GdkEvent* e) {
     return true;
 }
 
+std::vector<uint32_t> RadialMenu::colorsOf(int index) const {
+    if (index < 0 || static_cast<size_t>(index) >= items.size()) {
+        return {};
+    }
+    const RadialOption* o = items[static_cast<size_t>(index)].option;
+    Settings* settings = control->getSettings();
+    std::vector<uint32_t> colors;
+    if (o->kind == RadialKind::SHAPES || (o->kind == RadialKind::TOOL && o->tool == TOOL_PEN)) {
+        colors = parsePaletteColors(settings->getAmbitusPaletteColors());
+    } else if (o->kind == RadialKind::TOOL && o->tool == TOOL_HIGHLIGHTER) {
+        colors = parsePaletteColors(settings->getAmbitusMarkerColors(), defaultMarkerColors());
+    }
+    colors.resize(std::min(colors.size(), MAX_COLORS));
+    return colors;
+}
+
 void RadialMenu::hover(double x, double y) {
-    int i = itemAt(x - cx, y - cy, items.size());
-    if (i != hovered) {
+    const int c = colorAt(x - cx, y - cy, hovered, items.size(), arc.size());
+    const int i = c >= 0 ? hovered : itemAt(x - cx, y - cy, items.size());
+    if (i != hovered || c != hoveredColor) {
+        if (i != hovered) {
+            arc = colorsOf(i);
+        }
         hovered = i;
+        hoveredColor = c;
         gtk_widget_queue_draw(layer);
+    }
+}
+
+void RadialMenu::openPageMenu() {
+    close();
+    if (pageMenu) {
+        pageMenu->open(openedBy);
     }
 }
 
@@ -308,6 +350,8 @@ void RadialMenu::activate(int index) {
     if (index < 0 || static_cast<size_t>(index) >= items.size() || !isEnabled(static_cast<size_t>(index))) {
         return;  // a disabled action does nothing, and the ring stays open
     }
+    const bool colored = hoveredColor >= 0 && static_cast<size_t>(hoveredColor) < arc.size();
+    const uint32_t rgb = colored ? arc[static_cast<size_t>(hoveredColor)] : 0;
     close();
     auto* win = G_ACTION_GROUP(gtk_widget_get_toplevel(GTK_WIDGET(overlay)));
     auto tool = [win](ToolType t) { g_action_group_activate_action(win, "select-tool", makeGVariant(t)); };
@@ -328,6 +372,11 @@ void RadialMenu::activate(int index) {
             g_action_group_activate_action(win, o->action, nullptr);
             break;
     }
+    if (colored) {
+        g_action_group_activate_action(win, "tool-color",
+                                       makeGVariant(Color(static_cast<uint8_t>(rgb >> 16),
+                                                          static_cast<uint8_t>(rgb >> 8), static_cast<uint8_t>(rgb))));
+    }
 }
 
 gboolean RadialMenu::onDraw(GtkWidget* w, cairo_t* cr, RadialMenu* self) {
@@ -335,10 +384,10 @@ gboolean RadialMenu::onDraw(GtkWidget* w, cairo_t* cr, RadialMenu* self) {
         return false;
     }
     bool dark = gtk_style_context_has_class(gtk_widget_get_style_context(gtk_widget_get_toplevel(w)), "darkMode");
-    GdkRGBA bg = lookup(w, dark ? "amb_dk_layer" : "amb_bg", "#ffffff");
-    GdkRGBA layer = lookup(w, dark ? "amb_dk_layer2" : "amb_layer", "#f4f4f4");
-    GdkRGBA hover = lookup(w, dark ? "amb_dk_hover" : "amb_hover", "#e8e8e8");
-    GdkRGBA border = lookup(w, dark ? "amb_dk_border" : "amb_border", "#e0e0e0");
+    GdkRGBA bg = lookup(w, dark ? "amb_dk_raised" : "amb_bg", "#ffffff");
+    GdkRGBA layer = lookup(w, dark ? "amb_dk_layer" : "amb_layer", "#f4f4f4");
+    GdkRGBA selected = lookup(w, dark ? "amb_dk_active" : "amb_selected", "#dfdfdf");
+    GdkRGBA border = lookup(w, dark ? "amb_dk_border_strong" : "amb_border_strong", "#808080");
     GdkRGBA text = lookup(w, dark ? "amb_dk_text" : "amb_text", "#161616");
     GdkRGBA text2 = lookup(w, dark ? "amb_dk_text2" : "amb_text2", "#525252");
     GdkRGBA accent = lookup(w, dark ? "amb_dk_accent" : "amb_accent", "#303030");
@@ -393,7 +442,7 @@ gboolean RadialMenu::onDraw(GtkWidget* w, cairo_t* cr, RadialMenu* self) {
         pango_cairo_show_layout(cr, l);
         g_object_unref(l);
     } else {
-        // with no item under the pointer, the hole shows the tool in use, as in the prototype
+        // with no item under the pointer, the hole shows the tool in use; it opens the menu of the page
         for (size_t i = 0; i < self->items.size(); i++) {
             if (self->isActive(i)) {
                 gdk_cairo_set_source_rgba(cr, &text2);
@@ -411,16 +460,48 @@ gboolean RadialMenu::onDraw(GtkWidget* w, cairo_t* cr, RadialMenu* self) {
         bool on = self->isActive(i);
         bool hov = static_cast<int>(i) == self->hovered && enabled;
         if (on || hov) {
-            gdk_cairo_set_source_rgba(cr, on ? &accent : &hover);
-            circle(cr, x, y, ITEM / 2);
+            // the slice of the position, with a gap of 3 px around it
+            const double half = M_PI / static_cast<double>(n);
+            gdk_cairo_set_source_rgba(cr, hov ? &accent : &selected);
+            slice(cr, cx, cy, HOLE / 2 + 3, R - 3, a - half + .025, a + half - .025);
             cairo_fill(cr);
         }
-        GdkRGBA ink = on ? onAccent : (hov ? text : text2);
+        GdkRGBA ink = hov ? onAccent : (on ? text : text2);
         if (!enabled) {
             ink.alpha *= 0.35;  // an action that cannot be called now
         }
         gdk_cairo_set_source_rgba(cr, &ink);
-        drawIcon(cr, w, self->items[i].option->icon, x, y, 18);
+        drawIcon(cr, w, self->items[i].option->icon, x, y, 20);
+    }
+
+    // the colours of the pen or of the marker, outside the ring
+    if (self->hovered >= 0 && !self->arc.empty()) {
+        const double colors = static_cast<double>(self->arc.size());
+        const double middle = -M_PI / 2 + self->hovered * 2 * M_PI / static_cast<double>(n);
+        const double half = (colors * COLOR_STEP) / 2;
+        cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+        // a thick arc with round ends: first the outline, then the inside
+        for (auto const& [color, width]: {std::pair{&border, ARC_WIDTH}, std::pair{&bg, ARC_WIDTH - 2}}) {
+            gdk_cairo_set_source_rgba(cr, color);
+            cairo_set_line_width(cr, width);
+            cairo_new_sub_path(cr);
+            cairo_arc(cr, cx, cy, ARC, middle - half + COLOR_STEP / 2, middle + half - COLOR_STEP / 2);
+            cairo_stroke(cr);
+        }
+        for (size_t c = 0; c < self->arc.size(); c++) {
+            const double a = middle - half + (static_cast<double>(c) + .5) * COLOR_STEP;
+            const double x = cx + std::cos(a) * ARC;
+            const double y = cy + std::sin(a) * ARC;
+            const uint32_t rgb = self->arc[c];
+            cairo_set_source_rgb(cr, ((rgb >> 16) & 0xff) / 255., ((rgb >> 8) & 0xff) / 255., (rgb & 0xff) / 255.);
+            circle(cr, x, y, 10);
+            cairo_fill(cr);
+            cairo_set_line_width(cr, static_cast<int>(c) == self->hoveredColor ? 2 : 1);
+            GdkRGBA line = static_cast<int>(c) == self->hoveredColor ? text : border;
+            gdk_cairo_set_source_rgba(cr, &line);
+            circle(cr, x, y, static_cast<int>(c) == self->hoveredColor ? 14 : 10);
+            cairo_stroke(cr);
+        }
     }
     if (animated) {
         cairo_restore(cr);
@@ -443,13 +524,15 @@ gboolean RadialMenu::onButton(GtkWidget*, GdkEventButton* e, RadialMenu* self) {
     }
     self->hover(e->x, e->y);
     if (e->type == GDK_BUTTON_PRESS) {
-        if (std::hypot(e->x - self->cx, e->y - self->cy) > SIZE / 2 + 24) {
+        if (self->hovered < 0 && std::hypot(e->x - self->cx, e->y - self->cy) > SIZE / 2) {
             self->close();  // a click outside
         }
         return true;
     }
     if (e->type == GDK_BUTTON_RELEASE && self->hovered >= 0) {
         self->activate(self->hovered);
+    } else if (e->type == GDK_BUTTON_RELEASE && std::hypot(e->x - self->cx, e->y - self->cy) < HOLE / 2) {
+        self->openPageMenu();
     }
     return true;
 }

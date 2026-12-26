@@ -698,7 +698,7 @@
      <attribute name="accel">&lt;Primary&gt;&lt;Shift&gt;o</attribute>
     </item>
     <item>
-     <attribute name="label" translatable="yes">_Vertical Space</attribute>
+     <attribute name="label" translatable="yes">_Open space</attribute>
      <attribute name="action">win.select-tool</attribute>
      <attribute name="target" type="t">12</attribute> <!-- TOOL_VERTICAL_SPACE -->
      <attribute name="accel">&lt;Primary&gt;&lt;Shift&gt;v</attribute>

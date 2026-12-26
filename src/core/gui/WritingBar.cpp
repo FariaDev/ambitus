@@ -2332,7 +2332,7 @@ const RadialOption* findRadialOption(const std::string& id) {
 }
 
 std::vector<std::string> defaultRadialSlots() {
-    return {"pencil", "highlighter", "eraser", "lasso", "undo", "convert", "send", "hand"};
+    return {"pencil", "highlighter", "shapes", "redo", "send", "undo", "lasso", "eraser"};
 }
 
 std::vector<std::string> parseRadialSlots(const std::string& text) {

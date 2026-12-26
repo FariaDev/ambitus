@@ -1,7 +1,7 @@
 /*
  * Ambitus
  *
- * The menu of the right mouse button on the page, in the style of the Summa menus: a Lucide icon on the left, the
+ * The menu of the page, in the style of the Summa menus: a Lucide icon on the left, the
  * shortcut dimmed on the right, a thin separator, and what deletes in red, last. With a selection it offers convert
  * to text, send to Summa, cut, copy, arrange (to front, to back) and delete; with none, paste, insert image, new page
  * below, the paper of the page, vertical space, send the page to Summa and delete the page.
@@ -10,8 +10,7 @@
  * items, the shortcuts, the submenus (Arrange, Paper) and the keyboard work). The items call the actions of the window
  * (win.cut, win.paste, win.select-tool...), so Xournal++ does the work.
  *
- * Who opens it: the right button of the mouse (or touchpad), when it has no tool of its own in the settings, in the
- * Studio and Focus modes. The stylus button keeps the radial menu (see RadialMenu).
+ * Who opens it: the hole of the ring that the right button opens (see RadialMenu).
  *
  * @license GNU GPLv2 or later
  */

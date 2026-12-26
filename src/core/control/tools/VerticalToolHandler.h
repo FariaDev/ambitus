@@ -25,7 +25,7 @@
 
 class Element;
 class Layer;
-class MoveUndoAction;
+class UndoAction;
 class Control;
 class ZoomControl;
 struct KeyEvent;
@@ -65,7 +65,8 @@ public:
     bool onKeyPressEvent(const KeyEvent& event);
     bool onKeyReleaseEvent(const KeyEvent& event);
 
-    std::unique_ptr<MoveUndoAction> finalize();
+    /// Ambitus: what goes past the end of the page goes to a new page after it
+    std::unique_ptr<UndoAction> finalize();
 
     void forEachElement(std::function<void(const Element*)> f) const override;
 
@@ -106,6 +107,9 @@ private:
      * @return The returned range may be empty if no elements have been adopted
      */
     Range computeElementsBoundingBox() const;
+
+    /// Ambitus: a page like this one, after it, with the elements `rest` (still at the place of before the shift)
+    std::unique_ptr<UndoAction> moveToNewPage(std::vector<ElementPtr> rest, double dY);
 
 
     PageRef page;

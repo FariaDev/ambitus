@@ -425,9 +425,7 @@ void MainWindow::placeWritingBar() {
     GtkWidget* editorOverlay = get("mainOverlay");
     int left = 0;
     int top = 0;
-    if (!sidePane || !sidePane->isShown() ||
-        !gtk_widget_translate_coordinates(winXournal, editorOverlay, 0, 0, &left, &top)) {
-        writingBar->setSpan(0, 0);
+    if (!gtk_widget_translate_coordinates(winXournal, editorOverlay, 0, 0, &left, &top)) {
         return;
     }
     const int right = gtk_widget_get_allocated_width(editorOverlay) - left - gtk_widget_get_allocated_width(winXournal);

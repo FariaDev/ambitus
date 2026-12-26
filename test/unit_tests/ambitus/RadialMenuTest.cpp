@@ -30,8 +30,15 @@ TEST(RadialMenu, slightlyOffTheItemStillPicksIt) {
     EXPECT_EQ(RadialMenu::itemAt(r * std::cos(a), r * std::sin(a), 8), 2);
 }
 
-TEST(RadialMenu, theMouseOpensThePageMenuAndTheStylusKeepsTheRing) {
-    EXPECT_TRUE(RadialMenu::opensPageMenu(INPUT_DEVICE_MOUSE));
-    EXPECT_FALSE(RadialMenu::opensPageMenu(INPUT_DEVICE_PEN));
-    EXPECT_FALSE(RadialMenu::opensPageMenu(INPUT_DEVICE_ERASER));
+TEST(RadialMenu, theColorsAreOutsideTheRingInFrontOfTheirItem) {
+    const double r = RadialMenu::ARC;
+    EXPECT_EQ(RadialMenu::colorAt(0, -r, 0, 8, 3), 1);  // the one in the middle, over the top item
+    double a = 17.0 * M_PI / 180.0;
+    EXPECT_EQ(RadialMenu::colorAt(-r * std::sin(a), -r * std::cos(a), 0, 8, 3), 0);
+    EXPECT_EQ(RadialMenu::colorAt(r * std::sin(a), -r * std::cos(a), 0, 8, 3), 2);
+    EXPECT_EQ(RadialMenu::colorAt(0, r, 4, 8, 3), 1);                     // the angles wrap around at the bottom
+    EXPECT_EQ(RadialMenu::colorAt(0, r, 0, 8, 3), -1);                    // the other side of the ring
+    EXPECT_EQ(RadialMenu::colorAt(0, -RadialMenu::RADIUS, 0, 8, 3), -1);  // still on the item
+    EXPECT_EQ(RadialMenu::colorAt(0, -r, 0, 8, 0), -1);                   // no colours
+    EXPECT_EQ(RadialMenu::colorAt(0, -r, -1, 8, 3), -1);
 }

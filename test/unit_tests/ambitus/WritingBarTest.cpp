@@ -158,7 +158,7 @@ TEST(WritingBar, radialDefaultHasEightKnownPositions) {
     for (auto const& id: d) {
         EXPECT_NE(findRadialOption(id), nullptr) << id;
     }
-    EXPECT_EQ(serializeRadialSlots(d), "pencil,highlighter,eraser,lasso,undo,convert,send,hand");
+    EXPECT_EQ(serializeRadialSlots(d), "pencil,highlighter,shapes,redo,send,undo,lasso,eraser");
     EXPECT_EQ(parseRadialSlots(serializeRadialSlots(d)), d);
 }
 
