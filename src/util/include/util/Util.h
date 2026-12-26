@@ -11,10 +11,12 @@
 
 #pragma once
 
+#include <array>       // for array
 #include <cstdlib>     // size_t
 #include <functional>  // for function
 #include <limits>      // for numeric_limits
 #include <string>      // for string
+#include <string_view>  // for string_view
 #include <typeinfo>    // for typeid
 #include <utility>
 
@@ -83,6 +85,10 @@ void cairo_set_dash_from_vector(cairo_t* cr, const std::vector<double>& dashes, 
 extern void writeCoordinateString(OutputStream* out, double xVal, double yVal);
 
 constexpr const gchar* PRECISION_FORMAT_STRING = "%.8g";
+
+/// Ambitus: writes value as PRECISION_FORMAT_STRING does in the C locale (the same bytes), several times faster: a full
+/// notebook has millions of them. The view is into buffer.
+std::string_view formatNumber(double value, std::array<char, G_ASCII_DTOSTR_BUF_SIZE>& buffer);
 
 constexpr const auto DPI_NORMALIZATION_FACTOR = 72.0;
 

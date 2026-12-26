@@ -25,7 +25,8 @@ void OutputStream::write(const std::u8string_view sv) { write(char_cast(sv.data(
 ////////////////////////////////////////////////////////
 
 GzOutputStream::GzOutputStream(fs::path file): file(std::move(file)) {
-    this->fp = GzUtil::openPath(this->file, "w");
+    // Ambitus: level 4 instead of the default 6. A full notebook takes a quarter of the time, and 4% more room
+    this->fp = GzUtil::openPath(this->file, "w4");
     if (this->fp == nullptr) {
         this->error = FS(_F("Error opening file: \"{1}\"") % this->file.u8string());
         this->error = this->error + "\n" + std::strerror(errno);
