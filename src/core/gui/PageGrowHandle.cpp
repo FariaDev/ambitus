@@ -45,7 +45,7 @@ PageGrowHandle::PageGrowHandle(Control* control, XournalView* xournal, GtkOverla
     gtk_widget_set_can_focus(pill.get(), false);
     gtk_widget_set_tooltip_text(pill.get(), _("Grow the page by 5 cm"));
     GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    pillIcon = gtk_image_new_from_icon_name("go-next-symbolic", GTK_ICON_SIZE_MENU);
+    pillIcon = gtk_image_new_from_icon_name("xopp-chevron-right", GTK_ICON_SIZE_MENU);
     gtk_box_pack_start(GTK_BOX(box), pillIcon, false, false, 0);
     gtk_box_pack_start(GTK_BOX(box), gtk_label_new("+5 cm"), false, false, 0);
     gtk_container_add(GTK_CONTAINER(pill.get()), box);
@@ -210,7 +210,8 @@ void PageGrowHandle::pointerAt(double x, double y, bool pressed) {
     pointerX = x;
     pointerY = y;
     if (changed) {
-        gtk_image_set_from_icon_name(GTK_IMAGE(pillIcon), edge == Edge::RIGHT ? "go-next-symbolic" : "go-down-symbolic",
+        gtk_image_set_from_icon_name(GTK_IMAGE(pillIcon),
+                                     edge == Edge::RIGHT ? "xopp-chevron-right" : "xopp-chevron-down",
                                      GTK_ICON_SIZE_MENU);
     }
     place();

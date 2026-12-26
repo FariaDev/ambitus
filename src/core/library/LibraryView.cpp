@@ -21,8 +21,8 @@
 namespace ambitus::library {
 
 namespace {
-constexpr int COVER_W = 152;
-constexpr int COVER_H = 200;
+constexpr int COVER_W = 168;
+constexpr int COVER_H = 222;
 constexpr int GRID_COLUMN_SPACING = 34;
 constexpr int BOARD_W = 2 * COVER_W + GRID_COLUMN_SPACING;  ///< a board takes two columns
 constexpr int MINI_W = 52;
@@ -93,6 +93,7 @@ auto iconButton(const char* icon, const char* text, const char* cssClass) -> Gtk
     gtk_container_add(GTK_CONTAINER(box), gtk_image_new_from_icon_name(icon, GTK_ICON_SIZE_SMALL_TOOLBAR));
     gtk_container_add(GTK_CONTAINER(box), gtk_label_new(text));
     gtk_container_add(GTK_CONTAINER(b), box);
+    gtk_widget_set_focus_on_click(b, false);
     addClass(b, cssClass);
     return b;
 }
@@ -184,7 +185,7 @@ LibraryView::LibraryView(fs::path storeFile, fs::path indexFile, Actions a):
     gtk_widget_set_hexpand(subtitle, true);
     gtk_widget_set_valign(subtitle, GTK_ALIGN_CENTER);
     gtk_container_add(GTK_CONTAINER(head), subtitle);
-    GtkWidget* boardBtn = iconButton("view-grid-symbolic", _("New board"), "amb-secondary");
+    GtkWidget* boardBtn = iconButton("xopp-board", _("New board"), "amb-secondary");
     onClicked(boardBtn, [this] {
         if (actions.newBoard) {
             actions.newBoard(sourceFolder(current));
@@ -198,7 +199,7 @@ LibraryView::LibraryView(fs::path storeFile, fs::path indexFile, Actions a):
         }
     });
     gtk_container_add(GTK_CONTAINER(head), draftBtn);
-    GtkWidget* newBtn = iconButton("list-add-symbolic", _("New notebook"), "amb-primary");
+    GtkWidget* newBtn = iconButton("xopp-plus-symbolic", _("New notebook"), "amb-primary");
     onClicked(newBtn, [this] {
         if (actions.newNotebook) {
             actions.newNotebook(sourceFolder(current));
@@ -217,10 +218,6 @@ LibraryView::LibraryView(fs::path storeFile, fs::path indexFile, Actions a):
 
     gtk_container_add(GTK_CONTAINER(columns), main);
 
-    // the foot: the path of the cover under the pointer, and nothing otherwise
-    pathLabel = label("", "amb-lib-status");
-    gtk_label_set_ellipsize(GTK_LABEL(pathLabel), PANGO_ELLIPSIZE_MIDDLE);
-    gtk_container_add(GTK_CONTAINER(root), pathLabel);
     gtk_widget_show_all(root);
 
     coverMenu = std::make_unique<PopupMenu>([this]() -> GtkWindow* {
@@ -255,11 +252,12 @@ void LibraryView::buildSide() {
     addClass(sideBox, "amb-lib-side");
     // the labels inside expand; the side itself keeps its width
     gtk_widget_set_hexpand(sideBox, false);
-    gtk_widget_set_size_request(sideBox, 248, -1);
+    gtk_widget_set_size_request(sideBox, 232, -1);
 
     search = gtk_search_entry_new();
     gtk_entry_set_placeholder_text(GTK_ENTRY(search), _("Search…"));
     addClass(search, "amb-lib-search");
+    gtk_entry_set_icon_from_icon_name(GTK_ENTRY(search), GTK_ENTRY_ICON_PRIMARY, "xopp-search");
     g_signal_connect(search, "search-changed", G_CALLBACK(+[](GtkSearchEntry* e, LibraryView* self) {
                          self->filter = gtk_entry_get_text(GTK_ENTRY(e));
                          self->fillGrid();
@@ -289,10 +287,15 @@ void LibraryView::buildSide() {
     gtk_container_add(GTK_CONTAINER(scroll), side);
     gtk_container_add(GTK_CONTAINER(sideBox), scroll);
 
-    GtkWidget* add = iconButton("list-add-symbolic", _("Add folder"), "amb-lib-add");
+    GtkWidget* add = iconButton("xopp-plus", _("Add folder"), "amb-lib-add");
     gtk_button_set_relief(GTK_BUTTON(add), GTK_RELIEF_NONE);
     onClicked(add, [this] { addFolderDialog(); });
     gtk_container_add(GTK_CONTAINER(sideBox), add);
+
+    GtkWidget* settings = iconButton("xopp-settings", _("Settings"), "amb-lib-add");
+    gtk_button_set_relief(GTK_BUTTON(settings), GTK_RELIEF_NONE);
+    gtk_actionable_set_action_name(GTK_ACTIONABLE(settings), "app.preferences");
+    gtk_container_add(GTK_CONTAINER(sideBox), settings);
 
     gtk_container_add(GTK_CONTAINER(columns), sideBox);
 }
@@ -583,8 +586,8 @@ void LibraryView::fillSide() {
         gtk_container_add(GTK_CONTAINER(side), row);
     };
 
-    addRow({SourceKind::Recent}, _("Recent"), "document-open-recent-symbolic", "", 0);
-    addRow({SourceKind::All}, _("All"), "view-grid-symbolic", "", entriesFor({SourceKind::All}).size());
+    addRow({SourceKind::Recent}, _("Recent"), "xopp-history", "", 0);
+    addRow({SourceKind::All}, _("All"), "xopp-book", "", entriesFor({SourceKind::All}).size());
     if (!draftBooks.empty()) {
         addRow({SourceKind::Drafts}, _("Drafts"), "xopp-file-plus", "", draftBooks.size());
     }
@@ -599,8 +602,8 @@ void LibraryView::fillSide() {
     if (!store.folders().empty()) {
         addGroup(_("Folders"), nullptr);
         for (size_t i = 0; i < store.folders().size(); i++) {
-            GtkWidget* row = addRow({SourceKind::Folder, i}, store.folders()[i].name, "folder-symbolic", "",
-                                    folderBooks[i].size());
+            GtkWidget* row =
+                    addRow({SourceKind::Folder, i}, store.folders()[i].name, "xopp-folder", "", folderBooks[i].size());
             gtk_widget_set_tooltip_text(row, utf8(store.folders()[i].path).c_str());
             // right click: remove the folder from the library (the files stay)
             g_signal_connect(
@@ -765,7 +768,6 @@ auto LibraryView::entriesFor(Source s) const -> std::vector<Entry> {
 
 void LibraryView::fillGrid() {
     shownBoards.clear();
-    gtk_label_set_text(GTK_LABEL(pathLabel), "");  // the cover that showed its path may be gone
     gtk_container_foreach(GTK_CONTAINER(body), [](GtkWidget* w, gpointer) { gtk_widget_destroy(w); }, nullptr);
     gtk_label_set_text(GTK_LABEL(title), filter.empty() ? sourceTitle(current).c_str() : ("“" + filter + "”").c_str());
     gtk_label_set_text(GTK_LABEL(subtitle), "");
@@ -1124,29 +1126,7 @@ auto LibraryView::makeTile(const Entry& e) -> GtkWidget* {
 }
 
 void LibraryView::showPathOnHover(GtkWidget* w, const fs::path& path) {
-    g_object_set_data_full(G_OBJECT(w), "amb-path-text", g_strdup(displayPath(utf8(path), g_get_home_dir()).c_str()),
-                           g_free);
-    g_object_set_data(G_OBJECT(w), "amb-self", this);
-    gtk_widget_add_events(w, GDK_ENTER_NOTIFY_MASK | GDK_LEAVE_NOTIFY_MASK);
-    auto show = +[](GtkWidget* w, GdkEvent*, gpointer) -> gboolean {
-        auto* self = static_cast<LibraryView*>(g_object_get_data(G_OBJECT(w), "amb-self"));
-        gtk_label_set_text(GTK_LABEL(self->pathLabel),
-                           static_cast<const char*>(g_object_get_data(G_OBJECT(w), "amb-path-text")));
-        return false;
-    };
-    // only its own path goes: the pointer may have reached another cover already
-    auto hide = +[](GtkWidget* w, GdkEvent*, gpointer) -> gboolean {
-        auto* self = static_cast<LibraryView*>(g_object_get_data(G_OBJECT(w), "amb-self"));
-        if (std::string(gtk_label_get_text(GTK_LABEL(self->pathLabel))) ==
-            static_cast<const char*>(g_object_get_data(G_OBJECT(w), "amb-path-text"))) {
-            gtk_label_set_text(GTK_LABEL(self->pathLabel), "");
-        }
-        return false;
-    };
-    g_signal_connect(w, "enter-notify-event", G_CALLBACK(show), nullptr);
-    g_signal_connect(w, "focus-in-event", G_CALLBACK(show), nullptr);
-    g_signal_connect(w, "leave-notify-event", G_CALLBACK(hide), nullptr);
-    g_signal_connect(w, "focus-out-event", G_CALLBACK(hide), nullptr);
+    gtk_widget_set_tooltip_text(w, displayPath(utf8(path), g_get_home_dir()).c_str());
 }
 
 auto LibraryView::makeResumeCard(const Entry& e) -> GtkWidget* {
@@ -1567,7 +1547,7 @@ void LibraryView::openCoverPopover(GtkWidget* tile, const Entry& e) {
     gtk_container_add(GTK_CONTAINER(box), swatches);
 
     GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget* image = iconButton("image-x-generic-symbolic", _("Image…"), "amb-ghost");
+    GtkWidget* image = iconButton("xopp-tool-image", _("Image…"), "amb-ghost");
     gtk_button_set_relief(GTK_BUTTON(image), GTK_RELIEF_NONE);
     onClicked(image, [this, apply, pop] {
         GtkFileChooserNative* dlg =

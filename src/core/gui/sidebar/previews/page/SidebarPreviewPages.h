@@ -37,14 +37,14 @@ public:
     void enableSidebar() override;
 
     /**
-     * Ambitus: the Studio column. The miniatures get their numbers below them, the right click menu is the Studio's,
+     * Ambitus: the column of the pages. The miniatures get their numbers below them, the right click menu is its own,
      * the toolbar goes and the "Page" tile comes after the last miniature. The miniatures are rebuilt (their size
      * changes).
      */
-    void setStudioColumn(bool studio);
-    bool isStudioColumn() const;
+    void setPagesColumn(bool column);
+    bool isPagesColumn() const;
 
-    /// Ambitus: the numbers go below the miniatures: in the Studio column, or with the setting of the numbers
+    /// Ambitus: the numbers go below the miniatures: in the column of the pages, or with the setting of the numbers
     bool numbersBelow();
 
     /**
@@ -85,6 +85,6 @@ private:
 private:
     IconNameHelper iconNameHelper;
 
-    /// Ambitus: the Studio column is shown (see setStudioColumn())
-    bool studioColumn = false;
+    /// Ambitus: the column of the pages is shown (see setPagesColumn())
+    bool pagesColumn = false;
 };

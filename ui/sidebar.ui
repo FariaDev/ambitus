@@ -67,8 +67,8 @@
             </item>
         </section>
     </menu>
-    <!-- Ambitus: the right click menu of the Studio column (the Classic one keeps its own labels) -->
-    <menu id="PreviewPagesStudioContextMenu">
+    <!-- Ambitus: the right click menu of the column of the pages (the Classic one keeps its own labels) -->
+    <menu id="PreviewPagesColumnContextMenu">
         <section>
             <item>
                 <attribute name="label" translatable="yes">New page after</attribute>

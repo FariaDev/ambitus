@@ -134,10 +134,10 @@ protected:
      */
     bool enabled = false;
 
-    /// Ambitus: the toolbar under the miniatures (not shown in the Studio column)
+    /// Ambitus: the toolbar under the miniatures (not shown in the column of the pages)
     GtkWidget* toolbarWidget = nullptr;
 
-    /// Ambitus: a widget placed after the last miniature (the "Page" tile of the Studio column); null when none
+    /// Ambitus: a widget placed after the last miniature (the "Page" tile of the column of the pages); null when none
     GtkWidget* endWidget = nullptr;
 
     /**

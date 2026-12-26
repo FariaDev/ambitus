@@ -31,8 +31,8 @@ void SidebarPreviewPageEntry::mouseButtonPressCallback() {
 
 void SidebarPreviewPageEntry::paint(cairo_t* cr) {
     SidebarPreviewBaseEntry::paint(cr);
-    if (sidebar->isStudioColumn()) {
-        // Ambitus: the Studio column always writes the number below the miniature
+    if (sidebar->isPagesColumn()) {
+        // Ambitus: the column of the pages always writes the number below the miniature
         PagePreviewDecoration::drawPageNumberBelowPreview(cr, this, sidebar->getControl());
         return;
     }

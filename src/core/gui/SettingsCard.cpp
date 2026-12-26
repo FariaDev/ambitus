@@ -24,6 +24,7 @@
 #include "control/settings/Settings.h"
 #include "gui/AmbitusMotion.h"
 #include "gui/MainWindow.h"
+#include "gui/WritingBar.h"
 #include "gui/XournalView.h"
 #include "gui/inputdevices/HandRecognition.h"
 #include "library/SummaCourses.h"
@@ -52,7 +53,7 @@ std::string sectionName(size_t s) {
         case PEN:
             return _("Pen and touch");
         case TOOLS:
-            return _("Tools");
+            return _("Bar and radial menu");
         case APPEARANCE:
             return _("Appearance");
         case SUMMA:
@@ -516,12 +517,6 @@ void SettingsCard::buildNotebooks() {
 void SettingsCard::buildPenAndTouch() {
     Settings* settings = ctrl->getSettings();
 
-    // nothing in the program puts the palette or the radial menu on one side yet: the row says so
-    {
-        GtkWidget* seg = makeSegmented({C_("handedness", "Right"), C_("handedness", "Left")}, 0, [](int) {});
-        addRow(PEN, _("Hand you write with"), _("the palette and the radial open on the other side; not available yet"),
-               seg, false);
-    }
     addSwitch(PEN, _("Pen pressure changes the thickness"), "", settings->isPressureSensitivity(), [this](bool on) {
         ctrl->getSettings()->setPressureSensitivity(on);
         inputChanged();
@@ -544,14 +539,22 @@ void SettingsCard::buildPenAndTouch() {
 
 void SettingsCard::buildTools() {
     Settings* settings = ctrl->getSettings();
+    WritingBar* bar = ctrl->getWindow()->getWritingBar();
+    addRow(TOOLS, _("Place of the bar"), _("you can also drag it by its handle"),
+           makeSegmented({C_("side of the page", "Bottom"), C_("side of the page", "Top"),
+                          C_("side of the page", "Left"), C_("side of the page", "Right")},
+                         static_cast<int>(bar->side()), [bar](int i) { bar->setSide(static_cast<BarSide>(i)); }));
+    addRow(TOOLS, _("Tools in the bar"), _("the ones you pinned, or all of them"),
+           makeSegmented({_("Simple"), _("Complete")}, settings->getAmbitusBarComplete() ? 1 : 0,
+                         [bar](int i) { bar->setComplete(i == 1); }));
+    GtkWidget* button = gtk_button_new_with_label(_("Customize…"));
+    addClass(button, "amb-set-btn");
+    clickOf(button, [this] { customizePalette(); });
+    addRow(TOOLS, _("What is at hand"), _("the pinned tools and the positions of the radial menu"), button);
     addSwitch(TOOLS, _("Hold still to straighten the stroke"), _("line, circle, rectangle, arrow"),
               settings->getAmbitusHoldToSnap(), [this](bool on) { ctrl->getSettings()->setAmbitusHoldToSnap(on); });
     addSwitch(TOOLS, _("One key per tool"), _("P, M, E, S, T, X"), settings->getAmbitusToolKeys(),
               [this](bool on) { ctrl->getSettings()->setAmbitusToolKeys(on); });
-    GtkWidget* button = gtk_button_new_with_label(_("Customize…"));
-    addClass(button, "amb-set-btn");
-    clickOf(button, [this] { customizePalette(); });
-    addRow(TOOLS, _("Palette and radial menu"), _("what is at hand, the colors and the favorites"), button);
 }
 
 void SettingsCard::buildAppearance() {

@@ -71,7 +71,7 @@ SubjectPicker::SubjectPicker() {
     addClass(name, "amb-dlg-field-name");
     gtk_label_set_ellipsize(GTK_LABEL(name), PANGO_ELLIPSIZE_END);
     gtk_box_pack_start(GTK_BOX(row), name, true, true, 0);
-    GtkWidget* chevron = gtk_image_new_from_icon_name("pan-down-symbolic", GTK_ICON_SIZE_BUTTON);
+    GtkWidget* chevron = gtk_image_new_from_icon_name("xopp-chevron-down", GTK_ICON_SIZE_BUTTON);
     gtk_image_set_pixel_size(GTK_IMAGE(chevron), 16);
     gtk_box_pack_end(GTK_BOX(row), chevron, false, false, 0);
     gtk_container_add(GTK_CONTAINER(fieldWidget), row);

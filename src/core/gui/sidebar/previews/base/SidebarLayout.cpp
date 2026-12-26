@@ -102,7 +102,7 @@ void SidebarLayout::layout(SidebarPreviewBase* sidebar) {
         row.clear();
     }
 
-    // Ambitus: the tile of the Studio column comes after the last miniature, as big as it
+    // Ambitus: the tile of the column of the pages comes after the last miniature, as big as it
     if (sidebar->endWidget && gtk_widget_get_visible(sidebar->endWidget) && !sidebar->previews.empty()) {
         static constexpr int TILE_GAP = 8;
         const auto& last = sidebar->previews.back();

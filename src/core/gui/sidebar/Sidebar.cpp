@@ -128,17 +128,17 @@ void Sidebar::updateVisibleTabs() {
         i++;
     }
 
-    if (studioColumn) {
+    if (pagesColumn) {
         selected = pagesTabIndex();  // Ambitus: the column is the page thumbnails alone
     }
     setSelectedTab(selected);
 }
 
-void Sidebar::setStudioColumn(bool studio) {
-    if (studio == studioColumn) {
+void Sidebar::setPagesColumn(bool column) {
+    if (column == pagesColumn) {
         return;
     }
-    studioColumn = studio;
+    pagesColumn = column;
 
     // The header (the tab switcher and the close button) and the line under it go away in the column; they are the
     // children of the sidebar box, next to the contents, which stay
@@ -148,11 +148,11 @@ void Sidebar::setStudioColumn(bool studio) {
         GList* children = gtk_container_get_children(GTK_CONTAINER(box));
         for (GList* l = children; l != nullptr; l = l->next) {
             if (l->data != sidebarContents) {
-                gtk_widget_set_visible(GTK_WIDGET(l->data), !studio);
+                gtk_widget_set_visible(GTK_WIDGET(l->data), !column);
             }
         }
         g_list_free(children);
-        if (studio) {
+        if (column) {
             gtk_style_context_add_class(gtk_widget_get_style_context(box), "amb-pages-column");
         } else {
             gtk_style_context_remove_class(gtk_widget_get_style_context(box), "amb-pages-column");
@@ -161,13 +161,13 @@ void Sidebar::setStudioColumn(bool studio) {
 
     for (auto&& t: this->tabs) {
         if (auto* pages = dynamic_cast<SidebarPreviewPages*>(t.get())) {
-            pages->setStudioColumn(studio);
+            pages->setPagesColumn(column);
         }
     }
     updateVisibleTabs();
 }
 
-bool Sidebar::isStudioColumn() const { return studioColumn; }
+bool Sidebar::isPagesColumn() const { return pagesColumn; }
 
 size_t Sidebar::pagesTabIndex() const {
     size_t i = 0;
@@ -192,8 +192,8 @@ void Sidebar::setTmpDisabled(bool disabled) {
 }
 
 void Sidebar::saveSize() {
-    // Ambitus: the Studio column has its own width, which is not the one of the sidebar
-    if (studioColumn) {
+    // Ambitus: the column of the pages has its own width, which is not the one of the sidebar
+    if (pagesColumn) {
         return;
     }
     GtkAllocation alloc;

@@ -6,7 +6,7 @@
  * above, and always inside the visible area. It goes away while the selection is dragged or resized, and comes back
  * when it is let go.
  *
- * It lives in the GtkOverlay of the pages, like the Studio palette. Every button is bound to an action of the window
+ * It lives in the GtkOverlay of the pages, like the bar of the tools. Every button is bound to an action of the window
  * (win.copy, win.delete, win.convert-to-text, win.tool-color...), so Xournal++ does the work. The window tells it when
  * the selection appears, changes or goes away (Control::clipboardCutCopyEnabled); while there is a selection, a frame
  * callback follows it through scroll, zoom, drag and window resize.
@@ -36,7 +36,7 @@ public:
     /// The selection appeared, changed or went away, or the editor mode changed: shows, updates or hides the bar
     void selectionChanged();
 
-    static constexpr size_t DOTS = 4;     ///< colours on the bar: the first ones of the Studio palette
+    static constexpr size_t DOTS = 4;     ///< colours on the bar: the first ones of the bar of the tools
     static constexpr int GAP = 8;         ///< px between the bar and the selection
     static constexpr int EDGE = 4;        ///< px the bar keeps from the edges of the visible area
     static constexpr int FADE_IN = 180;   ///< ms

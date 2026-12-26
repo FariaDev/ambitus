@@ -842,7 +842,7 @@ msgstr "Erro ao carregar o arquivo \"{1}\" (tente carregar \"{2}\")"
 
 #: ../src/core/gui/LinkPopover.cpp:70
 msgid "Double click to edit. CTRL + click to open."
-msgstr ""
+msgstr "Clique duplo para editar. Ctrl + clique para abrir."
 
 #: ../src/core/gui/PageView.cpp:410
 msgid "Unable to play audio recording {1}"
@@ -1606,7 +1606,7 @@ msgstr "Voltar"
 
 #: ../src/core/gui/toolbarMenubar/ToolMenuHandler.cpp:339
 msgid "Jump back"
-msgstr ""
+msgstr "Voltar"
 
 #: ../src/core/gui/toolbarMenubar/ToolMenuHandler.cpp:340
 msgid "Go to page"
@@ -1614,7 +1614,7 @@ msgstr "Ir para a página"
 
 #: ../src/core/gui/toolbarMenubar/ToolMenuHandler.cpp:342
 msgid "Jump forward"
-msgstr ""
+msgstr "Avançar"
 
 #: ../src/core/gui/toolbarMenubar/ToolMenuHandler.cpp:343
 msgid "Next"
@@ -1679,7 +1679,7 @@ msgstr "excluir traço"
 
 #: ../src/core/gui/toolbarMenubar/ToolMenuHandler.cpp:398
 msgid "Add/Edit Link"
-msgstr ""
+msgstr "Adicionar ou editar link"
 
 #: ../src/core/gui/toolbarMenubar/ToolMenuHandler.cpp:400
 msgid "Add/Edit TeX"
@@ -1746,19 +1746,19 @@ msgstr "Reproduzir objeto"
 
 #: ../src/core/gui/toolbarMenubar/ToolMenuHandler.cpp:446
 msgid "Justify text"
-msgstr ""
+msgstr "Justificar o texto"
 
 #: ../src/core/gui/toolbarMenubar/ToolMenuHandler.cpp:448
 msgid "Align text to the left"
-msgstr ""
+msgstr "Alinhar à esquerda"
 
 #: ../src/core/gui/toolbarMenubar/ToolMenuHandler.cpp:450
 msgid "Center text"
-msgstr ""
+msgstr "Centralizar"
 
 #: ../src/core/gui/toolbarMenubar/ToolMenuHandler.cpp:452
 msgid "Align text to the right"
-msgstr ""
+msgstr "Alinhar à direita"
 
 #: ../src/core/gui/toolbarMenubar/ToolMenuHandler.cpp:455
 msgid "Record Audio / Stop Recording"
@@ -2008,7 +2008,7 @@ msgstr "texto"
 #: ../src/core/undo/AddUndoAction.cpp:100
 #: ../src/core/undo/DeleteUndoAction.cpp:102
 msgid "link"
-msgstr ""
+msgstr "link"
 
 #: ../src/core/undo/ColorUndoAction.cpp:81
 msgid "Change color"
@@ -4520,8 +4520,8 @@ msgid "Draw _Line"
 msgstr "Desenhar _Linha"
 
 #: ../ui/mainmenubar.xml:660
-msgid "_Vertical Space"
-msgstr "Espaço _Vertical"
+msgid "_Open space"
+msgstr "_Abrir espaço"
 
 #: ../ui/mainmenubar.xml:672
 msgid "H_and Tool"
@@ -6130,3 +6130,203 @@ msgstr "Páginas para exportar"
 
 msgid "Name of the file"
 msgstr "Nome do arquivo"
+
+msgid "Open space"
+msgstr "Abrir espaço"
+
+msgid "What did not fit went to a new page"
+msgstr "O que não coube foi para uma folha nova"
+
+msgid "Show everything"
+msgstr "Mostrar tudo"
+
+msgctxt "Title bar menu"
+msgid "New layer"
+msgstr "Nova camada"
+
+msgctxt "Title bar menu"
+msgid "Delete this layer"
+msgstr "Apagar esta camada"
+
+msgid "The tools open with the right button, or at the edge where the bar is"
+msgstr "As ferramentas abrem no botão direito, ou encostando na borda onde fica a barra"
+
+msgctxt "Page menu"
+msgid "Open space"
+msgstr "Abrir espaço"
+
+msgid "Bar and radial menu"
+msgstr "Barra e menu radial"
+
+msgid "Place of the bar"
+msgstr "Lugar da barra"
+
+msgid "you can also drag it by its handle"
+msgstr "também dá para arrastar pela alça"
+
+msgctxt "side of the page"
+msgid "Bottom"
+msgstr "Embaixo"
+
+msgctxt "side of the page"
+msgid "Top"
+msgstr "Em cima"
+
+msgctxt "side of the page"
+msgid "Left"
+msgstr "Esquerda"
+
+msgctxt "side of the page"
+msgid "Right"
+msgstr "Direita"
+
+msgid "Tools in the bar"
+msgstr "Ferramentas na barra"
+
+msgid "the ones you pinned, or all of them"
+msgstr "as que você fixou, ou todas"
+
+msgid "Simple"
+msgstr "Simples"
+
+msgid "Complete"
+msgstr "Completa"
+
+msgid "What is at hand"
+msgstr "O que fica à mão"
+
+msgid "the pinned tools and the positions of the radial menu"
+msgstr "as ferramentas fixadas e as posições do menu radial"
+
+msgctxt "Send to Summa"
+msgid "Check"
+msgstr "Conferir"
+
+msgid "Send to Summa, to check the work"
+msgstr "Enviar para a Summa, para conferir a conta"
+
+msgid "Show only the page"
+msgstr "Mostrar só a folha"
+
+msgid "Search notebooks and commands"
+msgstr "Buscar cadernos e comandos"
+
+msgctxt "Title bar menu"
+msgid "Every command"
+msgstr "Todos os comandos"
+
+msgctxt "Title bar menu"
+msgid "New page…"
+msgstr "Nova página…"
+
+msgctxt "Title bar menu"
+msgid "Change the paper"
+msgstr "Trocar o papel"
+
+msgctxt "Title bar menu"
+msgid "Layers"
+msgstr "Camadas"
+
+msgctxt "Title bar menu"
+msgid "Zoom"
+msgstr "Zoom"
+
+msgctxt "Title bar menu"
+msgid "Closer"
+msgstr "Aproximar"
+
+msgctxt "Title bar menu"
+msgid "Farther"
+msgstr "Afastar"
+
+msgctxt "Title bar menu"
+msgid "Actual size"
+msgstr "Tamanho real"
+
+msgctxt "Title bar menu"
+msgid "The width of the window"
+msgstr "Largura da janela"
+
+msgctxt "Title bar menu"
+msgid "Convert the selection to text"
+msgstr "Converter a seleção em texto"
+
+msgctxt "Title bar menu"
+msgid "Present"
+msgstr "Apresentar"
+
+#, c-format
+msgid "Page %d of %d"
+msgstr "Página %d de %d"
+
+msgid "Hide the pages"
+msgstr "Esconder as páginas"
+
+msgid "Show the pages"
+msgstr "Mostrar as páginas"
+
+msgid "Page tools"
+msgstr "Folha"
+
+msgid "Text of the PDF"
+msgstr "Texto do PDF"
+
+msgid "Curve"
+msgstr "Curva"
+
+msgid "Axes"
+msgstr "Eixos"
+
+msgid "Link"
+msgstr "Link"
+
+msgid "Move the page"
+msgstr "Mover a folha"
+
+msgid "Thickness and options"
+msgstr "Espessura e opções"
+
+msgid "Small eraser"
+msgstr "Borracha pequena"
+
+msgid "Medium eraser"
+msgstr "Borracha média"
+
+msgid "Large eraser"
+msgstr "Borracha grande"
+
+msgid "Remove from the bar"
+msgstr "Tirar da barra"
+
+msgid "Pin to the bar"
+msgstr "Fixar na barra"
+
+#, c-format
+msgid "%d in the bar"
+msgstr "%d na barra"
+
+msgid "Every tool is in the bar"
+msgstr "Todas as ferramentas estão na barra"
+
+msgid "Every tool in the bar"
+msgstr "Todas as ferramentas na barra"
+
+msgid "Only the pinned tools in the bar"
+msgstr "Só as ferramentas fixadas na barra"
+
+msgctxt "Color"
+msgid "Light green"
+msgstr "Verde-claro"
+
+msgctxt "Color"
+msgid "Pink"
+msgstr "Rosa"
+
+msgid "Drag to another side"
+msgstr "Arraste para outro lado"
+
+msgid "Select folder"
+msgstr "Escolher pasta"
+
+msgid "Save file"
+msgstr "Salvar arquivo"

@@ -22,12 +22,13 @@
 #include "SidebarPreviewPageEntry.h"  // for Sideb...
 
 constexpr auto MENU_ID = "PreviewPagesContextMenu";
-constexpr auto STUDIO_MENU_ID = "PreviewPagesStudioContextMenu";
+constexpr auto COLUMN_MENU_ID = "PreviewPagesColumnContextMenu";
 constexpr auto TOOLBAR_ID = "PreviewPagesToolbar";
 
 SidebarPreviewPages::SidebarPreviewPages(Control* control):
         SidebarPreviewBase(control, MENU_ID, TOOLBAR_ID), iconNameHelper(control->getSettings()) {
-    // Ambitus: the tile of the Studio column after the last miniature; it appends a page like the "+ Page" of the bar
+    // Ambitus: the tile of the column of the pages after the last miniature; it appends a page like the "+ Page" of the
+    // bar
     GtkWidget* tile = gtk_button_new();
     gtk_style_context_add_class(gtk_widget_get_style_context(tile), "amb-add-page");
     GtkWidget* box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -59,17 +60,17 @@ void SidebarPreviewPages::enableSidebar() {
     pageSelected(this->selectedEntry);
 }
 
-void SidebarPreviewPages::setStudioColumn(bool studio) {
-    if (studio == studioColumn) {
+void SidebarPreviewPages::setPagesColumn(bool column) {
+    if (column == pagesColumn) {
         return;
     }
-    studioColumn = studio;
+    pagesColumn = column;
 
     if (toolbarWidget) {
-        gtk_widget_set_visible(toolbarWidget, !studio);
+        gtk_widget_set_visible(toolbarWidget, !column);
     }
-    setContextMenu(studio ? STUDIO_MENU_ID : MENU_ID, studio ? "win.delete-page" : nullptr);
-    gtk_widget_set_visible(endWidget, studio);
+    setContextMenu(column ? COLUMN_MENU_ID : MENU_ID, column ? "win.delete-page" : nullptr);
+    gtk_widget_set_visible(endWidget, column);
 
     // the size of the miniatures depends on the numbers below them: they are made again
     selectedEntry = npos;
@@ -77,10 +78,10 @@ void SidebarPreviewPages::setStudioColumn(bool studio) {
     pageSelected(getControl()->getCurrentPageNo());
 }
 
-bool SidebarPreviewPages::isStudioColumn() const { return studioColumn; }
+bool SidebarPreviewPages::isPagesColumn() const { return pagesColumn; }
 
 bool SidebarPreviewPages::numbersBelow() {
-    return studioColumn ||
+    return pagesColumn ||
            getControl()->getSettings()->getSidebarNumberingStyle() == SidebarNumberingStyle::NUMBER_BELOW_PREVIEW;
 }
 

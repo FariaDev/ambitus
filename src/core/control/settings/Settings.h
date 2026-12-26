@@ -569,7 +569,7 @@ public:
     void setAmbitusSearchInk(bool enabled);
     bool getAmbitusSearchInk() const;
 
-    /// Ambitus: the column of the page thumbnails beside the Studio, open or closed; closed by default
+    /// Ambitus: the column of the page thumbnails, open or closed; closed by default
     void setAmbitusStudioPages(bool enabled);
     bool getAmbitusStudioPages() const;
 
@@ -1238,7 +1238,7 @@ private:
     bool ambitusKeepVersions{};
     bool ambitusSummaBridge{};
     bool ambitusSearchInk{};
-    /// Ambitus: the column of the pages beside the Studio is open (the "Pages" button of the bottom bar)
+    /// Ambitus: the column of the pages is open (the page in the title bar opens it)
     bool ambitusStudioPages{};
     bool ambitusOpenTabsFromLastTime{};
     std::string ambitusOpenTabs;

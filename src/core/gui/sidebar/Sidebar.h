@@ -79,11 +79,11 @@ public:
     void setSelectedTab(size_t tab);
 
     /**
-     * Ambitus: the Studio column. The page thumbnails are the only thing shown, at the left of the window, with no tab
-     * switcher; the width of the sidebar is not touched by it (see saveSize()).
+     * Ambitus: the column of the pages. The page thumbnails are the only thing shown, at the left of the window, with
+     * no tab switcher; the width of the sidebar is not touched by it (see saveSize()).
      */
-    void setStudioColumn(bool studio);
-    bool isStudioColumn() const;
+    void setPagesColumn(bool column);
+    bool isPagesColumn() const;
 
 public:
     // DocumentListener interface
@@ -134,8 +134,8 @@ private:
      */
     GtkWidget* sidebarContents = nullptr;
 
-    /// Ambitus: the Studio column is shown (see setStudioColumn())
-    bool studioColumn = false;
+    /// Ambitus: the column of the pages is shown (see setPagesColumn())
+    bool pagesColumn = false;
 
     /// Index of the page thumbnails in the tabs, npos if there are none
     size_t pagesTabIndex() const;

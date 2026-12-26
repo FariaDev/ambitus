@@ -15,52 +15,51 @@
 #include "ambitus/Rename.h"
 #include "ambitus/SettingsRows.h"
 #include "ambitus/Versions.h"
-#include "control/AudioController.h"                    // for AudioController
-#include "control/Control.h"                            // for Control
-#include "control/DeviceListHelper.h"                   // for getSourceMapping
-#include "control/RecentManager.h"                      // for moveRecentFileFilename
-#include "control/ScrollHandler.h"                      // for ScrollHandler
-#include "control/actions/ActionDatabase.h"             // for ActionDatabase
-#include "control/jobs/XournalScheduler.h"              // for XournalScheduler
-#include "control/layer/LayerController.h"              // for LayerController
-#include "control/settings/MetadataManager.h"           // for MetadataManager
-#include "control/settings/PageTemplateSettings.h"      // for PageTemplateSettings
-#include "control/settings/Settings.h"                  // for Settings
-#include "control/settings/SettingsEnums.h"             // for SCROLLBAR_HIDE_HO...
-#include "control/zoom/ZoomControl.h"                   // for ZoomControl
-#include "gui/AmbitusColors.h"                          // for stageColor
-#include "gui/FloatingToolbox.h"                        // for FloatingToolbox
-#include "gui/GladeGui.h"                               // for GladeGui
-#include "gui/IconNameHelper.h"                         // for IconNameHelper
-#include "gui/NewNotebookDialog.h"                      // for paperThumbnailName
-#include "gui/PdfFloatingToolbox.h"                     // for PdfFloatingToolbox
-#include "gui/PopupMenu.h"                              // for PopupMenu
-#include "gui/SearchBar.h"                              // for SearchBar
-#include "gui/ToolitemDragDrop.h"                       // for ToolitemDragDrop
-#include "gui/inputdevices/InputEvents.h"               // for INPUT_DEVICE_TOUC...
-#include "gui/menus/menubar/Menubar.h"                  // for Menubar
+#include "control/AudioController.h"                // for AudioController
+#include "control/Control.h"                        // for Control
+#include "control/DeviceListHelper.h"               // for getSourceMapping
+#include "control/RecentManager.h"                  // for moveRecentFileFilename
+#include "control/ScrollHandler.h"                  // for ScrollHandler
+#include "control/actions/ActionDatabase.h"         // for ActionDatabase
+#include "control/jobs/XournalScheduler.h"          // for XournalScheduler
+#include "control/layer/LayerController.h"          // for LayerController
+#include "control/settings/MetadataManager.h"       // for MetadataManager
+#include "control/settings/PageTemplateSettings.h"  // for PageTemplateSettings
+#include "control/settings/Settings.h"              // for Settings
+#include "control/settings/SettingsEnums.h"         // for SCROLLBAR_HIDE_HO...
+#include "control/zoom/ZoomControl.h"               // for ZoomControl
+#include "gui/AmbitusColors.h"                      // for stageColor
+#include "gui/FloatingToolbox.h"                    // for FloatingToolbox
+#include "gui/GladeGui.h"                           // for GladeGui
+#include "gui/IconNameHelper.h"                     // for IconNameHelper
 #include "gui/Layout.h"
-#include "gui/scroll/ScrollHandling.h"                  // for ScrollHandling
-#include "gui/sidebar/Sidebar.h"                        // for Sidebar
-#include "gui/toolbarMenubar/AbstractToolItem.h"        // for AbstractToolItem
-#include "gui/toolbarMenubar/ToolMenuHandler.h"         // for ToolMenuHandler
-#include "gui/toolbarMenubar/model/ToolbarData.h"       // for ToolbarData
-#include "gui/toolbarMenubar/model/ToolbarModel.h"      // for ToolbarModel
-#include "gui/widgets/SpinPageAdapter.h"                // for SpinPageAdapter
-#include "gui/widgets/XournalWidget.h"                  // for gtk_xournal_get_l...
-#include "library/LibraryView.h"                        // for LibraryView
-#include "library/SummaState.h"                         // for loadSummaState
-#include "model/Document.h"                             // for Document
-#include "model/XojPage.h"                              // for XojPage
-#include "util/GListView.h"                             // for GListView, GListV...
-#include "util/GtkUtil.h"                               // for getWidgetDPI
-#include "util/PathUtil.h"                              // for getConfigFile
-#include "util/StringUtils.h"                           // for char_cast
-#include "util/Util.h"                                  // for execInUiThread, npos
-#include "util/glib_casts.h"                            // for wrap_for_once_v
-#include "util/gtk4_helper.h"                           // for gtk_widget_get_width
-#include "util/i18n.h"                                  // for FS, _F
-#include "util/raii/CStringWrapper.h"                   // for OwnedCString
+#include "gui/NewNotebookDialog.h"                  // for paperThumbnailName
+#include "gui/PdfFloatingToolbox.h"                 // for PdfFloatingToolbox
+#include "gui/PopupMenu.h"                          // for PopupMenu
+#include "gui/SearchBar.h"                          // for SearchBar
+#include "gui/inputdevices/InputEvents.h"           // for INPUT_DEVICE_TOUC...
+#include "gui/menus/menubar/Menubar.h"              // for Menubar
+#include "gui/scroll/ScrollHandling.h"              // for ScrollHandling
+#include "gui/sidebar/Sidebar.h"                    // for Sidebar
+#include "gui/toolbarMenubar/AbstractToolItem.h"    // for AbstractToolItem
+#include "gui/toolbarMenubar/ToolMenuHandler.h"     // for ToolMenuHandler
+#include "gui/toolbarMenubar/model/ToolbarData.h"   // for ToolbarData
+#include "gui/toolbarMenubar/model/ToolbarModel.h"  // for ToolbarModel
+#include "gui/widgets/SpinPageAdapter.h"            // for SpinPageAdapter
+#include "gui/widgets/XournalWidget.h"              // for gtk_xournal_get_l...
+#include "library/LibraryView.h"                    // for LibraryView
+#include "library/SummaState.h"                     // for loadSummaState
+#include "model/Document.h"                         // for Document
+#include "model/XojPage.h"                          // for XojPage
+#include "util/GListView.h"                         // for GListView, GListV...
+#include "util/GtkUtil.h"                           // for getWidgetDPI
+#include "util/PathUtil.h"                          // for getConfigFile
+#include "util/StringUtils.h"                       // for char_cast
+#include "util/Util.h"                              // for execInUiThread, npos
+#include "util/glib_casts.h"                        // for wrap_for_once_v
+#include "util/gtk4_helper.h"                       // for gtk_widget_get_width
+#include "util/i18n.h"                              // for FS, _F
+#include "util/raii/CStringWrapper.h"               // for OwnedCString
 
 #include "BoardNavigator.h"  // for BoardNavigator
 #include "CommandPalette.h"
@@ -75,12 +74,12 @@
 #include "SettingsCard.h"
 #include "SetupCard.h"
 #include "SidePane.h"
-#include "WritingBar.h"       // for WritingBar
 #include "TitleBar.h"            // for TitleBar
 #include "Toast.h"               // for Toast
 #include "ToolbarDefinitions.h"  // for TOOLBAR_DEFINITIO...
 #include "ToolbarPalette.h"      // for paletteFileForToolbar
 #include "VersionsPanel.h"
+#include "WritingBar.h"   // for WritingBar
 #include "XournalView.h"  // for XournalView
 #include "config-dev.h"   // for TOOLBAR_CONFIG
 #include "filesystem.h"   // for path, exists
@@ -865,7 +864,7 @@ void MainWindow::initDraftPill() {
     gtk_container_add(GTK_CONTAINER(draftPillRevealer), frame);
 
     draftPill = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    // the surface is the Studio palette's; the pill adds the room of 4 px and its own pieces
+    // the surface is the one of the bar of the tools; the pill adds the room of 4 px and its own pieces
     gtk_style_context_add_class(gtk_widget_get_style_context(draftPill), "amb-palette");
     gtk_style_context_add_class(gtk_widget_get_style_context(draftPill), "amb-draft-pill");
     gtk_widget_set_valign(draftPill, GTK_ALIGN_CENTER);
@@ -1746,7 +1745,7 @@ void MainWindow::setPagesColumn(bool shown) {
     }
     pagesColumnShown = shown;
     if (sidebar) {
-        sidebar->setStudioColumn(shown);
+        sidebar->setPagesColumn(shown);
     }
     if (titleBar) {
         titleBar->setPagesShown(shown);

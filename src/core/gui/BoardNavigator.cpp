@@ -73,11 +73,11 @@ BoardNavigator::BoardNavigator(Control* control, XournalView* xournal, GtkOverla
     gtk_widget_set_valign(pill, GTK_ALIGN_END);
     gtk_widget_set_margin_end(pill, 16);
     gtk_widget_set_margin_bottom(pill, 16);
-    GtkWidget* out = pillButton("list-remove-symbolic", _("Zoom out"));
+    GtkWidget* out = pillButton("xopp-minus", _("Zoom out"));
     gtk_actionable_set_action_name(GTK_ACTIONABLE(out), "win.zoom-out");
     percent = gtk_label_new("100%");
     addClass(percent, "amb-board-percent");
-    GtkWidget* in = pillButton("list-add-symbolic", _("Zoom in"));
+    GtkWidget* in = pillButton("xopp-plus", _("Zoom in"));
     gtk_actionable_set_action_name(GTK_ACTIONABLE(in), "win.zoom-in");
     GtkWidget* sep = gtk_separator_new(GTK_ORIENTATION_VERTICAL);
     GtkWidget* content = gtk_button_new_with_label(_("Go to the content"));

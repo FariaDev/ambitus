@@ -65,10 +65,8 @@
 #include "gui/dialog/PageTemplateDialog.h"                       // for Page...
 #include "gui/dialog/SelectBackgroundColorDialog.h"              // for Sele...
 #include "gui/dialog/SelectOpacityDialog.h"                      // for Opac...
-#include "gui/dialog/ToolbarManageDialog.h"                      // for Tool...
 #include "gui/dialog/XojOpenDlg.h"                               // for XojO...
 #include "gui/dialog/XojSaveDlg.h"                               // for XojS...
-#include "gui/dialog/toolbarCustomize/ToolbarDragDropHandler.h"  // for Tool...
 #include "gui/inputdevices/CompassInputHandler.h"                // for Comp...
 #include "gui/inputdevices/GeometryToolInputHandler.h"           // for Geom...
 #include "gui/inputdevices/HandRecognition.h"                    // for Hand...
@@ -229,8 +227,6 @@ Control::~Control() {
     this->zoom = nullptr;
     delete this->scheduler;
     this->scheduler = nullptr;
-    delete this->dragDropHandler;
-    this->dragDropHandler = nullptr;
     delete this->layerController;
     this->layerController = nullptr;
 }
@@ -602,60 +598,6 @@ auto Control::firePageSelected(const PageRef& page) -> size_t {
 void Control::firePageSelected(size_t page) {
     if (page != this->getCurrentPageNo()) {
         DocumentHandler::firePageSelected(page);
-    }
-}
-
-void Control::manageToolbars() {
-    xoj::popup::PopupWindowWrapper<ToolbarManageDialog> dlg(
-            this->gladeSearchPath, this->win->getToolbarModel(), [win = this->win]() {
-                if (const auto& tbs = win->getToolbarModel()->getToolbars();
-                    std::none_of(tbs.begin(), tbs.end(),
-                                 [tb = win->getSelectedToolbar()](const auto& t) { return t.get() == tb; })) {
-                    // The active toolbar has been deleted!
-                    xoj_assert(!tbs.empty());
-                    win->toolbarSelected(tbs.front().get());
-                    XojMsgBox::showErrorToUser(
-                            GTK_WINDOW(win->getWindow()),
-                            _("You deleted the active toolbar. Falling back to the default toolbar."));
-                }
-
-                win->updateToolbarMenu();
-                auto filepath = Util::getConfigFile(TOOLBAR_CONFIG);
-                win->getToolbarModel()->save(filepath);
-            });
-    dlg.show(GTK_WINDOW(this->win->getWindow()));
-
-    this->win->updateToolbarMenu();
-    auto filepath = Util::getConfigFile(TOOLBAR_CONFIG);
-    this->win->getToolbarModel()->save(filepath);
-}
-
-void Control::customizeToolbars() {
-    xoj_assert(this->win != nullptr);
-
-    if (this->win->getSelectedToolbar()->isPredefined()) {
-        enum { YES = 1, NO };
-        XojMsgBox::askQuestion(getGtkWindow(),
-                               FC(_F("The Toolbarconfiguration \"{1}\" is predefined, "
-                                     "would you create a copy to edit?") %
-                                  this->win->getSelectedToolbar()->getName()),
-                               std::string(), {{_("Yes"), YES}, {_("No"), NO}}, [ctrl = this](int response) {
-                                   if (response == YES) {
-                                       auto data = std::make_unique<ToolbarData>(*ctrl->win->getSelectedToolbar());
-                                       ToolbarModel* model = ctrl->win->getToolbarModel();
-                                       model->initCopyNameId(data.get());
-                                       ctrl->win->toolbarSelected(model->add(std::move(data)));
-                                       ctrl->win->updateToolbarMenu();
-
-                                       xoj_assert(!ctrl->win->getSelectedToolbar()->isPredefined());
-                                       ctrl->customizeToolbars();
-                                   }
-                               });
-    } else {
-        if (!this->dragDropHandler) {
-            this->dragDropHandler = new ToolbarDragDropHandler(this);
-        }
-        this->dragDropHandler->configure();
     }
 }
 

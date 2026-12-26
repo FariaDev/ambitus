@@ -75,7 +75,7 @@ window, dialog, popover, menu, tooltip {
 }
 #mainWindow menubar > menuitem {
     padding: 6px 10px;
-    border-radius: 4px;
+    border-radius: 8px;
     color: @amb_text2;
 }
 #mainWindow menubar > menuitem:hover {
@@ -110,7 +110,7 @@ window, dialog, popover, menu, tooltip {
     background: transparent;
     border: none;
     box-shadow: none;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 6px;
     min-width: 20px;
     min-height: 20px;
@@ -161,7 +161,7 @@ window, dialog, popover, menu, tooltip {
     background: transparent;
     border: none;
     box-shadow: none;
-    border-radius: 4px;
+    border-radius: 8px;
 }
 #mainWindow #bxSidebarTopActions button:hover { background: @amb_hover; }
 #mainWindow.darkMode #bxSidebarTopActions button:hover { background: @amb_dk_hover; }
@@ -200,7 +200,7 @@ window, dialog, popover, menu, tooltip {
     background: @amb_layer;
     color: @amb_text;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: 8px;
     box-shadow: none;
     min-height: 28px;
 }
@@ -252,27 +252,31 @@ switch {
     min-height: 20px;
 }
 switch slider { border-radius: 999px; min-width: 14px; min-height: 14px; }
+#mainWindow switch:not(:checked) { background: @amb_border_strong; border-color: @amb_border_strong; }
+#mainWindow switch:not(:checked) slider { background: #ffffff; border-color: #ffffff; }
+#mainWindow.darkMode switch:not(:checked) { background: @amb_dk_border_strong; border-color: @amb_dk_border_strong; }
+#mainWindow.darkMode switch:not(:checked) slider { background: @amb_dk_bg; border-color: @amb_dk_bg; }
 
-/* ---------- o que flutua: 8px ---------- */
+/* ---------- o que flutua: 12px ---------- */
 
 popover,
 popover.background,
 menu,
 .menu,
 .context-menu {
-    border-radius: 8px;
+    border-radius: 12px;
 }
 menu menuitem,
 .menu menuitem {
     padding: 6px 12px;
-    border-radius: 4px;
+    border-radius: 8px;
 }
 /* dica: a do Summa (fundo #0e0e0e e texto #ffffff no claro; #ffffff e #161616 no escuro).
    A dica é uma janela própria, sem a classe .darkMode: o CSS não tem como escolher
    o tema, então as cores seguem as do tema GTK, invertidas. */
 tooltip,
 tooltip.background {
-    border-radius: 4px;
+    border-radius: 8px;
     background-color: @theme_fg_color;
     color: @theme_bg_color;
     padding: 4px 8px;
@@ -286,7 +290,7 @@ window.amb-tip { background: transparent; }
 window.amb-tip label {
     background-color: #0e0e0e;
     color: #ffffff;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 4px 8px;
     font-size: 12px;
 }
@@ -316,7 +320,7 @@ window.amb-tip-dark label {
 #floatingToolbox button,
 #pdfFloatingToolGrid button {
     background: transparent;
-    border-radius: 4px;
+    border-radius: 8px;
 }
 #floatingToolbox button:checked {
     background: @amb_hover;
@@ -335,48 +339,49 @@ window.amb-tip-dark label {
 
 /* ---------- biblioteca ---------- */
 
-#library { background-color: @amb_bg; color: @amb_text; }
-#mainWindow.darkMode #library { background-color: @amb_dk_bg; color: @amb_dk_text; }
+#library { background-color: @amb_nav; color: @amb_text; }
+#mainWindow.darkMode #library { background-color: @amb_dk_nav; color: @amb_dk_text; }
 
-#library .amb-lib-side {
-    min-width: 224px; /* 248 com o padding */
-    padding: 16px 12px;
-    background-color: @amb_layer;
+#library .amb-lib-side { padding: 10px 8px 10px; }
+
+/* o conteúdo é um cartão sobre o fundo da navegação, como na Summa */
+#library .amb-lib-main {
+    margin: 10px 10px 10px 0;
+    border: 1px solid @amb_border;
+    border-radius: 12px;
+    background-color: @amb_bg;
 }
-#mainWindow.darkMode #library .amb-lib-side { background-color: @amb_dk_layer; }
+#mainWindow.darkMode #library .amb-lib-main { background-color: @amb_dk_layer; border-color: @amb_dk_border; }
 
 #library .amb-lib-search {
-    min-height: 40px;
-    margin-bottom: 14px;
-    border: none;
-    border-radius: 4px;
+    min-height: 38px;
+    margin-bottom: 10px;
+    padding: 0 10px;
+    border: 1px solid @amb_border;
+    border-radius: 8px;
     box-shadow: none;
     background-color: @amb_bg;
     color: @amb_text;
 }
-#mainWindow.darkMode #library .amb-lib-search { background-color: @amb_dk_layer2; color: @amb_dk_text; }
+#library .amb-lib-search:focus { border-color: @amb_border_strong; }
+#mainWindow.darkMode #library .amb-lib-search { background-color: @amb_dk_layer; border-color: @amb_dk_border; color: @amb_dk_text; }
+#mainWindow.darkMode #library .amb-lib-search:focus { border-color: @amb_dk_border_strong; }
 
 #library .amb-lib-side list,
 #library .amb-lib-side scrolledwindow { background: transparent; }
 
 #library row.amb-nav {
-    min-height: 32px;
+    min-height: 36px;
     padding: 0 10px;
-    border-radius: 4px;
+    border-radius: 8px;
     color: @amb_text;
     background: transparent;
 }
 #library row.amb-nav:hover { background-color: @amb_hover; }
-#library row.amb-nav:selected {
-    background-color: @amb_hover;
-    color: @amb_text;
-    font-weight: 600;
-    box-shadow: inset 2px 0 0 @amb_accent;
-}
+#library row.amb-nav:selected { background-color: @amb_selected; color: @amb_text; font-weight: 600; }
 #mainWindow.darkMode #library row.amb-nav { color: @amb_dk_text; }
-#mainWindow.darkMode #library row.amb-nav:hover,
-#mainWindow.darkMode #library row.amb-nav:selected { background-color: @amb_dk_hover; color: @amb_dk_text; }
-#mainWindow.darkMode #library row.amb-nav:selected { box-shadow: inset 2px 0 0 @amb_dk_accent; }
+#mainWindow.darkMode #library row.amb-nav:hover { background-color: @amb_dk_hover; }
+#mainWindow.darkMode #library row.amb-nav:selected { background-color: @amb_dk_selected; color: @amb_dk_text; }
 
 #library row.amb-group {
     padding: 18px 10px 6px;
@@ -402,24 +407,30 @@ window.amb-tip-dark label {
 #mainWindow.darkMode #library .amb-from { color: @amb_dk_text3; }
 
 #library .amb-lib-add {
-    min-height: 32px;
+    min-height: 36px;
     padding: 0 10px;
-    color: @amb_text2;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: @amb_text;
 }
-#mainWindow.darkMode #library .amb-lib-add { color: @amb_dk_text2; }
+#library .amb-lib-add:hover { background: @amb_hover; }
+#mainWindow.darkMode #library .amb-lib-add { color: @amb_dk_text; }
+#mainWindow.darkMode #library .amb-lib-add:hover { background: @amb_dk_hover; }
 
 #library .amb-lib-head { padding: 28px 40px 8px; }
 #library .amb-lib-title {
     font-family: "STIX Two Text", serif;
-    font-size: 21pt;
+    font-size: 22pt;
+    font-weight: 600;
 }
 #library .amb-lib-body { padding: 0 40px 40px; }
 
 #library .amb-primary {
-    min-height: 32px;
+    min-height: 38px;
     padding: 0 14px 0 12px;
     border: none;
-    border-radius: 4px;
+    border-radius: 10px;
     box-shadow: none;
     background: @amb_accent;
     color: @amb_on_accent;
@@ -430,17 +441,17 @@ window.amb-tip-dark label {
 #mainWindow.darkMode #library .amb-primary:hover { background: shade(@amb_dk_accent, 0.9); }
 
 #library .amb-secondary {
-    min-height: 32px;
+    min-height: 38px;
     padding: 0 14px 0 12px;
     border: none;
-    border-radius: 4px;
+    border-radius: 10px;
     box-shadow: none;
     background: @amb_layer;
     color: @amb_text;
 }
 #library .amb-secondary:hover { background: @amb_hover; }
-#mainWindow.darkMode #library .amb-secondary { background: @amb_dk_layer; color: @amb_dk_text; }
-#mainWindow.darkMode #library .amb-secondary:hover { background: @amb_dk_hover; }
+#mainWindow.darkMode #library .amb-secondary { background: @amb_dk_raised; color: @amb_dk_text; }
+#mainWindow.darkMode #library .amb-secondary:hover { background: @amb_dk_selected; }
 
 #library .amb-section {
     margin: 22px 0 12px;
@@ -462,7 +473,8 @@ window.amb-tip-dark label {
     outline-offset: 3px;
 }
 #library button.amb-nb:hover { background: transparent; }
-#library .amb-nb-name { font-weight: 600; }
+#library .amb-nb-name { font-weight: 600; color: @amb_text; }
+#mainWindow.darkMode #library .amb-nb-name { color: @amb_dk_text; }
 #library .amb-nb-meta {
     font-feature-settings: "tnum";
     font-size: 9pt;
@@ -475,7 +487,7 @@ window.amb-tip-dark label {
     margin: 14px 0 6px;
     padding: 12px;
     border: 1px solid @amb_border;
-    border-radius: 8px;
+    border-radius: 12px;
     background: transparent;
     box-shadow: none;
     outline-offset: 3px;
@@ -490,33 +502,22 @@ window.amb-tip-dark label {
 #library .amb-continue-meta { font-size: 9pt; color: @amb_text3; }
 #library .amb-continue-name { font-weight: 600; color: @amb_text; }
 #library .amb-continue-go {
-    min-height: 32px;
-    padding: 0 14px;
-    border-radius: 4px;
+    min-height: 38px;
+    padding: 0 16px;
+    border-radius: 10px;
     background: @amb_accent;
     color: @amb_on_accent;
     font-weight: 600;
 }
 #library button.amb-continue:hover .amb-continue-go { background: shade(@amb_accent, 1.25); }
 #mainWindow.darkMode #library button.amb-continue { border-color: @amb_dk_border; }
-#mainWindow.darkMode #library button.amb-continue:hover { background: @amb_dk_layer; }
+#mainWindow.darkMode #library button.amb-continue:hover { background: @amb_dk_raised; }
 #mainWindow.darkMode #library .amb-continue-page { border-color: @amb_dk_border; }
 #mainWindow.darkMode #library .amb-continue-kicker,
 #mainWindow.darkMode #library .amb-continue-meta { color: @amb_dk_text3; }
 #mainWindow.darkMode #library .amb-continue-name { color: @amb_dk_text; }
 #mainWindow.darkMode #library .amb-continue-go { background: @amb_dk_accent; color: @amb_dk_on_accent; }
 #mainWindow.darkMode #library button.amb-continue:hover .amb-continue-go { background: shade(@amb_dk_accent, 0.9); }
-
-/* o pé da biblioteca: o caminho da capa sob o ponteiro */
-#library .amb-lib-status {
-    min-height: 18px;
-    padding: 6px 22px;
-    border-top: 1px solid @amb_border;
-    font-feature-settings: "tnum";
-    font-size: 9pt;
-    color: @amb_text3;
-}
-#mainWindow.darkMode #library .amb-lib-status { border-top-color: @amb_dk_border; color: @amb_dk_text3; }
 
 #library .amb-empty { margin-top: 24px; color: @amb_text3; }
 #mainWindow.darkMode #library .amb-empty { color: @amb_dk_text3; }
@@ -532,7 +533,7 @@ popover.amb-coverpop button.amb-style { padding: 4px; font-size: 9pt; }
 popover.amb-coverpop button.amb-style.on { font-weight: 600; box-shadow: inset 0 -2px 0 @amb_accent; }
 popover.amb-coverpop button.amb-swatch { padding: 2px; min-width: 0; min-height: 0; border-radius: 50%; }
 popover.amb-coverpop .amb-ghost { min-height: 32px; }
-popover.amb-coverpop .amb-ghost { padding: 0 10px; border-radius: 4px; color: @amb_text2; }
+popover.amb-coverpop .amb-ghost { padding: 0 10px; border-radius: 8px; color: @amb_text2; }
 popover.amb-coverpop .amb-ghost:hover { background: @amb_hover; color: @amb_text; }
 
 /* busca nos cadernos */
@@ -547,12 +548,12 @@ popover.amb-coverpop .amb-ghost:hover { background: @amb_hover; color: @amb_text
 #library button.amb-hit {
     padding: 12px;
     border: none;
-    border-radius: 4px;
+    border-radius: 8px;
     background: transparent;
     box-shadow: none;
 }
 #library button.amb-hit:hover { background: @amb_layer; }
-#mainWindow.darkMode #library button.amb-hit:hover { background: @amb_dk_layer; }
+#mainWindow.darkMode #library button.amb-hit:hover { background: @amb_dk_raised; }
 #library .amb-hit-name { font-weight: 600; }
 #library .amb-hit-where {
     font-feature-settings: "tnum";
@@ -561,7 +562,7 @@ popover.amb-coverpop .amb-ghost:hover { background: @amb_hover; color: @amb_text
 }
 #library .amb-hit-ex,
 #library .amb-hit-tex { margin-top: 4px; color: @amb_text2; }
-#library .amb-hit-tex { font-feature-settings: "tnum"; font-size: 9.5pt; font-feature-settings: "liga=0, calt=0"; }
+#library .amb-hit-tex { font-family: monospace; font-size: 9.5pt; font-feature-settings: "liga=0, calt=0"; }
 #mainWindow.darkMode #library .amb-hit-where { color: @amb_dk_text3; }
 #mainWindow.darkMode #library .amb-hit-ex,
 #mainWindow.darkMode #library .amb-hit-tex { color: @amb_dk_text2; }
@@ -611,7 +612,7 @@ button.amb-add-page {
     background-image: none;
     box-shadow: none;
     border: 1px dashed @amb_border_strong;
-    border-radius: 3px;
+    border-radius: 6px;
     color: @amb_text3;
 }
 button.amb-add-page:hover { background: @amb_hover; color: @amb_text; }
@@ -733,7 +734,7 @@ button.amb-show-all image { margin-right: 4px; }
 .amb-toast {
     background: @amb_fg_strong;
     color: @amb_bg;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 8px 16px;
     font-size: 13px;
     box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.18);
@@ -748,7 +749,7 @@ button.amb-show-all image { margin-right: 4px; }
     background: @amb_bg;
     color: @amb_text;
     border: 1px solid @amb_border;
-    border-radius: 8px;
+    border-radius: 12px;
     padding: 10px 12px;
     font-size: 13px;
     box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.18);
@@ -764,7 +765,7 @@ button.amb-show-all image { margin-right: 4px; }
     background-image: none;
     box-shadow: none;
     border: none;
-    border-radius: 4px;
+    border-radius: 8px;
     min-height: 26px;
     padding: 0 12px;
     font-size: 12px;
@@ -800,7 +801,7 @@ button.amb-show-all image { margin-right: 4px; }
     background: @amb_bg;
     color: @amb_text;
     border: 1px solid @amb_border;
-    border-radius: 8px;
+    border-radius: 14px;
     box-shadow: 0 16px 48px -16px rgba(0, 0, 0, 0.22);
 }
 
@@ -809,7 +810,7 @@ button.amb-show-all image { margin-right: 4px; }
     min-height: 20px;
     padding: 7px 11px;
     border: 1px solid @amb_border_strong;
-    border-radius: 4px;
+    border-radius: 8px;
     box-shadow: none;
     background-image: none;
     background-color: @amb_bg;
@@ -826,7 +827,7 @@ button.amb-show-all image { margin-right: 4px; }
 .amb-cmd row.amb-cmd-item {
     min-height: 34px;
     padding: 0 10px;
-    border-radius: 4px;
+    border-radius: 8px;
     font-size: 13.5px;
     background: transparent;
     color: @amb_text;
@@ -874,7 +875,7 @@ button.amb-show-all image { margin-right: 4px; }
     min-height: 20px;
     padding: 5px 10px;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: 8px;
     box-shadow: none;
     background-image: none;
     background-color: @amb_layer;
@@ -907,7 +908,7 @@ popover.amb-dlg-pop { padding: 4px; }
     background: @amb_accent;
     color: @amb_on_accent;
     font-weight: 500;
-    border-radius: 4px;
+    border-radius: 8px;
 }
 .amb-palette.amb-draft-pill button.amb-draft-primary:hover { background: shade(@amb_accent, 1.25); color: @amb_on_accent; }
 #mainWindow.darkMode .amb-palette.amb-draft-pill .amb-draft-info { color: @amb_dk_text2; }
@@ -949,7 +950,7 @@ popover.amb-dlg-pop { padding: 4px; }
     min-height: 32px;
     padding: 0 14px;
     border: none;
-    border-radius: 4px;
+    border-radius: 8px;
     box-shadow: none;
     background-image: none;
     font-size: 13px;
@@ -965,8 +966,8 @@ popover.amb-dlg-pop { padding: 4px; }
 .amb-dlg button.amb-dlg-ghost:focus { box-shadow: 0 0 0 2px @amb_bg, 0 0 0 4px @amb_text; }
 
 #mainWindow.darkMode .amb-dlg entry.amb-cmd-entry.amb-dlg-bad { border-color: @amb_danger; }
-#mainWindow.darkMode .amb-dlg button.amb-dlg-field { background-color: @amb_dk_layer; color: @amb_dk_text; }
-#mainWindow.darkMode .amb-dlg button.amb-dlg-field:hover { background-color: @amb_dk_hover; }
+#mainWindow.darkMode .amb-dlg button.amb-dlg-field { background-color: @amb_dk_raised; color: @amb_dk_text; }
+#mainWindow.darkMode .amb-dlg button.amb-dlg-field:hover { background-color: @amb_dk_selected; }
 #mainWindow.darkMode .amb-dlg button.amb-dlg-field:focus { border-color: @amb_dk_accent; }
 #mainWindow.darkMode .amb-dlg button.amb-dlg-field image { color: @amb_dk_text3; }
 #mainWindow.darkMode .amb-dlg button.amb-paper { color: @amb_dk_text2; }
@@ -981,98 +982,19 @@ popover.amb-dlg-pop { padding: 4px; }
 #mainWindow.darkMode .amb-dlg button.amb-dlg-primary:focus,
 #mainWindow.darkMode .amb-dlg button.amb-dlg-ghost:focus { box-shadow: 0 0 0 2px @amb_dk_bg, 0 0 0 4px @amb_dk_text; }
 
-/* ---------- personalizar barras de ferramentas (ToolbarCustomizeDialog) ----------
-   A janela é própria, e por isso o .darkMode da mainWindow não a alcança: os tokens do tema entram direto e o
-   ToolbarCustomizeDialog põe .darkMode na janela quando o tema é escuro. As abas da esquerda são a navegação do
-   .amb-set (camada, item de 4 px de canto, o escolhido na seleção); as listas são as linhas de lá; o Fechar é o
-   botão fantasma dos cartões. */
-
-window.amb-tbdlg {
-    background: @amb_bg;
-    color: @amb_text;
-    border: 1px solid @amb_border;
-    border-radius: 8px;
-}
-window.amb-tbdlg label.amb-dlg-title {
-    font-family: "STIX Two Text", serif;
-    font-size: 20px;
-    color: @amb_fg_strong;
-}
-window.amb-tbdlg label.amb-tbdlg-hint { color: @amb_text3; font-size: 12px; }
-window.amb-tbdlg notebook > header {
-    background: @amb_layer;
-    border: none;
-    border-radius: 8px;
-    padding: 6px 4px;
-}
-window.amb-tbdlg notebook > header > tabs > tab {
-    padding: 6px 12px;
-    border: none;
-    border-radius: 4px;
-    background: transparent;
-    color: @amb_text2;
-    font-size: 13px;
-}
-window.amb-tbdlg notebook > header > tabs > tab:hover { background: @amb_hover; color: @amb_text; }
-window.amb-tbdlg notebook > header > tabs > tab:checked {
-    background: @amb_selected;
-    color: @amb_text;
-    font-weight: 500;
-}
-window.amb-tbdlg notebook > stack { border: none; }
-window.amb-tbdlg notebook scrolledwindow { background: transparent; }
-window.amb-tbdlg notebook list { background: @amb_bg; }
-window.amb-tbdlg notebook list row {
-    padding: 3px 8px;
-    border-radius: 4px;
-    color: @amb_text;
-    font-size: 13px;
-}
-window.amb-tbdlg notebook list row:hover { background: @amb_hover; }
-window.amb-tbdlg button.amb-dlg-ghost {
-    min-height: 32px;
-    padding: 0 12px;
-    border: none;
-    border-radius: 4px;
-    box-shadow: none;
-    background: transparent;
-    background-image: none;
-    color: @amb_text2;
-    font-size: 13px;
-}
-window.amb-tbdlg button.amb-dlg-ghost:hover { background: @amb_hover; color: @amb_text; }
-window.amb-tbdlg button.amb-dlg-ghost:focus { box-shadow: 0 0 0 2px @amb_bg, 0 0 0 4px @amb_text; }
-
-window.amb-tbdlg.darkMode { background: @amb_dk_bg; color: @amb_dk_text; border-color: @amb_dk_border; }
-window.amb-tbdlg.darkMode label.amb-dlg-title { color: @amb_dk_fg_strong; }
-window.amb-tbdlg.darkMode label.amb-tbdlg-hint { color: @amb_dk_text3; }
-window.amb-tbdlg.darkMode notebook > header { background: @amb_dk_layer; }
-window.amb-tbdlg.darkMode notebook > header > tabs > tab { color: @amb_dk_text2; }
-window.amb-tbdlg.darkMode notebook > header > tabs > tab:hover { background: @amb_dk_hover; color: @amb_dk_text; }
-window.amb-tbdlg.darkMode notebook > header > tabs > tab:checked {
-    background: @amb_dk_selected;
-    color: @amb_dk_text;
-}
-window.amb-tbdlg.darkMode notebook list { background: @amb_dk_bg; }
-window.amb-tbdlg.darkMode notebook list row { color: @amb_dk_text; }
-window.amb-tbdlg.darkMode notebook list row:hover { background: @amb_dk_hover; }
-window.amb-tbdlg.darkMode button.amb-dlg-ghost { color: @amb_dk_text2; }
-window.amb-tbdlg.darkMode button.amb-dlg-ghost:hover { background: @amb_dk_hover; color: @amb_dk_text; }
-window.amb-tbdlg.darkMode button.amb-dlg-ghost:focus { box-shadow: 0 0 0 2px @amb_dk_bg, 0 0 0 4px @amb_dk_text; }
-
 /* ---------- LaTeX (protótipo r6, seção 8; LatexCard.cpp) ----------
    É o cartão de .amb-dlg: título, botões e a linha de erro (.amb-dlg-problem) são os de lá. Aqui só a prévia (caixa
    com fio e canto de 4 px; o papel é desenhado no código, branco ou preto conforme a tinta) e o campo da fórmula: o
    .mono do protótipo, em camada, com o fio só no foco como os outros campos. */
 
-.amb-tex-prev { border: 1px solid @amb_border; border-radius: 4px; }
-.amb-tex-scroll { border: 1px solid transparent; border-radius: 4px; background: @amb_layer; }
+.amb-tex-prev { border: 1px solid @amb_border; border-radius: 8px; }
+.amb-tex-scroll { border: 1px solid transparent; border-radius: 8px; background: @amb_layer; }
 .amb-tex-scroll.focused { border-color: @amb_accent; }
 textview.amb-tex-field,
 textview.amb-tex-field text {
     background: transparent;
     color: @amb_text;
-    font-feature-settings: "tnum";
+    font-family: monospace;
     font-size: 13px;
     font-feature-settings: "liga=0, calt=0";
 }
@@ -1087,18 +1009,17 @@ textview.amb-tex-field text selection { background-color: @amb_selected; color: 
 
 /* ---------- configurações (protótipo r5, seção 4; SettingsCard.cpp) ----------
    Um cartão grande no molde de .amb-cmd e .amb-dlg (superfície, fio, raio 8, sombra, véu). À esquerda a navegação
-   (.prefs .nav: camada, título de 20 px, busca, itens de 40 px; o escolhido leva a camada de seleção e o traço de 2 px
-   do acento à esquerda); à direita as linhas (.row: título, descrição apagada de 12 px, controle à direita, fio embaixo
+   (.prefs .nav: camada, título de 20 px, busca, itens de 40 px; o escolhido leva a camada de seleção); à direita as linhas (.row: título, descrição apagada de 12 px, controle à direita, fio embaixo
    e a última sem). Segmentado, interruptor e campo de pasta são os de .amb-dlg. */
 
 .amb-dlg.amb-set { padding: 0; }
 .amb-set .amb-set-nav {
-    background: @amb_layer;
+    background: @amb_nav;
     padding: 22px 14px 16px 14px;
     border-right: 1px solid @amb_border;
-    border-radius: 8px 0 0 8px;
+    border-radius: 14px 0 0 14px;
 }
-.amb-set .amb-set-pane { background: @amb_bg; border-radius: 0 8px 8px 0; }
+.amb-set .amb-set-pane { background: @amb_bg; border-radius: 0 14px 14px 0; }
 .amb-set label.amb-set-title { margin: 2px 10px 14px 10px; font-size: 20px; font-weight: 600; color: @amb_fg_strong; }
 #mainWindow .amb-set entry.amb-set-search { background-color: @amb_bg; padding: 7px 10px; }
 .amb-set label.amb-cmd-hint { margin-left: 34px; font-size: 14px; color: @amb_text3; }
@@ -1108,7 +1029,7 @@ textview.amb-tex-field text selection { background-color: @amb_selected; color: 
     margin: 0;
     padding: 0 12px 0 0;
     border: none;
-    border-radius: 4px;
+    border-radius: 8px;
     box-shadow: none;
     background-image: none;
     background-color: transparent;
@@ -1119,7 +1040,6 @@ textview.amb-tex-field text selection { background-color: @amb_selected; color: 
 .amb-set button.amb-set-tab.on { background-color: @amb_selected; color: @amb_text; font-weight: 500; }
 .amb-set button.amb-set-tab:focus { box-shadow: 0 0 0 2px @amb_layer, 0 0 0 4px @amb_text; }
 .amb-set .amb-set-bar { background-color: transparent; border-radius: 999px; }
-.amb-set button.amb-set-tab.on .amb-set-bar { background-color: @amb_accent; }
 
 .amb-set button.amb-set-close {
     min-width: 32px;
@@ -1127,7 +1047,7 @@ textview.amb-tex-field text selection { background-color: @amb_selected; color: 
     margin: 14px 14px 0 0;
     padding: 0;
     border: none;
-    border-radius: 4px;
+    border-radius: 8px;
     box-shadow: none;
     background-image: none;
     background-color: transparent;
@@ -1159,7 +1079,7 @@ textview.amb-tex-field text selection { background-color: @amb_selected; color: 
     min-height: 20px;
     padding: 6px 12px;
     border: none;
-    border-radius: 4px;
+    border-radius: 8px;
     box-shadow: none;
     background-image: none;
     background-color: @amb_layer;
@@ -1172,7 +1092,7 @@ popover.amb-dlg-pop button.amb-set-more {
     min-height: 20px;
     padding: 6px 14px;
     border: none;
-    border-radius: 4px;
+    border-radius: 8px;
     box-shadow: none;
     background-image: none;
     background-color: transparent;
@@ -1181,18 +1101,17 @@ popover.amb-dlg-pop button.amb-set-more {
 }
 popover.amb-dlg-pop button.amb-set-more:hover { background-color: @amb_hover; }
 
-#mainWindow.darkMode .amb-set .amb-set-nav { background: @amb_dk_layer; border-right-color: @amb_dk_border; }
-#mainWindow.darkMode .amb-set .amb-set-pane { background: @amb_dk_bg; }
+#mainWindow.darkMode .amb-set .amb-set-nav { background: @amb_dk_nav; border-right-color: @amb_dk_border; }
+#mainWindow.darkMode .amb-set .amb-set-pane { background: @amb_dk_layer; }
 #mainWindow.darkMode .amb-set label.amb-set-title,
 #mainWindow.darkMode .amb-set label.amb-set-head { color: @amb_dk_fg_strong; }
 #mainWindow.darkMode .amb-set .searching label.amb-set-head { color: @amb_dk_text2; }
-#mainWindow.darkMode .amb-set entry.amb-set-search { background-color: @amb_dk_bg; }
+#mainWindow.darkMode .amb-set entry.amb-set-search { background-color: @amb_dk_layer; }
 #mainWindow.darkMode .amb-set label.amb-cmd-hint { color: @amb_dk_text3; }
 #mainWindow.darkMode .amb-set button.amb-set-tab { color: @amb_dk_text2; }
 #mainWindow.darkMode .amb-set button.amb-set-tab:hover { background-color: @amb_dk_hover; color: @amb_dk_text; }
 #mainWindow.darkMode .amb-set button.amb-set-tab.on { background-color: @amb_dk_selected; color: @amb_dk_text; }
 #mainWindow.darkMode .amb-set button.amb-set-tab:focus { box-shadow: 0 0 0 2px @amb_dk_layer, 0 0 0 4px @amb_dk_text; }
-#mainWindow.darkMode .amb-set button.amb-set-tab.on .amb-set-bar { background-color: @amb_dk_accent; }
 #mainWindow.darkMode .amb-set button.amb-set-close { color: @amb_dk_text2; }
 #mainWindow.darkMode .amb-set button.amb-set-close:hover { background-color: @amb_dk_hover; color: @amb_dk_text; }
 #mainWindow.darkMode .amb-set button.amb-set-close:focus { box-shadow: 0 0 0 2px @amb_dk_bg, 0 0 0 4px @amb_dk_text; }
@@ -1204,7 +1123,7 @@ popover.amb-dlg-pop button.amb-set-more:hover { background-color: @amb_hover; }
 #mainWindow.darkMode .amb-set label.amb-set-row-desc,
 #mainWindow.darkMode .amb-set label.amb-set-empty { color: @amb_dk_text3; }
 #mainWindow.darkMode .amb-set label.amb-set-para { color: @amb_dk_text2; }
-#mainWindow.darkMode .amb-set button.amb-set-btn { background-color: @amb_dk_layer; color: @amb_dk_text; }
+#mainWindow.darkMode .amb-set button.amb-set-btn { background-color: @amb_dk_raised; color: @amb_dk_text; }
 #mainWindow.darkMode .amb-set button.amb-set-btn:hover { background-color: @amb_dk_hover; }
 #mainWindow.darkMode .amb-set button.amb-set-btn:focus { box-shadow: 0 0 0 2px @amb_dk_bg, 0 0 0 4px @amb_dk_text; }
 #mainWindow.darkMode popover.amb-dlg-pop button.amb-set-more { color: @amb_dk_text; }
@@ -1216,7 +1135,7 @@ popover.amb-dlg-pop button.amb-set-more:hover { background-color: @amb_hover; }
    interruptor são as .row (fio embaixo, a última sem); a nota sob o arquivo (.amb-dlg-note) é o que o botão vai
    fazer, não um erro. */
 
-.amb-pdf-prev { background: @amb_layer; border-radius: 4px; }
+.amb-pdf-prev { background: @amb_layer; border-radius: 8px; }
 .amb-pdf-prev .amb-pdf-pages { padding: 10px; }
 .amb-pdf-pp {
     background: #ffffff;
@@ -1262,7 +1181,7 @@ label.amb-pdf-ext { font-size: 14px; color: @amb_text3; }
     background: transparent;
     box-shadow: none;
     border: none;
-    border-radius: 4px;
+    border-radius: 8px;
     min-width: 26px;
     min-height: 26px;
     padding: 0;
@@ -1304,7 +1223,7 @@ label.amb-pdf-ext { font-size: 14px; color: @amb_text3; }
     background-image: none;
     box-shadow: none;
     border: none;
-    border-radius: 4px;
+    border-radius: 8px;
     font-size: 13px;
 }
 .amb-vers-preview .amb-vers-banner button.amb-vers-ghost {
@@ -1416,7 +1335,7 @@ label.amb-pdf-ext { font-size: 14px; color: @amb_text3; }
 .amb-selbar {
     background: @amb_bg;
     border: 1px solid @amb_border;
-    border-radius: 8px;
+    border-radius: 12px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
     padding: 4px;
     font-size: 12.5px;
@@ -1426,7 +1345,7 @@ label.amb-pdf-ext { font-size: 14px; color: @amb_text3; }
     background-image: none;
     border: none;
     box-shadow: none;
-    border-radius: 4px;
+    border-radius: 8px;
     min-height: 32px;
     min-width: 32px;
     padding: 0;
@@ -1456,7 +1375,7 @@ popover.amb-selpop button.amb-selpop-item {
     background-image: none;
     border: none;
     box-shadow: none;
-    border-radius: 4px;
+    border-radius: 8px;
     min-height: 32px;
     padding: 0 10px;
     color: @amb_text;
@@ -1488,7 +1407,7 @@ popover.amb-ctxpop button.amb-selpop-danger { color: @amb_danger; }
 #mainWindow.darkMode popover.amb-ctxpop button.amb-selpop-danger { color: @amb_danger; }
 
 /* "+ Página" da barra inferior: o botão e a setinha do papel (o menu é o .amb-selpop de cima) */
-#mainWindow toolbar box.amb-addpage { border: 1px solid @amb_border; border-radius: 4px; }
+#mainWindow toolbar box.amb-addpage { border: 1px solid @amb_border; border-radius: 8px; }
 #mainWindow toolbar box.amb-addpage button {
     background: transparent;
     background-image: none;
@@ -1500,7 +1419,7 @@ popover.amb-ctxpop button.amb-selpop-danger { color: @amb_danger; }
     color: @amb_text2;
     font-size: 11px;
 }
-#mainWindow toolbar box.amb-addpage button.amb-addpage-main { border-radius: 3px 0 0 3px; }
+#mainWindow toolbar box.amb-addpage button.amb-addpage-main { border-radius: 6px 0 0 3px; }
 #mainWindow toolbar box.amb-addpage button.amb-addpage-arrow {
     border-left: 1px solid @amb_border;
     border-radius: 0 3px 3px 0;
@@ -1526,7 +1445,7 @@ popover.amb-selpop checkbutton.amb-newpage-check {
 #mainWindow popover.amb-optpop {
     background: @amb_bg;
     border: 1px solid @amb_border;
-    border-radius: 8px;
+    border-radius: 12px;
     padding: 12px;
 }
 popover.amb-optpop .amb-opt-label,
@@ -1541,7 +1460,7 @@ popover.amb-optpop .amb-opt-row label { color: @amb_text; }
 popover.amb-optpop .amb-seg,
 .amb-dlg .amb-seg {
     background: @amb_layer;
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 2px;
 }
 popover.amb-optpop .amb-seg button,
@@ -1550,7 +1469,7 @@ popover.amb-optpop .amb-seg button,
     background-image: none;
     border: none;
     box-shadow: none;
-    border-radius: 3px;
+    border-radius: 6px;
     min-height: 26px;
     min-width: 0;
     padding: 0 10px;
@@ -1611,7 +1530,7 @@ popover.amb-optpop switch:checked slider,
 
 .amb-palette button.amb-pal-more:checked { background: @amb_selected; color: @amb_text; }
 
-popover.amb-optpop .amb-pick-row { border-radius: 4px; }
+popover.amb-optpop .amb-pick-row { border-radius: 8px; }
 popover.amb-optpop .amb-pick-row:hover { background: @amb_hover; }
 popover.amb-optpop .amb-pick,
 popover.amb-optpop .amb-pin,
@@ -1620,7 +1539,7 @@ popover.amb-optpop .amb-lnk {
     background-image: none;
     border: none;
     box-shadow: none;
-    border-radius: 4px;
+    border-radius: 8px;
     min-height: 0;
     min-width: 0;
     color: @amb_text;
@@ -1686,7 +1605,7 @@ popover.amb-optpop .amb-chip {
     background-image: none;
     border: 1px solid @amb_border;
     box-shadow: none;
-    border-radius: 4px;
+    border-radius: 8px;
     min-height: 0;
     min-width: 0;
     padding: 5px 8px;
@@ -1716,7 +1635,7 @@ popover.amb-optpop .amb-chip.on {
 .amb-board-pill {
     background: @amb_bg;
     border: 1px solid @amb_border;
-    border-radius: 8px;
+    border-radius: 12px;
     padding: 4px;
     color: @amb_text2;
 }
@@ -1725,7 +1644,7 @@ popover.amb-optpop .amb-chip.on {
     background-image: none;
     border: none;
     box-shadow: none;
-    border-radius: 4px;
+    border-radius: 8px;
     min-height: 28px;
     min-width: 28px;
     padding: 0 6px;
@@ -1808,7 +1727,7 @@ switch slider {
 .amb-setup button.amb-opt {
     padding: 9px 14px;
     border: 1px solid @amb_border;
-    border-radius: 4px;
+    border-radius: 8px;
     box-shadow: none;
     background-image: none;
     background-color: transparent;
@@ -1836,7 +1755,7 @@ switch slider {
 /* Bars being customized: a quiet dashed outline in the theme, not the orange of Xournal++ */
 #mainWindow toolbar.editing {
     border: 1px dashed @amb_border_strong;
-    border-radius: 4px;
+    border-radius: 8px;
     box-shadow: none;
 }
 #mainWindow.darkMode toolbar.editing { border-color: @amb_dk_border_strong; }
@@ -1889,7 +1808,7 @@ paned.amb-split > separator {
     background: transparent;
     box-shadow: none;
     border: none;
-    border-radius: 4px;
+    border-radius: 8px;
     min-width: 26px;
     min-height: 26px;
     padding: 0;

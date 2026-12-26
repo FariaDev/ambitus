@@ -190,8 +190,7 @@ private:
     GtkWidget* body = nullptr;
     GtkWidget* scroller = nullptr;
     GtkWidget* subtitle = nullptr;
-    GtkWidget* columns = nullptr;  ///< side and main, above the foot
-    GtkWidget* pathLabel = nullptr;
+    GtkWidget* columns = nullptr;     ///< side and main, above the foot
     GtkWidget* resumeCard = nullptr;  ///< null when the card is not on screen
     ResumeKey resumeShown;            ///< what the card on screen asks for
     GtkWidget* resumeThumb = nullptr;
