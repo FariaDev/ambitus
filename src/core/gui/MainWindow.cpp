@@ -1359,6 +1359,22 @@ void MainWindow::flyToSumma(size_t page, const std::optional<ambitus::summacrop:
     flight->send(picture, *piece, *button);
 }
 
+void MainWindow::pointAt(size_t page, const std::optional<ambitus::summacrop::Rect>& part, bool highlight) {
+    if (part) {
+        // some room around it, and more below: the bar is there
+        const double unit = 1 / xournal->getZoom();
+        control->getScrollHandler()->scrollToPage(page, {std::max(0., part->x - 40 * unit),
+                                                         std::max(0., part->y - 40 * unit),
+                                                         part->x + part->width + 40 * unit,
+                                                         part->y + part->height + 110 * unit});
+    } else {
+        control->getScrollHandler()->scrollToPage(page);
+    }
+    if (highlight && flight) {
+        flight->point([this, page, part] { return placeOnPage(page, part); });
+    }
+}
+
 void MainWindow::showLibrary() {
     // the page the editor is on stays in memory until the notebook closes; the "Continue" card reads it from disk
     control->getMetadataManager()->documentChanged();

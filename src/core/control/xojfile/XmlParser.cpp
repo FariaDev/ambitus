@@ -275,6 +275,9 @@ void XmlParser::parsePageTag(const XmlParserHelper::AttributeMap& attributeMap) 
                 XmlParserHelper::getAttrib<std::string_view>(xoj::xml_attrs::AMBITUS_MARK_STR, attributeMap)) {
         this->builder.setPageMarks(*marks);
     }
+    if (const auto id = XmlParserHelper::getAttrib<std::string_view>(xoj::xml_attrs::AMBITUS_PAGE_STR, attributeMap)) {
+        this->builder.setPageId(*id);
+    }
 }
 
 void XmlParser::parseAudioTag(const XmlParserHelper::AttributeMap& attributeMap) {

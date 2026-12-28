@@ -296,6 +296,9 @@ void SaveHandler::visitPage(XmlNode* root, ConstPageRef p, const Document* doc, 
     if (p->getMarks()) {
         page->setAttrib(xoj::xml_attrs::AMBITUS_MARK_STR, ambitus::marks::serialize(p->getMarks()));
     }
+    if (!p->getAmbitusId().empty()) {
+        page->setAttrib(xoj::xml_attrs::AMBITUS_PAGE_STR, p->getAmbitusId());
+    }
 
     auto* background = new XmlNode(TAG_NAMES[TagType::BACKGROUND]);
     page->addChild(background);

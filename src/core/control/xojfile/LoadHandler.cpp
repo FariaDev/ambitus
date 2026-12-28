@@ -25,6 +25,7 @@
 #include <zipconf.h>     // for zip_int64_t, zip_uint64_t
 
 #include "ambitus/PageMarks.h"
+#include "ambitus/ReturnToPage.h"
 #include "control/xojfile/XmlParser.h"  // for XmlParser
 #include "model/BackgroundImage.h"      // for BackgroundImage
 #include "model/Document.h"             // for Document
@@ -109,6 +110,12 @@ void LoadHandler::addPage(double width, double height) {
 
     this->page = std::make_shared<XojPage>(width, height, /*suppressLayerCreation*/ true);
     this->pages.emplace_back(this->page);
+}
+
+void LoadHandler::setPageId(std::string_view id) {
+    if (std::string text(id); ambitus::returnpage::isId(text)) {
+        this->page->setAmbitusId(std::move(text));
+    }
 }
 
 void LoadHandler::setPageMarks(std::string_view marks) { this->page->setMarks(ambitus::marks::parse(marks)); }

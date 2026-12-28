@@ -27,6 +27,8 @@
 
 #include "filesystem.h"
 
+#include "ReturnToPage.h"  // for ensureId
+
 namespace ambitus {
 
 namespace {
@@ -69,6 +71,14 @@ void toastSent(Control* ctrl, const summacrop::Pick& what, bool cropSent) {
     }
 }
 
+/// The id that brings the person back to the page (ReturnToPage.h)
+std::string pageId(Document* doc, size_t page, bool* isNew = nullptr) {
+    doc->lock();
+    std::string id = page < doc->getPageCount() ? returnpage::ensureId(*doc->getPage(page), isNew) : std::string();
+    doc->unlock();
+    return id;
+}
+
 void send(Control* ctrl, const Choose& choose) {
     Document* doc = ctrl->getDocument();
     doc->lock();
@@ -85,16 +95,17 @@ void send(Control* ctrl, const Choose& choose) {
     // a lasso selection keeps its elements out of the layers while it lasts, so the page would be drawn without them
     ctrl->clearSelectionEndText();
     const size_t page = what.page;
+    const std::string id = pageId(doc, page);
     const std::string name(char_cast(file.stem().u8string()));
     // the page goes as an image too, drawn here from memory; without it Summa draws the file on disk
     std::string png = renderCurrentPage(doc, page, what.crop).value_or(std::string());
     // a part goes with its place on the page, and only with the picture: without it Summa reads the whole page
     const std::optional<library::PageCrop> crop = png.empty() ? std::nullopt : wireCrop(what.crop);
     // the bridge answers at once, but a socket never runs on the UI thread
-    std::thread([file, page, name, png = std::move(png), crop, what, ctrl]() mutable {
+    std::thread([file, page, id, name, png = std::move(png), crop, what, ctrl]() mutable {
         auto bridge = library::findSummaBridge();
         bool cropSent = false;
-        const auto result = bridge ? library::sendPageToSumma(*bridge, file, page, name, png, crop, &cropSent) :
+        const auto result = bridge ? library::sendPageToSumma(*bridge, file, page, name, png, crop, &cropSent, id) :
                                      library::PageSend::NoSumma;
         Util::execInUiThread([ctrl, result, what, cropSent, file, png = std::move(png)] {
             if (result != library::PageSend::Sent) {
@@ -123,7 +134,10 @@ void sendChosen(Control* ctrl, Choose choose) {
     doc->lock();
     const bool untitled = doc->getFilepath().empty();
     doc->unlock();
-    if (untitled || ctrl->getUndoRedoHandler()->isChanged()) {
+    // the page keeps its id in the file, or there would be no way back to it once the notebook changes
+    bool newId = false;
+    pageId(doc, choose(ctrl).page, &newId);
+    if (untitled || newId || ctrl->getUndoRedoHandler()->isChanged()) {
         ctrl->save([ctrl, choose = std::move(choose)](bool saved) {
             if (saved) {
                 send(ctrl, choose);

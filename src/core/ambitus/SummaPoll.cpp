@@ -26,6 +26,7 @@
 #include "model/PageType.h"
 #include "model/XojPage.h"
 #include "pdf/base/XojPdfPage.h"
+#include "undo/UndoRedoHandler.h"
 #include "util/PathUtil.h"     // for fromGFilename, toGFilename
 #include "util/StringUtils.h"  // for char_cast
 #include "util/Util.h"         // for execInUiThread, DPI_NORMALIZATION_FACTOR
@@ -33,6 +34,7 @@
 #include "view/DocumentView.h"
 #include "view/background/BackgroundView.h"
 
+#include "ReturnToPage.h"
 #include "SendPage.h"  // for choosePage, currentSendMode, wireCrop
 #include "filesystem.h"
 
@@ -53,6 +55,8 @@ struct SummaPoller::Shared {
 namespace {
 /// Summa takes a page up to 8 MB; the PNG goes in base64 (a third more), so a part is drawn smaller past this
 constexpr size_t PART_PNG_LIMIT = 5 * 1024 * 1024;
+/// Summa waits 15 s for a page to open
+constexpr auto OPEN_LIMIT = 12s;
 
 /// What Summa gets for a request
 struct Snapshot {
@@ -61,6 +65,7 @@ struct Snapshot {
     std::string name;
     std::string png;
     std::optional<library::PageCrop> crop;  ///< the part the PNG shows, when it is a part
+    std::string pageId;                     ///< brings the person back to the page (ReturnToPage.h)
 };
 
 auto readFileText(const fs::path& file) -> std::optional<std::string> {
@@ -106,6 +111,16 @@ auto snapshotCurrentPage(Control* ctrl) -> std::optional<Snapshot> {
     snap.png = std::move(*png);
     if (what.crop) {
         snap.crop = wireCrop(what.crop);
+    }
+    if (!file.empty()) {
+        bool isNew = false;
+        doc->lock();
+        snap.pageId = returnpage::ensureId(*doc->getPage(what.page), &isNew);
+        doc->unlock();
+        if (isNew && !ctrl->getUndoRedoHandler()->isChanged()) {
+            // the id has to be in the file; with changes waiting, it goes with them
+            Util::execInUiThread([ctrl] { ctrl->save(); });
+        }
     }
     return snap;
 }
@@ -163,9 +178,45 @@ void answerRequest(const std::shared_ptr<SummaPoller::Shared>& shared, const lib
     }
     const std::string json =
             *snap ? library::pageAnswerJson(id, std::string(char_cast((*snap)->notebook.u8string())), (*snap)->page,
-                                            (*snap)->name, (*snap)->png, (*snap)->crop) :
+                                            (*snap)->name, (*snap)->png, (*snap)->crop, (*snap)->pageId) :
                     library::noPageAnswerJson(id);
     library::postPageAnswer(bridge, json, shared->cancel.get());
+}
+
+/// Opens the page Summa asks for (ReturnToPage.h) and tells how it went
+void answerOpen(const std::shared_ptr<SummaPoller::Shared>& shared, const library::SummaBridge& bridge,
+                const library::PollReply& reply) {
+    Control* ctrl = shared->ctrl;
+    library::OpenResult result;
+    result.error = library::OpenError::BadRequest;
+    if (reply.open) {
+        const auto roots = onUiThread<std::vector<fs::path>>(shared, [ctrl] { return returnpage::libraryRoots(ctrl); }, 4s);
+        if (!roots) {
+            return;
+        }
+        const fs::path notebook = returnpage::findNotebook(reply.open->notebook, reply.open->pageId, *roots);
+        result.error = library::OpenError::NoNotebook;
+        if (!notebook.empty()) {
+            auto promise = std::make_shared<std::promise<library::OpenResult>>();
+            auto future = promise->get_future();
+            Util::execInUiThread([shared, ctrl, notebook, request = *reply.open, promise] {
+                if (shared->alive) {
+                    returnpage::open(ctrl, notebook, request,
+                                     [promise](library::OpenResult r) { promise->set_value(std::move(r)); });
+                }
+            });
+            // the load may stop at a question for the person (a PDF that is missing): Summa does not wait for that
+            const auto until = std::chrono::steady_clock::now() + OPEN_LIMIT;
+            result.error = library::OpenError::NotOpened;
+            while (!shared->stop && std::chrono::steady_clock::now() < until) {
+                if (future.wait_for(50ms) == std::future_status::ready) {
+                    result = future.get();
+                    break;
+                }
+            }
+        }
+    }
+    library::postPageAnswer(bridge, library::openAnswerJson(reply.id, result), shared->cancel.get());
 }
 
 void run(const std::shared_ptr<SummaPoller::Shared>& shared) {
@@ -181,7 +232,7 @@ void run(const std::shared_ptr<SummaPoller::Shared>& shared) {
         }
         auto bridge = library::findSummaBridge();
         library::PollReply reply = bridge ? library::pollPageRequest(*bridge, shared->cancel.get()) :
-                                            library::PollReply{library::PollKind::NoSumma, {}};
+                                            library::PollReply{library::PollKind::NoSumma, {}, {}};
         switch (reply.kind) {
             case library::PollKind::Idle:
                 failures = 0;
@@ -189,6 +240,10 @@ void run(const std::shared_ptr<SummaPoller::Shared>& shared) {
             case library::PollKind::Request:
                 failures = 0;
                 answerRequest(shared, *bridge, reply.id);
+                break;
+            case library::PollKind::Open:
+                failures = 0;
+                answerOpen(shared, *bridge, reply);
                 break;
             default:
                 if (waitForSumma(*shared, library::pollBackoff(++failures), bridge)) {

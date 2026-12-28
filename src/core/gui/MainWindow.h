@@ -150,6 +150,8 @@ public:
     /// Ambitus: the piece that went to Summa comes off the page and goes to the button "Check" (see ambitus::Flight).
     /// `part` is in points of the page (nothing: the whole page), `png` is the picture that was sent
     void flyToSumma(size_t page, const std::optional<ambitus::summacrop::Rect>& part, const std::string& png);
+    /// Ambitus: brings the page on screen (the part, when there is one) and, with `highlight`, points at it for a moment
+    void pointAt(size_t page, const std::optional<ambitus::summacrop::Rect>& part, bool highlight);
 
     /// Ambitus: a short notice over the page that goes away by itself (see ambitus::Toast)
     void showToast(const std::string& text, bool busy = false);

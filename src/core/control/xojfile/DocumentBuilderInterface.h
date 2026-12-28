@@ -45,6 +45,8 @@ public:
     virtual void addPage(double width, double height) = 0;
     /// Ambitus: the bookmarks of the page just added, as ambitus::marks::serialize writes them
     virtual void setPageMarks(std::string_view) {}
+    /// Ambitus: the id of the page just added (ambitus/ReturnToPage.h)
+    virtual void setPageId(std::string_view) {}
     virtual void finalizePage() = 0;
     virtual void addAudioAttachment(const fs::path& filename) = 0;
     virtual void setBgName(const std::string& name) = 0;

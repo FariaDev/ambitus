@@ -14,6 +14,12 @@ constexpr gint64 SEND_US = motion::SLOW_US + motion::BASE_US;
 constexpr double LIFT = .28;         ///< the part of the sending in which the piece comes off the page
 constexpr double LIFT_SCALE = 1.03;  ///< how much bigger it looks when it is off
 constexpr double SHADOW = 10;
+constexpr gint64 POINT_US = 2200 * 1000;
+constexpr double POINT_IN = .1;    ///< the part of the pointing in which it comes
+constexpr double POINT_OUT = .25;  ///< and the one in which it goes
+constexpr double POINT_DIM = .24;
+constexpr double POINT_MARGIN = 6;
+constexpr double POINT_RADIUS = 8;
 
 double mix(double a, double b, double t) { return a + (b - a) * t; }
 
@@ -55,6 +61,11 @@ FlightFrame sendingFrame(const FlightRect& piece, const FlightRect& button, doub
     f.shadow = 1 - u;
     f.opacity = 1 - std::clamp((u - .55) / .45, 0., 1.);
     return f;
+}
+
+double pointingStrength(double t) {
+    t = std::clamp(t, 0., 1.);
+    return std::min(motion::easeOut(std::min(t / POINT_IN, 1.)), std::min((1 - t) / POINT_OUT, 1.));
 }
 
 Flight::Flight(GtkOverlay* overlay): overlay(overlay) {
@@ -107,6 +118,15 @@ void Flight::send(cairo_surface_t* piece, FlightRect at, FlightRect button) {
     to = button;
 }
 
+void Flight::point(std::function<std::optional<FlightRect>()> piece) {
+    stop();
+    pointing = true;
+    length = POINT_US;
+    page = std::move(piece);
+    gtk_widget_show(layer);
+    tick = gtk_widget_add_tick_callback(layer, onTick, this, nullptr);
+}
+
 void Flight::start(cairo_surface_t* newPicture, FlightRect at, gint64 lengthUs) {
     stop();
     picture = newPicture;
@@ -131,6 +151,7 @@ void Flight::stop() {
         picture = nullptr;
     }
     page = nullptr;
+    pointing = false;
     startedAt = -1;
     t = 0;
     gtk_widget_hide(layer);
@@ -142,7 +163,7 @@ gboolean Flight::onTick(GtkWidget* w, GdkFrameClock* clock, gpointer data) {
     if (self->startedAt < 0) {
         self->startedAt = now;
     }
-    if (self->opening && self->page) {
+    if ((self->opening || self->pointing) && self->page) {
         // asked at each frame: the pages may still be moving to their place
         const auto at = self->page();
         if (!at) {
@@ -164,8 +185,39 @@ gboolean Flight::onTick(GtkWidget* w, GdkFrameClock* clock, gpointer data) {
 
 FlightFrame Flight::frame() const { return opening ? openingFrame(from, to, t) : sendingFrame(from, to, t); }
 
-gboolean Flight::onDraw(GtkWidget*, cairo_t* cr, Flight* self) {
-    if (!self->picture || self->startedAt < 0) {
+void Flight::drawPointing(GtkWidget* w, cairo_t* cr) const {
+    const double strength = allowed() ? pointingStrength(t) : 1;
+    const FlightRect r{to.x - POINT_MARGIN, to.y - POINT_MARGIN, to.width + 2 * POINT_MARGIN,
+                       to.height + 2 * POINT_MARGIN};
+    const double radius = std::min({POINT_RADIUS, r.width / 2, r.height / 2});
+    const auto outline = [&] {
+        cairo_new_sub_path(cr);
+        cairo_arc(cr, r.x + r.width - radius, r.y + radius, radius, -G_PI_2, 0);
+        cairo_arc(cr, r.x + r.width - radius, r.y + r.height - radius, radius, 0, G_PI_2);
+        cairo_arc(cr, r.x + radius, r.y + r.height - radius, radius, G_PI_2, G_PI);
+        cairo_arc(cr, r.x + radius, r.y + radius, radius, G_PI, 3 * G_PI_2);
+        cairo_close_path(cr);
+    };
+    cairo_set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD);
+    cairo_rectangle(cr, 0, 0, gtk_widget_get_allocated_width(w), gtk_widget_get_allocated_height(w));
+    outline();
+    cairo_set_source_rgba(cr, 0, 0, 0, POINT_DIM * strength);
+    cairo_fill(cr);
+    outline();
+    cairo_set_line_width(cr, 2);
+    cairo_set_source_rgba(cr, .19, .19, .19, strength);  // the ink of the interface: the paper under it is light
+    cairo_stroke(cr);
+}
+
+gboolean Flight::onDraw(GtkWidget* w, cairo_t* cr, Flight* self) {
+    if (self->startedAt < 0) {
+        return true;
+    }
+    if (self->pointing) {
+        self->drawPointing(w, cr);
+        return true;
+    }
+    if (!self->picture) {
         return true;
     }
     const FlightFrame f = self->frame();

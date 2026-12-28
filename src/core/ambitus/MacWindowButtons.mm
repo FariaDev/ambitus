@@ -154,4 +154,6 @@ void setSystemButtonsHidden(GtkWindow* window, bool hidden) {
     }
 }
 
+void bringAppForward() { [NSApp activateIgnoringOtherApps:YES]; }
+
 }  // namespace ambitus::macwindow

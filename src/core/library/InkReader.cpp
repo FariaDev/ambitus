@@ -213,6 +213,52 @@ auto postInk(const SummaBridge& bridge, const std::string& png, std::chrono::sec
     return answer.body ? parseInkReply(answer.status, *answer.body) : InkReply{};
 }
 
+namespace {
+auto objectMember(JsonObject* obj, const char* name) -> JsonObject* {
+    JsonNode* node = obj ? json_object_get_member(obj, name) : nullptr;
+    return node && JSON_NODE_HOLDS_OBJECT(node) ? json_node_get_object(node) : nullptr;
+}
+
+auto numberMember(JsonObject* obj, const char* name) -> std::optional<double> {
+    JsonNode* node = json_object_get_member(obj, name);
+    if (!node || !JSON_NODE_HOLDS_VALUE(node)) {
+        return std::nullopt;
+    }
+    const GType type = json_node_get_value_type(node);
+    if (type != G_TYPE_INT64 && type != G_TYPE_DOUBLE) {
+        return std::nullopt;
+    }
+    const double value = json_node_get_double(node);
+    return std::isfinite(value) ? std::make_optional(value) : std::nullopt;
+}
+
+/// The member "abrir". A notebook has to be a .xopp with a whole path; a part that makes no sense is left out
+auto openRequest(JsonObject* obj) -> std::optional<OpenRequest> {
+    const auto path = obj ? stringMember(obj, "caminho") : std::nullopt;
+    const auto page = obj ? numberMember(obj, "pagina") : std::nullopt;
+    if (!path || !page || *page < 1 || *page > 100000 || *page != std::floor(*page)) {
+        return std::nullopt;
+    }
+    OpenRequest request;
+    request.notebook = fs::path(std::u8string(path->begin(), path->end())).lexically_normal();
+    if (!request.notebook.is_absolute() || request.notebook.extension() != ".xopp") {
+        return std::nullopt;
+    }
+    request.page = static_cast<size_t>(*page) - 1;
+    request.pageId = stringMember(obj, "paginaId").value_or(std::string());
+    if (JsonObject* crop = objectMember(obj, "recorte")) {
+        const auto x = numberMember(crop, "x");
+        const auto y = numberMember(crop, "y");
+        const auto width = numberMember(crop, "largura");
+        const auto height = numberMember(crop, "altura");
+        if (x && y && width && height && *width > 0 && *height > 0) {
+            request.crop = PageCrop{*x, *y, *width, *height};
+        }
+    }
+    return request;
+}
+}  // namespace
+
 auto parsePollReply(int status, const std::string& body) -> PollReply {
     PollReply reply;
     if (status == 204) {
@@ -226,17 +272,20 @@ auto parsePollReply(int status, const std::string& body) -> PollReply {
     }
     auto id = stringMember(obj, "pedido");
     if (id && !id->empty()) {
-        reply.kind = PollKind::Request;
         reply.id = std::move(*id);
+        reply.kind = json_object_has_member(obj, "abrir") ? PollKind::Open : PollKind::Request;
+        if (reply.kind == PollKind::Open) {
+            reply.open = openRequest(objectMember(obj, "abrir"));
+        }
     }
     return reply;
 }
 
 auto pollPageRequest(const SummaBridge& bridge, GCancellable* cancel) -> PollReply {
     // Summa holds the poll for ~25 s: the socket waits longer, so a quiet minute is the 204 and not a timeout
-    auto answer = postBridge(bridge, "/pedido-pagina", "", "", std::chrono::seconds(40), "GET", cancel);
+    auto answer = postBridge(bridge, "/pedido-pagina?sabe=abrir", "", "", std::chrono::seconds(40), "GET", cancel);
     if (!answer.connected) {
-        return {PollKind::NoSumma, {}};
+        return {PollKind::NoSumma, {}, {}};
     }
     return answer.body ? parsePollReply(answer.status, *answer.body) : PollReply{};
 }
@@ -267,10 +316,19 @@ void addCrop(JsonBuilder* builder, const PageCrop& crop) {
     json_builder_add_double_value(builder, crop.height);
     json_builder_end_object(builder);
 }
+
+/// The member "paginaId", that Summa gives back to open the page (ambitus/ReturnToPage.h)
+void addPageId(JsonBuilder* builder, const std::string& pageId) {
+    if (!pageId.empty()) {
+        json_builder_set_member_name(builder, "paginaId");
+        json_builder_add_string_value(builder, pageId.c_str());
+    }
+}
 }  // namespace
 
 auto pageAnswerJson(const std::string& requestId, const std::string& notebook, size_t page, const std::string& name,
-                    const std::string& png, const std::optional<PageCrop>& crop) -> std::string {
+                    const std::string& png, const std::optional<PageCrop>& crop, const std::string& pageId)
+        -> std::string {
     xoj::util::GObjectSPtr<JsonBuilder> builder(json_builder_new(), xoj::util::adopt);
     json_builder_begin_object(builder.get());
     json_builder_set_member_name(builder.get(), "pedido");
@@ -281,6 +339,7 @@ auto pageAnswerJson(const std::string& requestId, const std::string& notebook, s
     json_builder_add_int_value(builder.get(), static_cast<gint64>(page + 1));
     json_builder_set_member_name(builder.get(), "nome");
     json_builder_add_string_value(builder.get(), name.c_str());
+    addPageId(builder.get(), pageId);
     if (crop && !png.empty()) {
         addCrop(builder.get(), *crop);
     }
@@ -299,6 +358,32 @@ auto noPageAnswerJson(const std::string& requestId) -> std::string {
     json_builder_add_string_value(builder.get(), requestId.c_str());
     json_builder_set_member_name(builder.get(), "erro");
     json_builder_add_string_value(builder.get(), "sem-pagina");
+    json_builder_end_object(builder.get());
+    return jsonText(builder.get());
+}
+
+auto openAnswerJson(const std::string& requestId, const OpenResult& result) -> std::string {
+    xoj::util::GObjectSPtr<JsonBuilder> builder(json_builder_new(), xoj::util::adopt);
+    json_builder_begin_object(builder.get());
+    json_builder_set_member_name(builder.get(), "pedido");
+    json_builder_add_string_value(builder.get(), requestId.c_str());
+    if (result.error == OpenError::None) {
+        json_builder_set_member_name(builder.get(), "aberto");
+        json_builder_add_boolean_value(builder.get(), true);
+        json_builder_set_member_name(builder.get(), "caminho");
+        json_builder_add_string_value(builder.get(), char_cast(result.notebook.u8string().c_str()));
+        json_builder_set_member_name(builder.get(), "pagina");
+        json_builder_add_int_value(builder.get(), static_cast<gint64>(result.page + 1));
+        json_builder_set_member_name(builder.get(), "exata");
+        json_builder_add_boolean_value(builder.get(), result.exact);
+    } else {
+        const char* why = result.error == OpenError::BadRequest ? "pedido-invalido" :
+                          result.error == OpenError::NoNotebook ? "caderno-nao-encontrado" :
+                          result.error == OpenError::NoPage     ? "pagina-nao-encontrada" :
+                                                                  "nao-abriu";
+        json_builder_set_member_name(builder.get(), "erro");
+        json_builder_add_string_value(builder.get(), why);
+    }
     json_builder_end_object(builder.get());
     return jsonText(builder.get());
 }
@@ -377,7 +462,7 @@ auto parsePageReply(int status, const std::string& body) -> PageSend {
 }
 
 auto pageSendJson(const fs::path& notebook, size_t page, const std::string& name, const std::string& png,
-                  const std::optional<PageCrop>& crop) -> std::string {
+                  const std::optional<PageCrop>& crop, const std::string& pageId) -> std::string {
     xoj::util::GObjectSPtr<JsonBuilder> builder(json_builder_new(), xoj::util::adopt);
     json_builder_begin_object(builder.get());
     json_builder_set_member_name(builder.get(), "caminho");
@@ -387,6 +472,7 @@ auto pageSendJson(const fs::path& notebook, size_t page, const std::string& name
     json_builder_add_int_value(builder.get(), static_cast<gint64>(page + 1));
     json_builder_set_member_name(builder.get(), "nome");
     json_builder_add_string_value(builder.get(), name.c_str());
+    addPageId(builder.get(), pageId);
     if (crop && !png.empty()) {
         addCrop(builder.get(), *crop);
     }
@@ -401,19 +487,20 @@ auto pageSendJson(const fs::path& notebook, size_t page, const std::string& name
 }
 
 auto sendPageToSumma(const SummaBridge& bridge, const fs::path& notebook, size_t page, const std::string& name,
-                     const std::string& png, const std::optional<PageCrop>& crop, bool* cropSent) -> PageSend {
+                     const std::string& png, const std::optional<PageCrop>& crop, bool* cropSent,
+                     const std::string& pageId) -> PageSend {
     if (cropSent) {
         *cropSent = false;
     }
     auto answer = postBridge(bridge, "/mandar-pagina", "application/json",
-                             pageSendJson(notebook, page, name, png, crop), std::chrono::seconds(10));
+                             pageSendJson(notebook, page, name, png, crop, pageId), std::chrono::seconds(10));
     if (!answer.connected) {
         return PageSend::NoSumma;
     }
     auto result = answer.body ? parsePageReply(answer.status, *answer.body) : PageSend::Failed;
     if (result == PageSend::Failed && !png.empty() && answer.status == 400) {
         // a Summa from before the png field refuses the larger body: the path alone still works there (the whole page)
-        return sendPageToSumma(bridge, notebook, page, name, std::string(), std::nullopt, cropSent);
+        return sendPageToSumma(bridge, notebook, page, name, std::string(), std::nullopt, cropSent, pageId);
     }
     if (cropSent) {
         *cropSent = result == PageSend::Sent && crop && !png.empty();

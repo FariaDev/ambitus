@@ -95,6 +95,7 @@ private:
     void finalizeDocument() override;
     void addPage(double width, double height) override;
     void setPageMarks(std::string_view marks) override;
+    void setPageId(std::string_view id) override;
     void finalizePage() override;
     void addAudioAttachment(const fs::path& filename) override;
     void setBgName(const std::string& name) override;

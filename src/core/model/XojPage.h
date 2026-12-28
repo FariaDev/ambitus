@@ -87,6 +87,11 @@ public:
     unsigned getMarks() const { return marks; }
     void setMarks(unsigned marks) { this->marks = marks; }
 
+    /// Ambitus: the id that Summa gives back to come to this page (ambitus/ReturnToPage.h); empty until the page is
+    /// sent. A copy of the page is another page, so it starts without one.
+    const std::string& getAmbitusId() const { return ambitusId; }
+    void setAmbitusId(std::string id) { this->ambitusId = std::move(id); }
+
     /**
      * Copies this page an all it's contents to a new page
      */
@@ -94,6 +99,7 @@ public:
 
 private:
     unsigned marks = 0;
+    std::string ambitusId;
 
     /**
      * The Background image if any

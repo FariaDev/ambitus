@@ -24,4 +24,7 @@ void useSystemWindowButtons(GtkWindow* window, int barHeight, std::function<void
 /// Takes the system buttons off the window, or puts them back (while only the page is on screen)
 void setSystemButtonsHidden(GtkWindow* window, bool hidden);
 
+/// Brings the program in front of the others (gtk_window_present only orders the windows of the program)
+void bringAppForward();
+
 }  // namespace ambitus::macwindow

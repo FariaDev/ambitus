@@ -75,22 +75,16 @@ std::optional<std::string> renderPagePng(const fs::path& notebook, size_t page, 
 constexpr int PAGE_DPI = 120;
 
 /// What Summa's "Check" asks Ambitus for: the page on screen. Ambitus has no server, so it keeps a long-poll
-/// (GET /pedido-pagina, held by Summa for ~25 s) and Summa answers it when the person asks.
+/// (GET /pedido-pagina, held by Summa for ~25 s) and Summa answers it when the person asks. The poll says "sabe=abrir":
+/// Summa only asks to open a page (PollKind::Open) to an Ambitus that says so, since an older one would send the page.
 enum class PollKind {
     Request,  ///< Summa wants the page: PollReply::id says which request
+    Open,     ///< Summa wants a page opened here: PollReply::open says which
     Idle,     ///< nothing asked in the time; ask again at once
     NoSumma,  ///< nobody listens (Summa closed)
     Failed,   ///< anything else (old Summa without the route, token changed, replaced by another poll)
 };
-struct PollReply {
-    PollKind kind = PollKind::Failed;
-    std::string id;  ///< when kind is Request
-};
-/// The answer of the bridge to the long-poll (HTTP status and JSON body)
-PollReply parsePollReply(int status, const std::string& body);
-/// Holds the long-poll until Summa asks, or answers Idle (blocking: call it from a worker thread; cancel stops it)
-PollReply pollPageRequest(const SummaBridge& bridge, GCancellable* cancel);
-/// The part of a page that the PNG shows, in page points (the origin at the top left): the member "recorte" of the
+/// The part of a page that a PNG shows, in page points (the origin at the top left): the member "recorte" of the
 /// JSON, only when the picture is a part and not the whole page
 struct PageCrop {
     double x = 0;
@@ -98,11 +92,44 @@ struct PageCrop {
     double width = 0;
     double height = 0;
 };
+/// The page of a notebook that Summa asks to open (the member "abrir" of the answer to the long-poll)
+struct OpenRequest {
+    fs::path notebook;
+    size_t page = 0;             ///< 0-based here, 1-based on the wire
+    std::string pageId;          ///< as it went with the page; empty when Summa has none
+    std::optional<PageCrop> crop;  ///< the part that was sent; nothing for the whole page
+};
+struct PollReply {
+    PollKind kind = PollKind::Failed;
+    std::string id;                   ///< when kind is Request or Open
+    std::optional<OpenRequest> open;  ///< when kind is Open; nothing when what Summa asked makes no sense
+};
+/// Why a page was not opened
+enum class OpenError {
+    None,
+    BadRequest,  ///< the request makes no sense
+    NoNotebook,  ///< the notebook is not there, and no other of the library has the page
+    NoPage,      ///< the notebook is open, but it does not have the page
+    NotOpened,   ///< the notebook could not be opened
+};
+struct OpenResult {
+    OpenError error = OpenError::None;
+    fs::path notebook;  ///< the one opened: another one than asked when it was moved
+    size_t page = 0;
+    bool exact = true;  ///< false when the page that was sent is gone, and the one with its number was opened
+};
+/// The answer of the bridge to the long-poll (HTTP status and JSON body)
+PollReply parsePollReply(int status, const std::string& body);
+/// Holds the long-poll until Summa asks, or answers Idle (blocking: call it from a worker thread; cancel stops it)
+PollReply pollPageRequest(const SummaBridge& bridge, GCancellable* cancel);
 /// The JSON of POST /pagina-atual with the page: the notebook path is empty when it was never saved, the page is
 /// 0-based here and 1-based on the wire, the PNG goes in base64. A crop goes as "recorte" next to the PNG.
 std::string pageAnswerJson(const std::string& requestId, const std::string& notebook, size_t page,
                            const std::string& name, const std::string& png,
-                           const std::optional<PageCrop>& crop = std::nullopt);
+                           const std::optional<PageCrop>& crop = std::nullopt,
+                           const std::string& pageId = std::string());
+/// The JSON of POST /pagina-atual after a page was opened, or could not be
+std::string openAnswerJson(const std::string& requestId, const OpenResult& result);
 /// The JSON of POST /pagina-atual when there is no document to show
 std::string noPageAnswerJson(const std::string& requestId);
 /// Sends the answer (blocking: worker thread); true when Summa took it
@@ -125,14 +152,15 @@ PageSend parsePageReply(int status, const std::string& body);
 /// The JSON of POST /mandar-pagina: the page is 0-based here and 1-based on the wire; the PNG (in base64) only when
 /// there is one, and the crop ("recorte") only with that PNG
 std::string pageSendJson(const fs::path& notebook, size_t page, const std::string& name, const std::string& png,
-                         const std::optional<PageCrop>& crop = std::nullopt);
+                         const std::optional<PageCrop>& crop = std::nullopt,
+                         const std::string& pageId = std::string());
 /// Sends a page (0-based) of a saved notebook to the side chat of Summa, with the PNG drawn from memory when given
 /// (the tutor sees it as an image and reads the notebook again by the path). Blocking, but Summa answers at once.
 /// `cropSent` (when given) tells whether the PNG went as the part `crop`: an old Summa that refuses the PNG gets the
 /// path alone, the whole page, and then it is false.
 PageSend sendPageToSumma(const SummaBridge& bridge, const fs::path& notebook, size_t page, const std::string& name,
                          const std::string& png = std::string(), const std::optional<PageCrop>& crop = std::nullopt,
-                         bool* cropSent = nullptr);
+                         bool* cropSent = nullptr, const std::string& pageId = std::string());
 
 /// What a run of readInk did
 struct InkRun {

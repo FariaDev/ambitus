@@ -323,7 +323,7 @@ TEST(InkReader, theLongPollIsAGetWithTheTokenAndNoBody) {
     EXPECT_EQ(reply.id, "0123456789abcd");
     fake.thread.join();
     fake.thread = std::thread([] {});
-    EXPECT_NE(fake.request.find("GET /pedido-pagina HTTP/1.0\r\n"), std::string::npos);
+    EXPECT_NE(fake.request.find("GET /pedido-pagina?sabe=abrir HTTP/1.0\r\n"), std::string::npos);
     EXPECT_NE(fake.request.find("x-summa-token: segredo\r\n"), std::string::npos);
     EXPECT_EQ(fake.request.find("Content-Type"), std::string::npos);
 }

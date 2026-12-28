@@ -34,6 +34,8 @@ struct FlightFrame {
 /// `t` from 0 to 1
 FlightFrame openingFrame(const FlightRect& cover, const FlightRect& page, double t);
 FlightFrame sendingFrame(const FlightRect& piece, const FlightRect& button, double t);
+/// How much of the pointing is there: it comes fast, stays and goes
+double pointingStrength(double t);
 
 class Flight {
 public:
@@ -54,11 +56,16 @@ public:
     /// The piece (its picture, taken over) comes off the page and goes to the button
     void send(cairo_surface_t* picture, FlightRect piece, FlightRect button);
 
+    /// The rest of the window goes a little darker for a moment, around the piece. `piece` is asked for at each frame,
+    /// so it follows the page. Without movement it comes and goes at once.
+    void point(std::function<std::optional<FlightRect>()> piece);
+
 private:
     void start(cairo_surface_t* picture, FlightRect from, gint64 length);
     void stop();
     FlightFrame frame() const;
 
+    void drawPointing(GtkWidget* w, cairo_t* cr) const;
     static gboolean onDraw(GtkWidget* w, cairo_t* cr, Flight* self);
     static gboolean onTick(GtkWidget* w, GdkFrameClock* clock, gpointer data);
 
@@ -70,6 +77,7 @@ private:
     gint64 length = 0;
     double t = 0;
     bool opening = false;
+    bool pointing = false;
     FlightRect from;
     FlightRect to;
     std::function<std::optional<FlightRect>()> page;

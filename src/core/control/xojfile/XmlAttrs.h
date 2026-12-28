@@ -26,6 +26,7 @@ constexpr auto FILEVERSION_STR = u8"fileversion";
 constexpr auto WIDTH_STR = u8"width";  // also in stroke
 constexpr auto HEIGHT_STR = u8"height";
 constexpr auto AMBITUS_MARK_STR = u8"ambitusMark";  // Ambitus: Xournal++ ignores it
+constexpr auto AMBITUS_PAGE_STR = u8"ambitusPage";  // Ambitus: the id of the page, Xournal++ ignores it
 
 // background
 constexpr auto NAME_STR = u8"name";  // also in layer
