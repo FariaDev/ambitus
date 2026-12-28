@@ -82,6 +82,28 @@
                 <attribute name="label" translatable="yes">Duplicate</attribute>
                 <attribute name="action">win.duplicate-page</attribute>
             </item>
+            <item>
+                <attribute name="label" translatable="yes">New page: summary</attribute>
+                <attribute name="action">win.new-page-from-template</attribute>
+                <attribute name="target" type="t">0</attribute> <!-- ambitus::templates::Template::SUMMARY -->
+            </item>
+            <item>
+                <attribute name="label" translatable="yes">New page: list of exercises</attribute>
+                <attribute name="action">win.new-page-from-template</attribute>
+                <attribute name="target" type="t">1</attribute> <!-- ambitus::templates::Template::EXERCISES -->
+            </item>
+        </section>
+        <section>
+            <item>
+                <attribute name="label" translatable="yes">Mark page: question</attribute>
+                <attribute name="action">win.mark-page</attribute>
+                <attribute name="target" type="t">1</attribute> <!-- ambitus::marks::QUESTION -->
+            </item>
+            <item>
+                <attribute name="label" translatable="yes">Mark page: in the exam</attribute>
+                <attribute name="action">win.mark-page</attribute>
+                <attribute name="target" type="t">2</attribute> <!-- ambitus::marks::EXAM -->
+            </item>
         </section>
         <section>
             <item>

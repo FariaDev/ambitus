@@ -18,6 +18,7 @@ struct ToolKey {
 constexpr ToolKey TOOL_KEYS[] = {
         {GDK_KEY_p, TOOL_PEN},           {GDK_KEY_m, TOOL_HIGHLIGHTER}, {GDK_KEY_e, TOOL_ERASER},
         {GDK_KEY_s, TOOL_SELECT_REGION}, {GDK_KEY_t, TOOL_TEXT},        {GDK_KEY_x, TOOL_LATEX},
+        {GDK_KEY_f, TOOL_TAPE},
 };
 }  // namespace
 

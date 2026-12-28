@@ -52,6 +52,11 @@ auto InputHandler::createStroke(Control* control) -> std::unique_ptr<Stroke> {
         s->setToolType(StrokeTool::PEN);
     } else if (h->getToolType() == TOOL_LASER_POINTER_HIGHLIGHTER) {
         s->setToolType(StrokeTool::HIGHLIGHTER);
+    } else if (h->getToolType() == TOOL_TAPE) {
+        s->setToolType(StrokeTool::HIGHLIGHTER);
+        s->setTape(true);
+        s->setFill(-1);
+        s->setStrokeCapStyle(StrokeCapStyle::BUTT);
     }
 
     return s;

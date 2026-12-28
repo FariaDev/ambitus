@@ -72,6 +72,7 @@ void exportImg(Document* doc, fs::path outfile, const char* range, const char* l
     }
 
     imgExport.setLayerRange(layerRange);
+    imgExport.setSeeThroughTapes(true);  // the tutor of Summa reads the pages with this
 
     imgExport.exportGraphics(&progress);
 

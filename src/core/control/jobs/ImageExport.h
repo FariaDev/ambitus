@@ -73,7 +73,12 @@ public:
      */
     void setLayerRange(const char* str);
 
+    /// Ambitus: draw what is under the study tapes too
+    void setSeeThroughTapes(bool seeThrough) { this->seeThroughTapes = seeThrough; }
+
 private:
+    bool seeThroughTapes = false;
+
     /**
      * @brief Create Cairo surface for a given page
      * @param width the width of the page being exported

@@ -170,6 +170,9 @@ public:  // event handler
     /// Ambitus: a stroke or another tool is being drawn on this page (its coordinates must not change meanwhile)
     bool isInputActive() const { return inputHandler != nullptr; }
 
+    /// Ambitus: reveals or covers the study tape at this place of the page. False if there is none
+    bool toggleTape(double x, double y);
+
     /**
      * This event fires after onButtonPressEvent and also
      * if no input sequence is actively running and a stylus button was pressed
@@ -195,6 +198,15 @@ public:  // listener
     void elementsChanged(const std::vector<const Element*>& elements, const Range& range) override;
 
 private:
+    /// Ambitus: a tool went down at this place of the page; true if a study tape there took the press
+    bool pressOnTape(double x, double y);
+    void releaseOnTape(double x, double y);
+    struct TapePress {
+        double x, y;                      ///< On the page
+        xoj::util::Point<double> scroll;  ///< Where the pages were
+    };
+    std::optional<TapePress> tapePress;  ///< To be revealed or covered if it turns out to be a tap
+
     void startText(double x, double y);
 
     void startLink();

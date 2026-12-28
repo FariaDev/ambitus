@@ -271,6 +271,10 @@ void XmlParser::parsePageTag(const XmlParserHelper::AttributeMap& attributeMap) 
     const auto height = XmlParserHelper::getAttribMandatory<double>(xoj::xml_attrs::HEIGHT_STR, attributeMap);
 
     this->builder.addPage(width, height);
+    if (const auto marks =
+                XmlParserHelper::getAttrib<std::string_view>(xoj::xml_attrs::AMBITUS_MARK_STR, attributeMap)) {
+        this->builder.setPageMarks(*marks);
+    }
 }
 
 void XmlParser::parseAudioTag(const XmlParserHelper::AttributeMap& attributeMap) {
@@ -436,6 +440,9 @@ void XmlParser::parseStrokeTag(const XmlParserHelper::AttributeMap& attributeMap
     // forward data to builder
     this->builder.addStroke(tool, color, width, fill, capStyle, lineStyle, std::move(this->tempFilename),
                             this->tempTimestamp);
+    if (XmlParserHelper::getAttribMandatory<bool>(xoj::xml_attrs::AMBITUS_TAPE_STR, attributeMap, false, false)) {
+        this->builder.setStrokeTape();
+    }
 
     // Reset timestamp, filename was already moved from
     this->tempTimestamp = 0;

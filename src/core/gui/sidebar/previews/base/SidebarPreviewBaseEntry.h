@@ -51,6 +51,10 @@ public:
     virtual int getWidth() const;
     virtual int getHeight() const;
 
+    /// Ambitus: a miniature that the filter of the marks leaves out takes no place in the column
+    void setShown(bool shown);
+    bool isShown() const { return shown; }
+
     virtual void setSelected(bool selected);
 
     virtual void repaint();
@@ -75,6 +79,7 @@ protected:
      * If this page is currently selected
      */
     bool selected = false;
+    bool shown = true;
 
     int imageWidth;
     int imageHeight;

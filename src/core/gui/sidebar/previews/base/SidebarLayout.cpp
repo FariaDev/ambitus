@@ -82,6 +82,9 @@ void SidebarLayout::layout(SidebarPreviewBase* sidebar) {
     GtkFixed* w = sidebar->miniaturesContainer.get();
 
     for (auto& p: sidebar->previews) {
+        if (!p->isShown()) {
+            continue;
+        }
         if (row.isSpaceFor(p.get())) {
             row.add(p.get());
         } else {

@@ -43,6 +43,8 @@ public:
     virtual void addDocument(std::u8string creator, int fileVersion) = 0;
     virtual void finalizeDocument() = 0;
     virtual void addPage(double width, double height) = 0;
+    /// Ambitus: the bookmarks of the page just added, as ambitus::marks::serialize writes them
+    virtual void setPageMarks(std::string_view) {}
     virtual void finalizePage() = 0;
     virtual void addAudioAttachment(const fs::path& filename) = 0;
     virtual void setBgName(const std::string& name) = 0;
@@ -55,6 +57,8 @@ public:
     virtual void finalizeLayer() = 0;
     virtual void addStroke(StrokeTool tool, Color color, double width, int fill, StrokeCapStyle capStyle,
                            const LineStyle& lineStyle, fs::path filename, size_t timestamp) = 0;
+    /// Ambitus: the stroke just added is a study tape
+    virtual void setStrokeTape() {}
     virtual void setStrokePoints(std::vector<Point> pointVector, bool hasPressure) = 0;
     virtual void finalizeStroke() = 0;
     virtual void addText(std::string font, double size, xoj::util::Matrix matrix, Color color,

@@ -94,6 +94,7 @@ private:
     void addDocument(std::u8string creator, int fileVersion) override;
     void finalizeDocument() override;
     void addPage(double width, double height) override;
+    void setPageMarks(std::string_view marks) override;
     void finalizePage() override;
     void addAudioAttachment(const fs::path& filename) override;
     void setBgName(const std::string& name) override;
@@ -106,6 +107,7 @@ private:
     void finalizeLayer() override;
     void addStroke(StrokeTool tool, Color color, double width, int fill, StrokeCapStyle capStyle,
                    const LineStyle& lineStyle, fs::path filename, size_t timestamp) override;
+    void setStrokeTape() override;
     void setStrokePoints(std::vector<Point> pointVector, bool hasPressure) override;
     void finalizeStroke() override;
     void addText(std::string font, double size, xoj::util::Matrix matrix, Color color, std::optional<double> wrap,

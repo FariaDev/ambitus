@@ -8,6 +8,7 @@
 #include <gdk-pixbuf/gdk-pixbuf.h>  // for gdk_pixbuf_save
 #include <glib.h>                   // for g_free, g_strdup_printf
 
+#include "ambitus/PageMarks.h"
 #include "control/pagetype/PageTypeHandler.h"  // for PageTypeHandler
 #include "control/xml/XmlImageNode.h"          // for XmlImageNode
 #include "control/xml/XmlNode.h"               // for XmlNode
@@ -159,6 +160,10 @@ void SaveHandler::visitStrokeExtended(XmlPointNode* stroke, const Stroke* s) {
 
     stroke->setAttrib(xoj::xml_attrs::CAPSTYLE_STR, StrokeCapStyle::NAMES[capStyle]);
 
+    if (s->isTape()) {
+        stroke->setAttrib(xoj::xml_attrs::AMBITUS_TAPE_STR, xoj::xml_values::TRUE_STR);
+    }
+
     if (s->getLineStyle().hasDashes()) {
         stroke->setAttrib(xoj::xml_attrs::STYLE_STR, StrokeStyle::formatStyle(s->getLineStyle()));
     }
@@ -288,6 +293,9 @@ void SaveHandler::visitPage(XmlNode* root, ConstPageRef p, const Document* doc, 
     root->addChild(page);
     page->setAttrib(xoj::xml_attrs::WIDTH_STR, p->getWidth());
     page->setAttrib(xoj::xml_attrs::HEIGHT_STR, p->getHeight());
+    if (p->getMarks()) {
+        page->setAttrib(xoj::xml_attrs::AMBITUS_MARK_STR, ambitus::marks::serialize(p->getMarks()));
+    }
 
     auto* background = new XmlNode(TAG_NAMES[TagType::BACKGROUND]);
     page->addChild(background);

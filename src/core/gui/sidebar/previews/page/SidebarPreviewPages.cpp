@@ -7,6 +7,8 @@
 
 #include <glib-object.h>  // for g_obj...
 
+#include "ambitus/PageMarks.h"
+#include "ambitus/ScreenReader.h"
 #include "control/Control.h"                                    // for Control
 #include "control/settings/Settings.h"                          // for Settings
 #include "gui/MainWindow.h"                                     // for MainWindow
@@ -49,10 +51,93 @@ SidebarPreviewPages::SidebarPreviewPages(Control* control):
     gtk_widget_set_no_show_all(tile, true);
     gtk_widget_set_visible(tile, false);
     gtk_fixed_put(this->miniaturesContainer.get(), tile, 0, 0);
+    makeMarksFilter();
     this->endWidget = tile;  // the miniatures container owns it from now on
 }
 
 SidebarPreviewPages::~SidebarPreviewPages() = default;
+
+void SidebarPreviewPages::makeMarksFilter() {
+    marksFilter = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+    gtk_style_context_add_class(gtk_widget_get_style_context(marksFilter), "amb-marks-filter");
+    for (auto mark: ambitus::marks::ALL) {
+        GtkWidget* b = gtk_toggle_button_new();
+        gtk_style_context_add_class(gtk_widget_get_style_context(b), "amb-mark");
+        gtk_widget_set_can_focus(b, false);
+        GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+        GtkWidget* ribbon = gtk_drawing_area_new();
+        gtk_widget_set_size_request(ribbon, static_cast<int>(ambitus::marks::RIBBON_WIDTH),
+                                    static_cast<int>(ambitus::marks::RIBBON_HEIGHT));
+        g_signal_connect(ribbon, "draw", G_CALLBACK(+[](GtkWidget*, cairo_t* cr, gpointer mark) -> gboolean {
+                             ambitus::marks::draw(cr, GPOINTER_TO_UINT(mark), ambitus::marks::RIBBON_WIDTH, 0);
+                             return true;
+                         }),
+                         GUINT_TO_POINTER(mark));
+        gtk_box_pack_start(GTK_BOX(row), ribbon, false, false, 0);
+        gtk_box_pack_start(GTK_BOX(row), gtk_label_new(""), false, false, 0);
+        gtk_widget_set_halign(row, GTK_ALIGN_CENTER);
+        gtk_container_add(GTK_CONTAINER(b), row);
+        gtk_widget_show_all(b);
+        g_object_set_data(G_OBJECT(b), "amb-count", g_list_nth_data(gtk_container_get_children(GTK_CONTAINER(row)), 1));
+        g_signal_connect(b, "toggled", G_CALLBACK(+[](GtkToggleButton* b, gpointer d) {
+                             auto* self = static_cast<SidebarPreviewPages*>(d);
+                             if (self->syncingMarks) {
+                                 return;
+                             }
+                             for (auto const& [mark, button]: self->marksButtons) {
+                                 if (button == GTK_WIDGET(b)) {
+                                     self->marksShown = gtk_toggle_button_get_active(b) ? mark : 0;
+                                 }
+                             }
+                             self->applyMarksFilter();
+                             self->layout();
+                         }),
+                         this);
+        gtk_box_pack_start(GTK_BOX(marksFilter), b, true, true, 0);
+        marksButtons.emplace_back(mark, b);
+    }
+    gtk_widget_set_no_show_all(marksFilter, true);
+    gtk_box_pack_start(GTK_BOX(this->mainBox.get()), marksFilter, false, false, 0);
+    gtk_box_reorder_child(GTK_BOX(this->mainBox.get()), marksFilter, 0);
+}
+
+bool SidebarPreviewPages::applyMarksFilter() {
+    unsigned any = 0;
+    for (auto& p: this->previews) {
+        any |= static_cast<SidebarPreviewPageEntry*>(p.get())->getMarks();
+    }
+    marksShown &= any;  // the last page with the mark lost it: every page comes back
+
+    syncingMarks = true;
+    for (auto const& [mark, button]: marksButtons) {
+        size_t count = 0;
+        for (auto& p: this->previews) {
+            count += (static_cast<SidebarPreviewPageEntry*>(p.get())->getMarks() & mark) != 0;
+        }
+        gtk_label_set_text(GTK_LABEL(g_object_get_data(G_OBJECT(button), "amb-count")), std::to_string(count).c_str());
+        const std::string tip =
+                FS(_F("Only the pages marked “{1}”") % ambitus::marks::name(static_cast<ambitus::marks::Mark>(mark)));
+        gtk_widget_set_tooltip_text(button, tip.c_str());
+        ambitus::screenreader::name(button, tip.c_str());
+        gtk_widget_set_visible(button, count > 0);
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(button), marksShown & mark);
+    }
+    syncingMarks = false;
+    gtk_widget_set_visible(marksFilter, any != 0);
+
+    bool changed = false;
+    for (auto& p: this->previews) {
+        const bool shown = !marksShown || (static_cast<SidebarPreviewPageEntry*>(p.get())->getMarks() & marksShown);
+        if (shown != p->isShown()) {
+            p->setShown(shown);
+            changed = true;
+        }
+    }
+    if (endWidget) {
+        gtk_widget_set_visible(endWidget, pagesColumn && !marksShown);
+    }
+    return changed;
+}
 
 void SidebarPreviewPages::enableSidebar() {
     SidebarPreviewBase::enableSidebar();
@@ -71,6 +156,7 @@ void SidebarPreviewPages::setPagesColumn(bool column) {
     }
     setContextMenu(column ? COLUMN_MENU_ID : MENU_ID, column ? "win.delete-page" : nullptr);
     gtk_widget_set_visible(endWidget, column);
+    marksShown = 0;
 
     // the size of the miniatures depends on the numbers below them: they are made again
     selectedEntry = npos;
@@ -102,6 +188,7 @@ void SidebarPreviewPages::updatePreviews() {
     }
     doc->unlock_shared();
 
+    applyMarksFilter();
     layout();
 }
 
@@ -123,6 +210,9 @@ void SidebarPreviewPages::pageChanged(size_t page) {
 
     auto& p = this->previews[page];
     p->repaint();
+    if (applyMarksFilter()) {
+        layout();
+    }
 }
 
 void SidebarPreviewPages::pageDeleted(size_t page) {
@@ -137,6 +227,7 @@ void SidebarPreviewPages::pageDeleted(size_t page) {
 
     updateIndices();
 
+    applyMarksFilter();
     layout();
 }
 
@@ -154,6 +245,7 @@ void SidebarPreviewPages::pageInserted(size_t page) {
 
     updateIndices();
 
+    applyMarksFilter();
     layout();
 }
 

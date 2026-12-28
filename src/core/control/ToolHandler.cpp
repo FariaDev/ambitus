@@ -9,6 +9,7 @@
 
 #include <glib.h>  // for g_warning, g_error
 
+#include "ambitus/Tape.h"
 #include "control/Tool.h"  // for Tool, Tool::toolSizes
 #include "control/actions/ActionDatabase.h"
 #include "control/settings/Settings.h"  // for SElement, Settings
@@ -144,6 +145,14 @@ void ToolHandler::initTools() {
             std::make_unique<Tool>("laserPointerHighlighter", TOOL_LASER_POINTER_HIGHLIGHTER, Colors::red, thickness);
 
     tools[TOOL_LINK - TOOL_PEN] = std::make_unique<Tool>("link", TOOL_LINK, Colors::black, std::nullopt);
+
+    // Ambitus: the lines of the ruled paper are 24 pt apart, so the medium tape covers one line of writing
+    thickness[TOOL_SIZE_VERY_FINE] = 12;
+    thickness[TOOL_SIZE_FINE] = 18;
+    thickness[TOOL_SIZE_MEDIUM] = 26;
+    thickness[TOOL_SIZE_THICK] = 48;
+    thickness[TOOL_SIZE_VERY_THICK] = 96;
+    tools[TOOL_TAPE - TOOL_PEN] = std::make_unique<Tool>("tape", TOOL_TAPE, ambitus::tape::DEFAULT_COLOR, thickness);
 
     this->toolbarSelectedTool = &getTool(TOOL_PEN);
     this->activeTool = &getTool(TOOL_PEN);
@@ -655,7 +664,8 @@ auto ToolHandler::isSinglePageTool() const -> bool {
            toolType == TOOL_SELECT_MULTILAYER_REGION || toolType == TOOL_SELECT_OBJECT || toolType == TOOL_DRAW_RECT ||
            toolType == TOOL_DRAW_ELLIPSE || toolType == TOOL_DRAW_COORDINATE_SYSTEM || toolType == TOOL_DRAW_ARROW ||
            toolType == TOOL_DRAW_DOUBLE_ARROW || toolType == TOOL_FLOATING_TOOLBOX || toolType == TOOL_DRAW_SPLINE ||
-           toolType == TOOL_SELECT_PDF_TEXT_LINEAR || toolType == TOOL_SELECT_PDF_TEXT_RECT || toolType == TOOL_LINK;
+           toolType == TOOL_SELECT_PDF_TEXT_LINEAR || toolType == TOOL_SELECT_PDF_TEXT_RECT || toolType == TOOL_LINK ||
+           toolType == TOOL_TAPE;
 }
 
 auto ToolHandler::acceptsOutOfPageEvents() const -> bool {

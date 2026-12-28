@@ -28,11 +28,17 @@ void LayerView::draw(const Context& ctx) const {
     double maxY;
     cairo_clip_extents(ctx.cr, &minX, &minY, &maxX, &maxY);
 
-    auto drawPass = [&](bool inkPass) {
+    enum class Pass { REST, INK, TAPES };
+    auto passOf = [](const Element* e) {
+        if (e->getType() != ELEMENT_STROKE) {
+            return Pass::REST;
+        }
+        const auto* s = static_cast<const Stroke*>(e);
+        return s->isTape() ? Pass::TAPES : s->getToolType() != StrokeTool::HIGHLIGHTER ? Pass::INK : Pass::REST;
+    };
+    auto drawPass = [&](Pass pass) {
         for (auto const& e: layer->getElementsView()) {
-            const bool isInk = e->getType() == ELEMENT_STROKE &&
-                               static_cast<const Stroke*>(e)->getToolType() != StrokeTool::HIGHLIGHTER;
-            if (isInk != inkPass) {
+            if (passOf(e) != pass) {
                 continue;
             }
 
@@ -55,8 +61,9 @@ void LayerView::draw(const Context& ctx) const {
 
     // Ambitus: within a layer, the pen strokes are painted last, so the ink is always on top of the highlighter.
     // Images, texts and formulas keep their place among the highlighter strokes: a highlighter over an image stays
-    // visible. The document order is unchanged; only the painting order is.
-    drawPass(false);
-    drawPass(true);
+    // visible. The study tapes cover everything. The document order is unchanged; only the painting order is.
+    drawPass(Pass::REST);
+    drawPass(Pass::INK);
+    drawPass(Pass::TAPES);
     IF_DEBUG_REPAINT(g_message("DBG:LayerView::draw: draw %i / not draw %i", drawn, notDrawn););
 }

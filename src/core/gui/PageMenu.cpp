@@ -5,7 +5,10 @@
 #include <utility>
 #include <vector>
 
+#include "ambitus/PageMarks.h"
+#include "ambitus/PageTemplates.h"
 #include "ambitus/SendPage.h"
+#include "ambitus/Tape.h"
 #include "control/Control.h"
 #include "control/ToolEnums.h"
 #include "control/pagetype/PageTypeHandler.h"
@@ -98,6 +101,27 @@ void PageMenu::open(const InputEvent& e) {
         menu.addSubmenuItem(box, "xopp-square", C_("Page menu", "Paper of this page"), [this](GtkWidget* sub) {
             addPapers(control, menu, sub);
         });
+        menu.addSubmenuItem(
+                box, "xopp-page-template", C_("Page menu", "New page from a template"), [this](GtkWidget* sub) {
+                    for (auto t: templates::ALL) {
+                        menu.addItem(sub, t == templates::Template::SUMMARY ? "xopp-page-template" : "xopp-list-checks",
+                                     templates::name(t), "new-page-from-template",
+                                     g_variant_new_uint64(static_cast<uint64_t>(t)));
+                    }
+                });
+        menu.addSubmenuItem(box, "xopp-bookmark", C_("Page menu", "Mark this page"), [this](GtkWidget* sub) {
+            const unsigned marks = control->getCurrentPage()->getMarks();
+            for (auto mark: marks::ALL) {
+                menu.addItem(sub, marks & mark ? "xopp-check" : nullptr, marks::name(mark), "mark-page",
+                             g_variant_new_uint64(mark));
+            }
+        });
+        if (const auto tapes = tape::count(control->getDocument()); tapes.covering + tapes.revealed > 0) {
+            menu.addItem(
+                    box, "xopp-eye",
+                    tapes.covering > 0 ? C_("Page menu", "Reveal every tape") : C_("Page menu", "Cover every tape"),
+                    "toggle-tapes", nullptr);
+        }
         menu.addItem(box, "xopp-vertical-space", C_("Page menu", "Open space"), "select-tool",
                      makeGVariant(TOOL_VERTICAL_SPACE));
         menu.addSeparator(box);

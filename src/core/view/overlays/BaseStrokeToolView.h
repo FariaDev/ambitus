@@ -43,6 +43,7 @@ protected:
     /**
      * @brief All that's required to draw a stroke in cairo
      */
+    const cairo_line_cap_t capStyle;
     const cairo_operator_t cairoOp;
     const Color strokeColor;
     const LineStyle lineStyle;

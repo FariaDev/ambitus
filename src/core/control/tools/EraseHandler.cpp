@@ -7,6 +7,7 @@
 #include <gdk/gdk.h>  // for GdkRectangle
 #include <glib.h>     // for gint
 
+#include "ambitus/Tape.h"
 #include "control/ToolEnums.h"            // for ERASER_TYPE_DELETE_STROKE
 #include "control/ToolHandler.h"          // for ToolHandler
 #include "gui/LegacyRedrawable.h"         // for Redrawable
@@ -44,6 +45,11 @@ EraseHandler::~EraseHandler() {
  * Handle eraser event: "Delete Stroke" and "Standard", Whiteout is not handled here
  */
 void EraseHandler::erase(double x, double y) {
+    // Ambitus: what is under a study tape is safe until the tape is revealed
+    if (const Stroke* t = ambitus::tape::at(*page, x, y); t && !t->isRevealed()) {
+        return;
+    }
+
     this->halfEraserSize = this->handler->getThickness();
     xoj::util::Rectangle<double> eraserRect(x - halfEraserSize, y - halfEraserSize, 2 * halfEraserSize,
                                             2 * halfEraserSize);
@@ -54,7 +60,10 @@ void EraseHandler::erase(double x, double y) {
 
     for (Element* e: xoj::refElementContainer(l->getElements())) {
         if (e->getType() == ELEMENT_STROKE && e->getBoundingBox().intersects(eraserRect)) {
-            eraseStroke(l, dynamic_cast<Stroke*>(e), x, y, rerenderRange);
+            auto* s = dynamic_cast<Stroke*>(e);
+            if (!s->isTape()) {
+                eraseStroke(l, s, x, y, rerenderRange);
+            }
         }
     }
 

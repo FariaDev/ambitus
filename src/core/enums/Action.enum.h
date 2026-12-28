@@ -52,6 +52,9 @@ enum class Action : size_t {
     COPY_PAGE_AS_IMAGE,        ///< Ambitus: the page on screen to the clipboard, as a PNG
     COMMAND_PALETTE,           ///< Ambitus: find a command of the menu by name and run it
     OPEN_BESIDE,               ///< Ambitus: the palette to put a notebook beside the one in the window
+    TOGGLE_TAPES,              ///< Ambitus: reveal every study tape of the notebook, or cover them all
+    MARK_PAGE,                 ///< Ambitus: put or take a mark (ambitus::marks::Mark) on the page on screen
+    NEW_PAGE_FROM_TEMPLATE,    ///< Ambitus: a page after this one, from an ambitus::templates::Template
     EARLIER_VERSIONS,          ///< Ambitus: the copies kept before each save of the notebook
 
     // Menu edit

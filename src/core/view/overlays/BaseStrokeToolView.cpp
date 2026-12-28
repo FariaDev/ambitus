@@ -14,7 +14,9 @@ using namespace xoj::view;
 
 BaseStrokeToolView::BaseStrokeToolView(Repaintable* parent, const Stroke& stroke):
         ToolView(parent),
-        cairoOp(stroke.getToolType() == StrokeTool::HIGHLIGHTER ? CAIRO_OPERATOR_MULTIPLY : CAIRO_OPERATOR_OVER),
+        capStyle(stroke.isTape() ? CAIRO_LINE_CAP_BUTT : CAIRO_LINE_CAP_ROUND),
+        cairoOp(stroke.getToolType() == StrokeTool::HIGHLIGHTER && !stroke.isTape() ? CAIRO_OPERATOR_MULTIPLY :
+                                                                                      CAIRO_OPERATOR_OVER),
         strokeColor(strokeColorWithAlpha(stroke)),
         lineStyle(stroke.getLineStyle()),
         strokeWidth(stroke.getWidth()) {}
@@ -23,7 +25,9 @@ BaseStrokeToolView::~BaseStrokeToolView() noexcept = default;
 
 Color BaseStrokeToolView::strokeColorWithAlpha(const Stroke& s) {
     Color c = s.getColor();
-    if (s.getToolType() == StrokeTool::HIGHLIGHTER) {
+    if (s.isTape()) {
+        c.alpha = 200U;  // while it is being laid, what it covers can still be seen
+    } else if (s.getToolType() == StrokeTool::HIGHLIGHTER) {
         c.alpha = s.getFill() == -1 ? 120U : static_cast<uint8_t>(s.getFill());
     } else {
         c.alpha = 255U;
@@ -52,7 +56,7 @@ auto BaseStrokeToolView::createMask(cairo_t* tgtcr) const -> Mask {
 
     cairo_set_source_rgba(cr, 1, 1, 1, 1);
     cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
-    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    cairo_set_line_cap(cr, this->capStyle);
     cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
     return mask;
 }

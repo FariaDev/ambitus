@@ -10,7 +10,10 @@
 
 #include "ambitus/ConvertInk.h"
 #include "ambitus/CopyPage.h"
+#include "ambitus/PageMarks.h"
+#include "ambitus/PageTemplates.h"
 #include "ambitus/SendPage.h"
+#include "ambitus/Tape.h"
 #include "control/AudioController.h"
 #include "control/Control.h"
 #include "control/NavigationHistory.h"
@@ -144,6 +147,27 @@ struct ActionProperties<Action::SEND_OTHER_PART_TO_SUMMA> {
 template <>
 struct ActionProperties<Action::CONVERT_TO_TEXT> {
     static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ambitus::convertSelectionToText(ctrl); }
+};
+
+template <>
+struct ActionProperties<Action::TOGGLE_TAPES> {
+    static void callback(GSimpleAction*, GVariant*, Control* ctrl) { ambitus::tape::toggleAll(ctrl); }
+};
+
+template <>
+struct ActionProperties<Action::MARK_PAGE> {
+    using parameter_type = uint64_t;
+    static void callback(GSimpleAction*, GVariant* p, Control* ctrl) {
+        ambitus::marks::toggle(ctrl, static_cast<unsigned>(g_variant_get_uint64(p)));
+    }
+};
+
+template <>
+struct ActionProperties<Action::NEW_PAGE_FROM_TEMPLATE> {
+    using parameter_type = uint64_t;
+    static void callback(GSimpleAction*, GVariant* p, Control* ctrl) {
+        ambitus::templates::insertAfterCurrent(ctrl, g_variant_get_uint64(p));
+    }
 };
 
 template <>

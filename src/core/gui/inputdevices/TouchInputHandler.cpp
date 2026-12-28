@@ -6,14 +6,16 @@
 
 #include <cmath>  // for abs
 
-#include "control/Control.h"                        // for Control
-#include "control/settings/Settings.h"              // for Settings
-#include "control/zoom/ZoomControl.h"               // for ZoomControl
-#include "gui/Layout.h"                             // for Layout
-#include "gui/MainWindow.h"                         // for MainWindow
+#include "control/Control.h"            // for Control
+#include "control/settings/Settings.h"  // for Settings
+#include "control/zoom/ZoomControl.h"   // for ZoomControl
+#include "gui/Layout.h"                 // for Layout
+#include "gui/MainWindow.h"             // for MainWindow
+#include "gui/PageView.h"
 #include "gui/XournalView.h"                        // for XournalView
 #include "gui/inputdevices/AbstractInputHandler.h"  // for AbstractInputHandler
 #include "gui/inputdevices/InputEvents.h"           // for InputEvent, BUTTO...
+#include "gui/inputdevices/PositionInputData.h"
 
 #include "InputContext.h"  // for InputContext
 
@@ -46,7 +48,10 @@ auto TouchInputHandler::handleImpl(InputEvent const& event) -> bool {
                     primarySequence = event.sequence;
                 }
                 sequenceStart(event);
-                if (secondarySequence) {
+                tapStart.reset();
+                if (!secondarySequence) {
+                    tapStart = Tap{event.absolute, event.timestamp};
+                } else {
                     startZoomReady = true;
                 }
             }
@@ -80,6 +85,7 @@ auto TouchInputHandler::handleImpl(InputEvent const& event) -> bool {
     }
 
     if (event.type == BUTTON_RELEASE_EVENT) {
+        tapTape(event);
         if (zooming && primarySequence && secondarySequence &&
             (event.sequence == primarySequence || event.sequence == secondarySequence)) {
             zoomEnd();
@@ -102,6 +108,20 @@ auto TouchInputHandler::handleImpl(InputEvent const& event) -> bool {
     }
 
     return false;
+}
+
+/// Ambitus: a tap of one finger reveals a study tape, or covers it again
+void TouchInputHandler::tapTape(InputEvent const& event) {
+    auto tap = std::exchange(this->tapStart, std::nullopt);
+    if (!tap || event.sequence != primarySequence || event.timestamp - tap->time > TAP_MS ||
+        tap->at.distance(event.absolute) > TAP_PIXELS) {
+        return;
+    }
+    if (XojPageView* page = getPageAtCurrentPosition(event)) {
+        const PositionInputData pos = getInputDataRelativeToCurrentPage(page, event);
+        const double zoom = inputContext->getView()->getZoom();
+        page->toggleTape(pos.x / zoom, pos.y / zoom);
+    }
 }
 
 void TouchInputHandler::sequenceStart(InputEvent const& event) {
@@ -196,6 +216,7 @@ void TouchInputHandler::zoomEnd() {
 }
 
 void TouchInputHandler::onBlock() {
+    this->tapStart.reset();
     if (this->zooming) {
         zoomEnd();
     }

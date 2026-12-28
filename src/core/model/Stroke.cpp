@@ -95,6 +95,7 @@ void Stroke::applyStyleFrom(const Stroke* other) {
     setFill(other->getFill());
     setStrokeCapStyle(other->getStrokeCapStyle());
     setLineStyle(other->getLineStyle());
+    setTape(other->isTape());
 
     static_cast<AudioContent&>(*this) = *other;
 }
@@ -182,6 +183,8 @@ void Stroke::serialize(ObjectOutputStream& out) const {
 
     this->lineStyle.serialize(out);
 
+    out.writeInt(this->tape);
+
     out.endObject();
 }
 
@@ -201,6 +204,7 @@ void Stroke::readSerialized(ObjectInputStream& in) {
 
     in.readData(this->points);
     this->lineStyle.readSerialized(in);
+    this->tape = in.readInt() != 0;
 
     in.endObject();
 }

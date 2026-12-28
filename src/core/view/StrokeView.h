@@ -33,11 +33,19 @@ public:
     void draw(const Context& ctx) const override;
 
 private:
+    /// Ambitus: a study tape, covering or revealed
+    void drawTape(const Context& ctx) const;
+
     const Stroke* s;
 
 public:
     static constexpr double OPACITY_HIGHLIGHTER = 0.47;
     static constexpr double MINIMAL_ALPHA = 0.04;
+    static constexpr double TAPE_REVEALED_OPACITY = 0.14;
+    static constexpr double TAPE_REVEALED_EDGE_OPACITY = 0.8;
+    static constexpr double TAPE_EDGE_OPACITY = 0.12;
+    static constexpr double TAPE_EDGE = 0.8;
+    static constexpr double TAPE_DASHES[] = {4, 3};
 
     //  Must match the enum StrokeCapStyle in Stroke.h
     static constexpr cairo_line_cap_t CAIRO_LINE_CAP[] = {CAIRO_LINE_CAP_ROUND, CAIRO_LINE_CAP_BUTT,

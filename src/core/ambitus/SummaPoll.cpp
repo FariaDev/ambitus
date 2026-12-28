@@ -239,6 +239,7 @@ auto drawPart(Document* doc, size_t page, const summacrop::Rect& part, double sc
             flags.showImage = xoj::view::SHOW_IMAGE_BACKGROUND;
             flags.showRuling = xoj::view::SHOW_RULING_BACKGROUND;
             DocumentView view;
+            view.setSeeThroughTapes(true);
             view.drawPage(pageRef, cr, true /* dont render eraseable */, flags);
             drawn = true;
         }
@@ -304,6 +305,7 @@ auto renderCurrentPage(Document* doc, size_t page, const std::optional<summacrop
         DummyProgressListener progress;
         ImageExport exporter(doc, out, EXPORT_GRAPHICS_PNG, EXPORT_BACKGROUND_ALL, range);
         exporter.setQualityParameter(EXPORT_QUALITY_DPI, library::PAGE_DPI);
+        exporter.setSeeThroughTapes(true);
         exporter.exportGraphics(&progress);
         if (exporter.getLastErrorMsg().empty()) {
             png = readFileText(out);

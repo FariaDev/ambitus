@@ -72,6 +72,9 @@ public:
 
     Layer* getSelectedLayer();
 
+    /// Ambitus: an empty layer on top, that becomes the one written on. Only for a page that is not in a document yet
+    void addWritingLayer();
+
     BackgroundImage& getBackgroundImage();
     const BackgroundImage& getBackgroundImage() const;
     void setBackgroundImage(BackgroundImage img);
@@ -80,12 +83,18 @@ public:
     bool backgroundHasName() const;
     void setBackgroundName(const std::string& newName);
 
+    /// Ambitus: the bookmarks of the page, a set of ambitus::marks::Mark
+    unsigned getMarks() const { return marks; }
+    void setMarks(unsigned marks) { this->marks = marks; }
+
     /**
      * Copies this page an all it's contents to a new page
      */
     XojPage* clone();
 
 private:
+    unsigned marks = 0;
+
     /**
      * The Background image if any
      */

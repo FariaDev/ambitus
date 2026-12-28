@@ -26,6 +26,7 @@ public:
 
     PreviewRenderType getRenderType() const override;
 
+    unsigned getMarks() const;
     void setIndex(size_t index);
     size_t getIndex() const;
 

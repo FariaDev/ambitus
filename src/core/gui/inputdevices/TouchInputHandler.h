@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <optional>
 #include <set>
 
 #include <gdk/gdk.h>  // for GdkEventSequence
@@ -44,7 +45,17 @@ private:
 
     bool canBlockZoom{false};
 
+    // Ambitus: one finger down, to tell a tap on a study tape from a movement of the page
+    static constexpr double TAP_PIXELS = 12;
+    static constexpr unsigned int TAP_MS = 400;
+    struct Tap {
+        xoj::util::Point<double> at;
+        guint32 time;
+    };
+    std::optional<Tap> tapStart;
+
 private:
+    void tapTape(InputEvent const& event);
     void sequenceStart(InputEvent const& event);
     void scrollMotion(InputEvent const& event);
     void zoomStart();

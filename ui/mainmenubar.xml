@@ -481,6 +481,26 @@
      <attribute name="action">win.duplicate-page</attribute>
     </item>
     <item>
+     <attribute name="label" translatable="yes">New page: summary</attribute>
+     <attribute name="action">win.new-page-from-template</attribute>
+     <attribute name="target" type="t">0</attribute> <!-- ambitus::templates::Template::SUMMARY -->
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">New page: list of exercises</attribute>
+     <attribute name="action">win.new-page-from-template</attribute>
+     <attribute name="target" type="t">1</attribute> <!-- ambitus::templates::Template::EXERCISES -->
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Mark page: question</attribute>
+     <attribute name="action">win.mark-page</attribute>
+     <attribute name="target" type="t">1</attribute> <!-- ambitus::marks::QUESTION -->
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Mark page: in the exam</attribute>
+     <attribute name="action">win.mark-page</attribute>
+     <attribute name="target" type="t">2</attribute> <!-- ambitus::marks::EXAM -->
+    </item>
+    <item>
      <attribute name="label" translatable="yes">Move Page _Up</attribute>
      <attribute name="action">win.move-page-towards-beginning</attribute>
     </item>
@@ -584,6 +604,15 @@
      <attribute name="action">win.select-tool</attribute>
      <attribute name="target" type="t">3</attribute> <!-- TOOL_HIGHLIGHTER -->
      <attribute name="accel">&lt;Primary&gt;&lt;Shift&gt;h</attribute>
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Study tape</attribute>
+     <attribute name="action">win.select-tool</attribute>
+     <attribute name="target" type="t">27</attribute> <!-- TOOL_TAPE -->
+    </item>
+    <item>
+     <attribute name="label" translatable="yes">Reveal or cover every tape</attribute>
+     <attribute name="action">win.toggle-tapes</attribute>
     </item>
     <item>
      <attribute name="label" translatable="yes">_Text</attribute>

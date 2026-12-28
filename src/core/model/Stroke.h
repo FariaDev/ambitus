@@ -121,6 +121,16 @@ public:
      */
     void setFill(int fill);
 
+    /**
+     * Ambitus: a study tape. A wide opaque strip that hides what is under it until it is revealed. To Xournal++ it is
+     * a highlighter stroke, so that nothing is ever hidden from a program that cannot reveal it
+     */
+    bool isTape() const { return tape; }
+    void setTape(bool tape) { this->tape = tape; }
+    /// Whether the tape lets what is under it be seen. It is never saved: a notebook opens with its tapes covering
+    bool isRevealed() const { return revealed; }
+    void setRevealed(bool revealed) { this->revealed = revealed; }
+
     void addPoint(const Point& p);
     size_t getPointCount() const;
     void freeUnusedPointItems();
@@ -235,6 +245,9 @@ private:
      *   1: The shape is nearly fully transparent filled
      */
     int fill = -1;
+
+    bool tape = false;
+    bool revealed = false;
 
     StrokeCapStyle capStyle = StrokeCapStyle::ROUND;
 };

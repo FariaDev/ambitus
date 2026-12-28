@@ -25,6 +25,7 @@ XojPage::~XojPage() {
 }
 
 XojPage::XojPage(XojPage const& page):
+        marks(page.marks),
         backgroundImage(page.backgroundImage),
         width(page.width),
         height(page.height),
@@ -42,6 +43,11 @@ auto XojPage::clone() -> XojPage* { return new XojPage(*this); }
 void XojPage::addLayer(Layer* layer) {
     this->layer.push_back(layer);
     this->currentLayer = npos;
+}
+
+void XojPage::addWritingLayer() {
+    addLayer(new Layer());
+    this->currentLayer = this->layer.size();
 }
 
 void XojPage::insertLayer(Layer* layer, Layer::Index index) {

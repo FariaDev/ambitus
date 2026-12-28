@@ -6203,7 +6203,7 @@ msgid "Check"
 msgstr "Conferir"
 
 msgid "Send to Summa, to check the work"
-msgstr "Enviar para a Summa, para conferir a conta"
+msgstr "Enviar para o Summa, para conferir a conta"
 
 msgid "Show only the page"
 msgstr "Mostrar só a folha"
@@ -6330,3 +6330,146 @@ msgstr "Escolher pasta"
 
 msgid "Save file"
 msgstr "Salvar arquivo"
+
+msgid "Study tape"
+msgstr "Fita de estudo"
+
+msgid "Reveal or cover every tape"
+msgstr "Mostrar ou cobrir todas as fitas"
+
+msgid "Low tape"
+msgstr "Fita baixa"
+
+msgid "Tape of one line"
+msgstr "Fita de uma linha"
+
+msgid "Tape of two lines"
+msgstr "Fita de duas linhas"
+
+msgctxt "Color"
+msgid "Sand"
+msgstr "Areia"
+
+msgctxt "Color"
+msgid "Sage"
+msgstr "Sálvia"
+
+msgctxt "Color"
+msgid "Rose"
+msgstr "Rosado"
+
+msgctxt "Color"
+msgid "Light blue"
+msgstr "Azul-claro"
+
+msgctxt "Page menu"
+msgid "Reveal every tape"
+msgstr "Mostrar todas as fitas"
+
+msgctxt "Page menu"
+msgid "Cover every tape"
+msgstr "Cobrir todas as fitas"
+
+msgctxt "Page menu"
+msgid "New page from a template"
+msgstr "Nova página com modelo"
+
+msgctxt "Page menu"
+msgid "Mark this page"
+msgstr "Marcar esta página"
+
+msgid "Question"
+msgstr "Dúvida"
+
+msgid "In the exam"
+msgstr "Cai na prova"
+
+msgid "Mark on the page"
+msgstr "Marca na página"
+
+msgid "Only the pages marked “{1}”"
+msgstr "Só as páginas marcadas “{1}”"
+
+msgid "New page: summary"
+msgstr "Nova página: resumo"
+
+msgid "New page: list of exercises"
+msgstr "Nova página: lista de exercícios"
+
+msgid "Mark page: question"
+msgstr "Marcar página: dúvida"
+
+msgid "Mark page: in the exam"
+msgstr "Marcar página: cai na prova"
+
+msgid "Topic"
+msgstr "Assunto"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "Questions and key words"
+msgstr "Perguntas e palavras-chave"
+
+msgid "Notes"
+msgstr "Anotações"
+
+msgid "Summary in my own words"
+msgstr "Resumo com as minhas palavras"
+
+msgid "List"
+msgstr "Lista"
+
+msgid "Statement"
+msgstr "Enunciado"
+
+msgid "Solution"
+msgstr "Resolução"
+
+msgid "Answer"
+msgstr "Resposta"
+
+msgid "Page template"
+msgstr "Modelo da página"
+
+msgid "Summary"
+msgstr "Resumo"
+
+msgid "List of exercises"
+msgstr "Lista de exercícios"
+
+msgid "P, M, E, S, T, X, F"
+msgstr "P, M, E, S, T, X, F"
+
+msgid "Backup in another folder"
+msgstr "Cópia de segurança em outra pasta"
+
+msgid "Stop copying (the copies made stay there)"
+msgstr "Parar de copiar (as cópias feitas continuam lá)"
+
+msgid "copies each notebook a while after you save it; choose a folder of another disk or of the cloud"
+msgstr "copia cada caderno um pouco depois de salvar; escolha uma pasta de outro disco ou da nuvem"
+
+msgid "copying…"
+msgstr "copiando…"
+
+msgid "last copy: {1}"
+msgstr "última cópia: {1}"
+
+msgid "the folder was not found; the copies go on when it is back"
+msgstr "a pasta não foi encontrada; as cópias continuam quando ela voltar"
+
+msgid "could not copy: {1}"
+msgstr "não deu para copiar: {1}"
+
+msgid "Folder of the backup"
+msgstr "Pasta da cópia de segurança"
+
+msgid "Choose a folder outside the one of the notebooks."
+msgstr "Escolha uma pasta fora da pasta dos cadernos."
+
+msgid "The backup folder was not found. The copies go on when it is back."
+msgstr "A pasta da cópia de segurança não foi encontrada. As cópias continuam quando ela voltar."
+
+msgid "Could not copy a notebook to the backup folder. Trying again."
+msgstr "Não deu para copiar um caderno para a pasta da cópia de segurança. Vou tentar de novo."

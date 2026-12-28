@@ -24,6 +24,7 @@
 #include <zip.h>         // for zip_file_t, zip_fopen,...
 #include <zipconf.h>     // for zip_int64_t, zip_uint64_t
 
+#include "ambitus/PageMarks.h"
 #include "control/xojfile/XmlParser.h"  // for XmlParser
 #include "model/BackgroundImage.h"      // for BackgroundImage
 #include "model/Document.h"             // for Document
@@ -109,6 +110,8 @@ void LoadHandler::addPage(double width, double height) {
     this->page = std::make_shared<XojPage>(width, height, /*suppressLayerCreation*/ true);
     this->pages.emplace_back(this->page);
 }
+
+void LoadHandler::setPageMarks(std::string_view marks) { this->page->setMarks(ambitus::marks::parse(marks)); }
 
 void LoadHandler::finalizePage() {
     xoj_assert(this->page);
@@ -321,6 +324,12 @@ void LoadHandler::addStroke(StrokeTool tool, Color color, double width, int fill
     this->stroke->setLineStyle(lineStyle);
 
     setAudioAttributes(*this->stroke, std::move(filename), timestamp);
+}
+
+void LoadHandler::setStrokeTape() {
+    if (this->stroke) {
+        this->stroke->setTape(true);
+    }
 }
 
 void LoadHandler::setStrokePoints(std::vector<Point> pointVector, bool hasPressure) {

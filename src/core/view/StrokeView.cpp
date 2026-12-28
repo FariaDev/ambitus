@@ -23,11 +23,63 @@ using namespace xoj::view;
 
 StrokeView::StrokeView(const Stroke* s): s(s) {}
 
+void StrokeView::drawTape(const Context& ctx) const {
+    xoj::util::CairoSaveGuard saveGuard(ctx.cr);
+    cairo_t* cr = ctx.cr;
+    const auto& pts = s->getPointVector();
+
+    // the outline of the strip, from its first to its last point (a tape is straight)
+    const Point& a = pts.front();
+    const Point& b = pts.back();
+    const double length = std::hypot(b.x - a.x, b.y - a.y);
+    if (length == 0) {
+        return;
+    }
+    const double nx = -(b.y - a.y) / length * s->getWidth() / 2;
+    const double ny = (b.x - a.x) / length * s->getWidth() / 2;
+    auto outline = [&]() {
+        cairo_move_to(cr, a.x + nx, a.y + ny);
+        cairo_line_to(cr, b.x + nx, b.y + ny);
+        cairo_line_to(cr, b.x - nx, b.y - ny);
+        cairo_line_to(cr, a.x - nx, a.y - ny);
+        cairo_close_path(cr);
+    };
+
+    const bool seeThrough = s->isRevealed() || ctx.tapes == SEE_THROUGH_TAPES;
+    cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+    outline();
+    if (ctx.noColor) {
+        cairo_set_source_rgba(cr, 1, 1, 1, 1);
+        cairo_fill(cr);
+        return;
+    }
+    Util::cairo_set_source_rgbi(cr, s->getColor(), seeThrough ? TAPE_REVEALED_OPACITY : 1.0);
+    cairo_fill(cr);
+
+    // the edge stays inside the strip, so that the area to repaint is the one of the stroke
+    outline();
+    cairo_clip(cr);
+    outline();
+    cairo_set_line_width(cr, 2 * TAPE_EDGE);
+    if (seeThrough) {
+        Util::cairo_set_source_rgbi(cr, s->getColor(), TAPE_REVEALED_EDGE_OPACITY);
+        cairo_set_dash(cr, TAPE_DASHES, 2, 0);
+    } else {
+        cairo_set_source_rgba(cr, 0, 0, 0, TAPE_EDGE_OPACITY);
+    }
+    cairo_stroke(cr);
+}
+
 void StrokeView::draw(const Context& ctx) const {
 
     if (s->getPointCount() < 2) {
         // Should not happen
         g_warning("View::StrokeView::draw empty stroke...");
+        return;
+    }
+
+    if (s->isTape()) {
+        drawTape(ctx);
         return;
     }
 

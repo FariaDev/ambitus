@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "ambitus/ScreenReader.h"  // for name
+#include "ambitus/Tape.h"
 #include "ambitus/ToolKeys.h"
 #include "control/Control.h"
 #include "control/ToolEnums.h"
@@ -64,6 +65,7 @@ constexpr Item ITEMS[] = {
         {"pencil", Kind::TOOL, TOOL_PEN, nullptr, "xopp-tool-pencil", N_("Pen"), 0},
         {"highlighter", Kind::TOOL, TOOL_HIGHLIGHTER, nullptr, "xopp-tool-highlighter", N_("Marker"), 0},
         {"eraser", Kind::TOOL, TOOL_ERASER, nullptr, "xopp-tool-eraser", N_("Eraser"), 0},
+        {"tape", Kind::TOOL, TOOL_TAPE, nullptr, "xopp-tape", N_("Study tape"), 0},
         {"laser", Kind::TOOL, TOOL_LASER_POINTER_PEN, nullptr, "xopp-laser-pointer", N_("Laser pointer"), 0},
 
         // the options of the lasso have the rectangle and the object too
@@ -600,7 +602,7 @@ void followSelectionTool(GtkWidget* button) {
 }
 
 /// What the middle of the bar offers for the tool in use
-enum class Options { NONE, INK, MARKER, TEXT, ERASER, SELECTION };
+enum class Options { NONE, INK, MARKER, TEXT, ERASER, SELECTION, TAPE };
 
 Options optionsKind(ToolType t) {
     switch (t) {
@@ -612,6 +614,8 @@ Options optionsKind(ToolType t) {
             return Options::TEXT;
         case TOOL_ERASER:
             return Options::ERASER;
+        case TOOL_TAPE:
+            return Options::TAPE;
         default:
             return isSelection(t) ? Options::SELECTION : Options::NONE;
     }
@@ -1106,6 +1110,36 @@ void fillOptions(PaletteState* st) {
                 setTip(b, name, TOOL_NONE);
                 add(b, ACTION_LENGTH);
             }
+            break;
+        }
+        case Options::TAPE: {
+            for (uint32_t c: ambitus::tape::COLORS) {
+                Dot dot{((c >> 16) & 0xff) / 255.0, ((c >> 8) & 0xff) / 255.0, (c & 0xff) / 255.0, 18, true};
+                Color color(static_cast<uint8_t>(c >> 16), static_cast<uint8_t>(c >> 8), static_cast<uint8_t>(c));
+                GtkWidget* b = dotButton("win.tool-color", makeGVariant(color), nullptr, dot, "amb-pal-dot");
+                setTip(b, colorName(c).c_str(), TOOL_NONE);
+                add(b, DOT_LENGTH);
+            }
+            struct Size {
+                ToolSize size;
+                double diameter;
+                const char* name;
+            };
+            for (auto const& [size, diameter, name]:
+                 {Size{TOOL_SIZE_FINE, 6, _("Low tape")}, Size{TOOL_SIZE_MEDIUM, 11, _("Tape of one line")},
+                  Size{TOOL_SIZE_THICK, 17, _("Tape of two lines")}}) {
+                GtkWidget* b = dotButton("win.tool-size", makeGVariant(size), nullptr, Dot{0, 0, 0, diameter, false},
+                                         "amb-pal-tool");
+                setTip(b, name, TOOL_NONE);
+                add(b, ACTION_LENGTH);
+            }
+            GtkWidget* all = gtk_button_new_from_icon_name("xopp-eye", GTK_ICON_SIZE_LARGE_TOOLBAR);
+            gtk_actionable_set_action_name(GTK_ACTIONABLE(all), "win.toggle-tapes");
+            gtk_widget_set_can_focus(all, false);
+            gtk_widget_set_valign(all, GTK_ALIGN_CENTER);
+            addClass(all, "amb-pal-tool");
+            setTip(all, _("Reveal or cover every tape"), TOOL_NONE);
+            add(all, ACTION_LENGTH);
             break;
         }
         case Options::SELECTION:
@@ -1726,6 +1760,14 @@ std::string colorName(uint32_t rgb) {
             return C_("Color", "Yellow");
         case 0x86efac:
             return C_("Color", "Light green");
+        case 0xf0c97a:
+            return C_("Color", "Sand");
+        case 0xa9cbb7:
+            return C_("Color", "Sage");
+        case 0xe8b0a6:
+            return C_("Color", "Rose");
+        case 0xb4c3de:
+            return C_("Color", "Light blue");
         case 0xf9a8d4:
             return C_("Color", "Pink");
         default:
@@ -2374,6 +2416,7 @@ const std::vector<RadialOption>& radialOptions() {
             {"laser", RadialKind::TOOL, TOOL_LASER_POINTER_PEN, nullptr, "xopp-laser-pointer", N_("Laser pointer")},
             {"shapes", RadialKind::SHAPES, TOOL_PEN, nullptr, "xopp-shape-recognizer", N_("Shapes")},
             {"image", RadialKind::TOOL, TOOL_IMAGE, nullptr, "xopp-tool-image", N_("Image")},
+            {"tape", RadialKind::TOOL, TOOL_TAPE, nullptr, "xopp-tape", N_("Study tape")},
             {"vspace", RadialKind::TOOL, TOOL_VERTICAL_SPACE, nullptr, "xopp-vertical-space", N_("Open space")},
             {"undo", RadialKind::ACTION, TOOL_NONE, "undo", "xopp-edit-undo", N_("Undo")},
             {"redo", RadialKind::ACTION, TOOL_NONE, "redo", "xopp-edit-redo", N_("Redo")},

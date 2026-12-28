@@ -67,6 +67,12 @@ void SidebarPreviewBaseEntry::setSelected(bool selected) {
     gtk_widget_queue_draw(this->button.get());
 }
 
+void SidebarPreviewBaseEntry::setShown(bool shown) {
+    this->shown = shown;
+    gtk_widget_set_no_show_all(this->button.get(), !shown);
+    gtk_widget_set_visible(this->button.get(), shown);
+}
+
 void SidebarPreviewBaseEntry::repaint() { sidebar->getControl()->getScheduler()->addRepaintSidebar(this); }
 
 void SidebarPreviewBaseEntry::drawLoadingPage() {

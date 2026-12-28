@@ -1,10 +1,13 @@
 #include "SidebarPreviewPageEntry.h"
 
-#include "control/Control.h"                                // for Control
-#include "control/ScrollHandler.h"                          // for ScrollHan...
-#include "control/settings/Settings.h"                      // for Settings
-#include "gui/PagePreviewDecoration.h"                      // for Drawing  ...
+#include "ambitus/PageMarks.h"
+#include "control/Control.h"            // for Control
+#include "control/ScrollHandler.h"      // for ScrollHan...
+#include "control/settings/Settings.h"  // for Settings
+#include "gui/PagePreviewDecoration.h"  // for Drawing  ...
+#include "gui/Shadow.h"
 #include "gui/sidebar/previews/page/SidebarPreviewPages.h"  // for SidebarPr...
+#include "model/XojPage.h"
 #include "util/gtk4_helper.h"
 
 SidebarPreviewPageEntry::SidebarPreviewPageEntry(SidebarPreviewPages* sidebar, const PageRef& page, size_t index):
@@ -31,6 +34,10 @@ void SidebarPreviewPageEntry::mouseButtonPressCallback() {
 
 void SidebarPreviewPageEntry::paint(cairo_t* cr) {
     SidebarPreviewBaseEntry::paint(cr);
+    if (const unsigned marks = getMarks()) {
+        const double left = Shadow::getShadowTopLeftSize() + 2;
+        ambitus::marks::draw(cr, marks, left + page->getWidth() * getZoom() - 8, left);
+    }
     if (sidebar->isPagesColumn()) {
         // Ambitus: the column of the pages always writes the number below the miniature
         PagePreviewDecoration::drawPageNumberBelowPreview(cr, this, sidebar->getControl());
@@ -54,6 +61,8 @@ auto SidebarPreviewPageEntry::getHeight() const -> int {
 }
 
 void SidebarPreviewPageEntry::setIndex(size_t index) { this->index = index; }
+
+unsigned SidebarPreviewPageEntry::getMarks() const { return this->page->getMarks(); }
 
 size_t SidebarPreviewPageEntry::getIndex() const { return this->index; }
 

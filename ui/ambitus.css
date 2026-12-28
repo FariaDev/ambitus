@@ -602,6 +602,26 @@ button.amb-grow-pill:hover { background: @amb_hover; color: @amb_text; }
     border-right-color: @amb_dk_border;
 }
 
+/* o filtro das páginas marcadas, no alto da coluna de páginas: a fitinha da marca e quantas páginas a têm */
+.amb-marks-filter { padding: 8px 8px 4px 8px; }
+#mainWindow button.amb-mark {
+    min-height: 28px;
+    min-width: 0;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    box-shadow: none;
+    background-image: none;
+    background-color: transparent;
+    color: @amb_text2;
+    font-size: 10pt;
+}
+#mainWindow button.amb-mark:hover { background-color: @amb_hover; color: @amb_text; }
+#mainWindow button.amb-mark:checked { background-color: @amb_layer; border-color: @amb_border; color: @amb_text; font-weight: 600; }
+#mainWindow.darkMode button.amb-mark { color: @amb_dk_text2; }
+#mainWindow.darkMode button.amb-mark:hover { background-color: @amb_dk_hover; color: @amb_dk_text; }
+#mainWindow.darkMode button.amb-mark:checked { background-color: @amb_dk_layer; border-color: @amb_dk_border; color: @amb_dk_text; }
+
 /* o quadro tracejado do fim da coluna: uma página depois da última */
 button.amb-add-page {
     min-width: 0;

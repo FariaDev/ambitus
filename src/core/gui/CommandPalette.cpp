@@ -66,6 +66,8 @@ const char* iconFor(const Command& c) {
                 return "xopp-hand";
             case TOOL_VERTICAL_SPACE:
                 return "xopp-vertical-space";
+            case TOOL_TAPE:
+                return "xopp-tape";
             case TOOL_LASER_POINTER_PEN:
                 return "xopp-laser-pointer";
             default:
@@ -95,6 +97,9 @@ const char* iconFor(const Command& c) {
             {"win.send-page-to-summa", "xopp-send"},
             {"win.send-other-part-to-summa", "xopp-send"},
             {"win.convert-to-text", "xopp-convert-text"},
+            {"win.toggle-tapes", "xopp-eye"},
+            {"win.mark-page", "xopp-bookmark"},
+            {"win.new-page-from-template", "xopp-page-template"},
             {"win.earlier-versions", "xopp-history"},
             {"win.preferences", "xopp-settings"},
             {"win.grid-snapping", "xopp-snapping-grid"},

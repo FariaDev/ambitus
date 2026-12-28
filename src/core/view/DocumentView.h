@@ -56,6 +56,11 @@ public:
      */
     void setMarkAudioStroke(bool markAudioStroke);
 
+    /**
+     * Ambitus: draw what is under the study tapes too, for who has to read the whole page (Summa)
+     */
+    void setSeeThroughTapes(bool seeThrough) { this->seeThroughTapes = seeThrough; }
+
     // API for special drawing, usually you won't call this methods
 public:
     void setPdfCache(PdfCache* cache);
@@ -89,5 +94,5 @@ private:
     PdfCache* pdfCache = nullptr;
     bool dontRenderEditingStroke = false;
     bool markAudioStroke = false;
-
+    bool seeThroughTapes = false;
 };

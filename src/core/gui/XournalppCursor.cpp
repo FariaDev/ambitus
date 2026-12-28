@@ -319,7 +319,7 @@ void XournalppCursor::updateCursor() {
             }
         } else if (type == TOOL_LATEX) {
             setCursor(CRSR_XTERM);
-        } else if (type == TOOL_IMAGE) {
+        } else if (type == TOOL_IMAGE || type == TOOL_TAPE) {
             setCursor(CRSR_TCROSS);
         } else if (type == TOOL_FLOATING_TOOLBOX) {
             setCursor(CRSR_DEFAULT);

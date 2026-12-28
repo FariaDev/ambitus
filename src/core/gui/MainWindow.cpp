@@ -12,6 +12,7 @@
 #include "ambitus/LiveSave.h"
 #include "ambitus/NewNotebook.h"
 #include "ambitus/NotebookPaper.h"
+#include "ambitus/PageTemplates.h"
 #include "ambitus/Rename.h"
 #include "ambitus/SettingsRows.h"
 #include "ambitus/SummaCrop.h"
@@ -849,6 +850,12 @@ void MainWindow::openNewPageMenu(GtkWidget* anchor) {
                 marker);
     }
 
+    newPageMenu->addSeparator(box);
+    for (auto t: ambitus::templates::ALL) {
+        newPageMenu->addCallItem(box, nullptr, ambitus::templates::name(t), [this, t] {
+            ambitus::templates::insertAfterCurrent(control, static_cast<uint64_t>(t));
+        });
+    }
     newPageMenu->addSeparator(box);
     if (page && page->getBackgroundType().isPdfPage()) {
         newPageMenu->addCallItem(box, nullptr, _("Repeat this page of the PDF"), [this] { repeatCurrentPdfPage(); });

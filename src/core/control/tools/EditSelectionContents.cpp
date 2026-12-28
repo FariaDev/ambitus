@@ -117,6 +117,9 @@ auto EditSelectionContents::setSize(ToolSize size, const double* thicknessPen, c
     for (Element* e: this->selected) {
         if (e->getType() == ELEMENT_STROKE) {
             auto* s = dynamic_cast<Stroke*>(e);
+            if (s->isTape()) {
+                continue;  // Ambitus: its height is what it covers
+            }
             StrokeTool tool = s->getToolType();
 
             double originalWidth = s->getWidth();
@@ -166,6 +169,9 @@ auto EditSelectionContents::setFill(int alphaPen, int alphaHighligther) -> UndoA
     for (Element* e: this->selected) {
         if (e->getType() == ELEMENT_STROKE) {
             auto* s = dynamic_cast<Stroke*>(e);
+            if (s->isTape()) {
+                continue;
+            }
             StrokeTool tool = s->getToolType();
             int newFill = 128;
 

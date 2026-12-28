@@ -24,12 +24,16 @@ enum NonAudioTreatment : bool { FADE_OUT_NON_AUDIO_ = true, NORMAL_NON_AUDIO = f
 enum EditionTreatment : bool { SHOW_CURRENT_EDITING = true, HIDE_CURRENT_EDITING = false };
 enum ColorTreatment : bool { COLORBLIND = true, NORMAL_COLOR = false };
 
+/// Ambitus: SEE_THROUGH draws the study tapes as if they were revealed, for who has to read the whole page (Summa)
+enum TapeTreatment : bool { SEE_THROUGH_TAPES = true, TAPES_AS_THEY_ARE = false };
+
 class Context {
 public:
     cairo_t* cr;
     NonAudioTreatment fadeOutNonAudio;
     EditionTreatment showCurrentEdition;
     ColorTreatment noColor;
+    TapeTreatment tapes = TAPES_AS_THEY_ARE;
 
     static Context createDefault(cairo_t* cr) { return {cr, NORMAL_NON_AUDIO, HIDE_CURRENT_EDITING, NORMAL_COLOR}; }
     static Context createColorBlind(cairo_t* cr) { return {cr, NORMAL_NON_AUDIO, HIDE_CURRENT_EDITING, COLORBLIND}; }

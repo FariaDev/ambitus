@@ -17,7 +17,8 @@
 #include <glib.h>            // for gint, g_free, g_g...
 #include <gtk/gtk.h>         // for GtkWidget, gtk_co...
 
-#include "ambitus/RenderWindow.h"                   // for isLarge
+#include "ambitus/RenderWindow.h"  // for isLarge
+#include "ambitus/Tape.h"
 #include "control/AudioController.h"                // for AudioController
 #include "control/Control.h"                        // for Control
 #include "control/LatexController.h"                // for LatexController
@@ -45,6 +46,7 @@
 #include "control/tools/Selector.h"                 // for RectangularSelector
 #include "control/tools/SplineHandler.h"            // for SplineHandler
 #include "control/tools/StrokeHandler.h"            // for StrokeHandler
+#include "control/tools/TapeHandler.h"
 #include "control/tools/TextEditor.h"               // for TextEditor, TextE...
 #include "control/tools/VerticalToolHandler.h"      // for VerticalToolHandler
 #include "gui/FloatingToolbox.h"                    // for FloatingToolbox
@@ -254,6 +256,10 @@ auto XojPageView::onButtonPressEvent(const PositionInputData& pos) -> bool {
     XournalppCursor* cursor = xournal->getCursor();
     cursor->setMouseDown(true);
 
+    if (pressOnTape(x, y)) {
+        return true;
+    }
+
     if (((h->getToolType() == TOOL_PEN || h->getToolType() == TOOL_HIGHLIGHTER) &&
          h->getDrawingType() != DRAWING_TYPE_SPLINE) ||
         (h->getToolType() == TOOL_ERASER && h->getEraserType() == ERASER_TYPE_WHITEOUT)) {
@@ -316,6 +322,10 @@ auto XojPageView::onButtonPressEvent(const PositionInputData& pos) -> bool {
         } else {
             this->laserPointer->onButtonPressEvent(pos, zoom);
         }
+    } else if (h->getToolType() == TOOL_TAPE) {
+        this->inputHandler = std::make_unique<TapeHandler>(control, getPage());
+        this->inputHandler->onButtonPressEvent(pos, zoom);
+        this->overlayViews.emplace_back(this->inputHandler->createView(this));
     } else if (h->getToolType() == TOOL_VERTICAL_SPACE) {
         if (this->verticalSpace) {
             control->getUndoRedoHandler()->addUndoAction(this->verticalSpace->finalize());
@@ -608,7 +618,80 @@ void XojPageView::onSequenceCancelEvent(DeviceId deviceId) {
     }
 }
 
+bool XojPageView::pressOnTape(double x, double y) {
+    using namespace ambitus;
+    this->tapePress.reset();
+    if (this->inputHandler) {
+        return false;  // the points of a curve go on
+    }
+    Layer* layer = nullptr;
+    Stroke* s = tape::at(*this->page, x, y, &layer);
+    if (!s) {
+        return false;
+    }
+    Control* control = xournal->getControl();
+    const ToolType tool = control->getToolHandler()->getToolType();
+    const tape::Press press = s->isRevealed() ? (tape::tapCovers(tool) ? tape::Press::TAP : tape::Press::NOTHING) :
+                                                tape::onCovering(tool);
+    switch (press) {
+        case tape::Press::NOTHING:
+            return false;
+        case tape::Press::REVEAL:
+            toggleTape(x, y);
+            return true;
+        case tape::Press::REMOVE: {
+            const Range area(s->getBoundingBox());
+            Document* doc = control->getDocument();
+            doc->lock();
+            auto [removed, pos] = layer->removeElement(s);
+            doc->unlock();
+            auto undo = std::make_unique<DeleteUndoAction>(this->page, true);
+            undo->addElement(layer, std::move(removed), pos);
+            control->getUndoRedoHandler()->addUndoAction(std::move(undo));
+            Range changed = area;
+            this->page->fireRangeChanged(changed);
+            return true;
+        }
+        case tape::Press::TAP:
+            this->tapePress = TapePress{x, y, xournal->getScrollHandling()->getPosition()};
+            return false;
+    }
+    return false;
+}
+
+bool XojPageView::toggleTape(double x, double y) {
+    Stroke* s = ambitus::tape::at(*this->page, x, y);
+    if (!s) {
+        return false;
+    }
+    Document* doc = xournal->getControl()->getDocument();
+    doc->lock();
+    s->setRevealed(!s->isRevealed());
+    doc->unlock();
+    Range area(s->getBoundingBox());
+    rerenderRange(area);  // the page itself has not changed: there is nothing to save
+    return true;
+}
+
+void XojPageView::releaseOnTape(double x, double y) {
+    auto press = std::exchange(this->tapePress, std::nullopt);
+    if (!press) {
+        return;
+    }
+    // the hand tool moves the page along with the pointer: the place on the page stays, the scrolling does not
+    const auto scrolled = xournal->getScrollHandling()->getPosition() - press->scroll;
+    const double moved =
+            std::max(std::hypot(x - press->x, y - press->y), std::hypot(scrolled.x, scrolled.y) / xournal->getZoom());
+    if (moved < ambitus::tape::TAP_DISTANCE) {
+        toggleTape(press->x, press->y);
+    }
+}
+
 void XojPageView::onTapEvent(const PositionInputData& pos) {
+    if (this->tapePress) {
+        releaseOnTape(pos.x / getZoom(), pos.y / getZoom());
+        return;
+    }
     if (this->inputHandler) {
         /*
          * We only want tap events to trigger special actions if no tool is currently under use
@@ -706,6 +789,8 @@ auto XojPageView::onButtonReleaseEvent(const PositionInputData& pos) -> bool {
         startLink();
         this->linkHandler->select(this->getPage(), x, y, pos.isControlDown(), this);
     }
+
+    releaseOnTape(pos.x / zoom, pos.y / zoom);
 
     if (this->inEraser) {
         this->inEraser = false;

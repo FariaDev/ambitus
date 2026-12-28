@@ -25,6 +25,7 @@ constexpr auto FILEVERSION_STR = u8"fileversion";
 // page
 constexpr auto WIDTH_STR = u8"width";  // also in stroke
 constexpr auto HEIGHT_STR = u8"height";
+constexpr auto AMBITUS_MARK_STR = u8"ambitusMark";  // Ambitus: Xournal++ ignores it
 
 // background
 constexpr auto NAME_STR = u8"name";  // also in layer
@@ -49,6 +50,7 @@ constexpr auto TOOL_STR = u8"tool";
 constexpr auto PRESSURES_STR = u8"pressures";
 constexpr auto FILL_STR = u8"fill";
 constexpr auto CAPSTYLE_STR = u8"capStyle";
+constexpr auto AMBITUS_TAPE_STR = u8"ambitusTape";  // Ambitus: Xournal++ ignores it
 
 // text
 constexpr auto FONT_STR = u8"font";  // also in link

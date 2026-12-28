@@ -87,4 +87,13 @@ private:
 
     /// Ambitus: the column of the pages is shown (see setPagesColumn())
     bool pagesColumn = false;
+
+    // Ambitus: only the pages with a mark. The buttons are there while the notebook has marked pages
+    void makeMarksFilter();
+    /// Counts the marks again and shows the miniatures that the filter lets through. True if any came or went
+    bool applyMarksFilter();
+    GtkWidget* marksFilter = nullptr;
+    std::vector<std::pair<unsigned, GtkWidget*>> marksButtons;  ///< The mark of each button
+    unsigned marksShown = 0;                                    ///< The marks to show; 0 shows every page
+    bool syncingMarks = false;
 };
