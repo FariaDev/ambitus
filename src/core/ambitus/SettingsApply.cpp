@@ -14,6 +14,7 @@
 #include <glib.h>
 #include <gtk/gtk.h>
 
+#include "ambitus/Backup.h"
 #include "ambitus/SettingsRows.h"
 #include "control/Control.h"
 #include "control/actions/ActionDatabase.h"
@@ -107,6 +108,7 @@ void applyNotebooksFolder(Control* ctrl, const fs::path& chosen) {
     Settings* s = ctrl->getSettings();
     const std::string before = s->getAmbitusNotebooksFolder();
     s->setAmbitusNotebooksFolder(std::string(char_cast(chosen.u8string())));
+    ctrl->getBackup().folderChanged();
     if (auto* win = ctrl->getWindow()) {
         win->setLibraryFolder(chosen, fs::path(std::u8string(before.begin(), before.end())));
     }

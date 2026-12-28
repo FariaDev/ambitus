@@ -14,11 +14,13 @@
 #include <sstream>
 #include <system_error>
 
+#include "ambitus/Backup.h"
 #include "ambitus/NewNotebook.h"
 #include "ambitus/ScreenReader.h"  // for name
 #include "ambitus/SendPage.h"
 #include "ambitus/SettingsApply.h"
 #include "ambitus/SettingsRows.h"
+#include "ambitus/Versions.h"
 #include "control/Control.h"
 #include "control/actions/ActionDatabase.h"
 #include "control/settings/Settings.h"
@@ -446,6 +448,8 @@ void SettingsCard::buildNotebooks() {
     addSwitch(NOTEBOOKS, _("Keep earlier versions"), _("one per ten minutes of work; the 30 newest and one per day before them"),
               settings->getAmbitusKeepVersions(), [this](bool on) { ctrl->getSettings()->setAmbitusKeepVersions(on); });
 
+    buildBackup();
+
     addSwitch(NOTEBOOKS, _("Open with the tabs from last time"), "", settings->getAmbitusOpenTabsFromLastTime(),
               [this](bool on) { ctrl->getSettings()->setAmbitusOpenTabsFromLastTime(on); });
 
@@ -553,7 +557,7 @@ void SettingsCard::buildTools() {
     addRow(TOOLS, _("What is at hand"), _("the pinned tools and the positions of the radial menu"), button);
     addSwitch(TOOLS, _("Hold still to straighten the stroke"), _("line, circle, rectangle, arrow"),
               settings->getAmbitusHoldToSnap(), [this](bool on) { ctrl->getSettings()->setAmbitusHoldToSnap(on); });
-    addSwitch(TOOLS, _("One key per tool"), _("P, M, E, S, T, X"), settings->getAmbitusToolKeys(),
+    addSwitch(TOOLS, _("One key per tool"), _("P, M, E, S, T, X, F"), settings->getAmbitusToolKeys(),
               [this](bool on) { ctrl->getSettings()->setAmbitusToolKeys(on); });
 }
 
@@ -723,6 +727,7 @@ void SettingsCard::dismantle() {
 
 void SettingsCard::onRevealerDestroyed() {
     revealer = nullptr;
+    ctrl->getBackup().setListener({});
     if (openCard == this) {
         openCard = nullptr;
     }
@@ -753,6 +758,110 @@ void SettingsCard::updateFolderLine() {
     Row& row = rows[folderRowIndex];
     row.description = own ? _("added to the library; Summa keeps its own") : _("the same as Summa");
     gtk_label_set_text(GTK_LABEL(row.descriptionLabel), row.description.c_str());
+}
+
+void SettingsCard::buildBackup() {
+    GtkWidget* button = gtk_button_new();
+    addClass(button, "amb-dlg-field");
+    addClass(button, "amb-set-field");
+    GtkWidget* line = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_box_pack_start(GTK_BOX(line), icon("xopp-folder"), false, false, 0);
+    backupLabel = label("", "amb-dlg-field-name");
+    gtk_label_set_ellipsize(GTK_LABEL(backupLabel), PANGO_ELLIPSIZE_START);
+    gtk_label_set_max_width_chars(GTK_LABEL(backupLabel), 1);
+    gtk_box_pack_start(GTK_BOX(line), backupLabel, true, true, 0);
+    gtk_container_add(GTK_CONTAINER(button), line);
+    clickOf(button, [this] { chooseBackupFolder(); });
+
+    backupOff = gtk_button_new_from_icon_name("xopp-x", GTK_ICON_SIZE_BUTTON);
+    addClass(backupOff, "amb-set-btn");
+    gtk_widget_set_tooltip_text(backupOff, _("Stop copying (the copies made stay there)"));
+    screenreader::name(backupOff, _("Stop copying (the copies made stay there)"));
+    clickOf(backupOff, [this] { setBackupFolder(""); });
+
+    GtkWidget* both = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    gtk_box_pack_start(GTK_BOX(both), button, true, true, 0);
+    gtk_box_pack_start(GTK_BOX(both), backupOff, false, false, 0);
+    gtk_widget_set_size_request(both, FOLDER_FIELD, -1);
+    addRow(NOTEBOOKS, _("Backup in another folder"), "…", both);
+    backupRowIndex = rows.size() - 1;
+    updateBackupLine();
+    ctrl->getBackup().setListener([this] { updateBackupLine(); });
+}
+
+void SettingsCard::updateBackupLine() {
+    const std::string folder = ctrl->getSettings()->getAmbitusBackupFolder();
+    gtk_label_set_text(GTK_LABEL(backupLabel),
+                       folder.empty() ? _("Choose a folder") :
+                                        shown(fs::path(std::u8string(folder.begin(), folder.end()))).c_str());
+    gtk_widget_set_no_show_all(backupOff, folder.empty());
+    gtk_widget_set_visible(backupOff, !folder.empty());
+
+    const Backup::Status status = ctrl->getBackup().status();
+    const auto now = std::chrono::system_clock::now();
+    std::string text;
+    switch (status.state) {
+        case Backup::State::Off:
+            text = _("copies each notebook a while after you save it; choose a folder of another disk or of the cloud");
+            break;
+        case Backup::State::Waiting:
+        case Backup::State::Copying:
+            text = _("copying…");
+            break;
+        case Backup::State::Done:
+            text = FS(_F("last copy: {1}") % versions::describe(status.last, now));
+            break;
+        case Backup::State::NoFolder:
+            text = _("the folder was not found; the copies go on when it is back");
+            break;
+        case Backup::State::Failed:
+            text = FS(_F("could not copy: {1}") % status.error);
+            break;
+    }
+    Row& row = rows[backupRowIndex];
+    row.description = text;
+    gtk_label_set_text(GTK_LABEL(row.descriptionLabel), text.c_str());
+}
+
+void SettingsCard::setBackupFolder(const std::string& folder) {
+    ctrl->getSettings()->setAmbitusBackupFolder(folder);
+    ctrl->getBackup().folderChanged();
+    updateBackupLine();
+}
+
+void SettingsCard::chooseBackupFolder() {
+    if (chooser) {
+        return;
+    }
+    GtkWindow* window = GTK_WINDOW(gtk_widget_get_toplevel(card));
+    chooser = gtk_file_chooser_native_new(_("Folder of the backup"), window, GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER,
+                                          _("Choose"), _("_Cancel"));
+    std::error_code ec;
+    const std::string now = ctrl->getSettings()->getAmbitusBackupFolder();
+    const fs::path start(std::u8string(now.begin(), now.end()));
+    if (!now.empty() && fs::is_directory(start, ec)) {
+        gtk_file_chooser_set_file(GTK_FILE_CHOOSER(chooser), Util::toGFile(start).get(), nullptr);
+    }
+    g_signal_connect(
+            chooser, "response", G_CALLBACK(+[](GtkNativeDialog* dlg, int response, gpointer d) {
+                auto* self = static_cast<SettingsCard*>(d);
+                if (GFile* f = response == GTK_RESPONSE_ACCEPT ? gtk_file_chooser_get_file(GTK_FILE_CHOOSER(dlg)) :
+                                                                 nullptr) {
+                    const fs::path chosen = Util::fromGFile(xoj::util::GObjectSPtr<GFile>(f, xoj::util::adopt).get());
+                    const std::string root = self->notebooksFolder();
+                    if (backup::isInside(chosen, fs::path(std::u8string(root.begin(), root.end())))) {
+                        self->ctrl->getWindow()->showToastError(_("Choose a folder outside the one of the notebooks."),
+                                                                "");
+                    } else {
+                        self->setBackupFolder(std::string(char_cast(chosen.u8string())));
+                    }
+                }
+                self->chooser = nullptr;
+                gtk_native_dialog_destroy(dlg);
+                g_object_unref(dlg);
+            }),
+            this);
+    gtk_native_dialog_show(GTK_NATIVE_DIALOG(chooser));
 }
 
 void SettingsCard::chooseFolder() {

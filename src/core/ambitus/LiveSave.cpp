@@ -9,6 +9,7 @@
 #include <unistd.h>
 #endif
 
+#include "ambitus/Backup.h"
 #include "ambitus/Versions.h"
 #include "control/Control.h"
 #include "control/jobs/Job.h"
@@ -285,6 +286,7 @@ void LiveSave::finished(SaveHandler& handler, const fs::path& file, std::uint64_
         lastWriteMs = result.ms;
         failing.erase(file);
         control->savedInBackground(file, id);
+        control->getBackup().saved(file);
     } else if (result.outcome == Outcome::Failed) {
         g_warning("Could not save %s: %s", char_cast(file.u8string().c_str()), result.error.c_str());
         if (failing.insert(file).second && control->getWindow()) {

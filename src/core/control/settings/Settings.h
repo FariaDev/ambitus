@@ -590,6 +590,13 @@ public:
     const std::string& getAmbitusDraftSize() const;
 
     /// Ambitus: the folder of the notebooks chosen in the settings (empty: the one of Summa)
+    /// Where the copies of the notebooks go (ambitus/Backup.h); empty when there are none
+    void setAmbitusBackupFolder(const std::string& folder);
+    const std::string& getAmbitusBackupFolder() const;
+    /// When the last copy was made, in seconds since 1970; 0 when never
+    void setAmbitusBackupLast(int64_t when);
+    int64_t getAmbitusBackupLast() const;
+
     void setAmbitusNotebooksFolder(const std::string& folder);
     const std::string& getAmbitusNotebooksFolder() const;
 
@@ -1248,6 +1255,8 @@ private:
     std::string ambitusDraftPaper;
     std::string ambitusDraftSize;
     std::string ambitusSummaSend;  ///< "screen" or "page"
+    std::string ambitusBackupFolder;
+    std::string ambitusBackupLast;
     std::string ambitusNotebooksFolder;
     bool ambitusSetupDone{};
     bool ambitusSetupKeyRead{};  ///< the file has the key of the setup

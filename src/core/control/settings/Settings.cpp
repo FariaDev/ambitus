@@ -265,6 +265,8 @@ void Settings::loadDefault() {
     this->ambitusDraftPaper = "summa";
     this->ambitusDraftSize = "a4";
     this->ambitusSummaSend = "screen";
+    this->ambitusBackupFolder.clear();
+    this->ambitusBackupLast.clear();
     this->ambitusNotebooksFolder.clear();
     this->ambitusSetupDone = true;  // load() starts the setup only for a settings file that did not exist
     this->ambitusSetupKeyRead = false;
@@ -786,6 +788,10 @@ void Settings::parseItem(xmlDocPtr doc, xmlNodePtr cur) {
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusLook")) == 0) {
         this->ambitusLook = g_ascii_strtoll(reinterpret_cast<const char*>(value), nullptr, 10);
         this->ambitusLookRead = true;
+    } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusBackupFolder")) == 0) {
+        this->ambitusBackupFolder = reinterpret_cast<const char*>(value);
+    } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusBackupLast")) == 0) {
+        this->ambitusBackupLast = reinterpret_cast<const char*>(value);
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusNotebooksFolder")) == 0) {
         this->ambitusNotebooksFolder = reinterpret_cast<const char*>(value);
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusPaletteTools")) == 0) {
@@ -1321,6 +1327,8 @@ void Settings::save() {
     SAVE_STRING_PROP(ambitusSummaSend);
     SAVE_BOOL_PROP(ambitusSetupDone);
     SAVE_INT_PROP(ambitusLook);
+    SAVE_STRING_PROP(ambitusBackupFolder);
+    SAVE_STRING_PROP(ambitusBackupLast);
     SAVE_STRING_PROP(ambitusNotebooksFolder);
     SAVE_STRING_PROP(ambitusPaletteTools);
     SAVE_STRING_PROP(ambitusPaletteColors);
@@ -2594,6 +2602,25 @@ void Settings::setAmbitusSetupDone(bool done) {
 }
 
 auto Settings::getAmbitusSetupDone() const -> bool { return this->ambitusSetupDone; }
+
+void Settings::setAmbitusBackupFolder(const std::string& folder) {
+    if (this->ambitusBackupFolder == folder) {
+        return;
+    }
+    this->ambitusBackupFolder = folder;
+    save();
+}
+
+auto Settings::getAmbitusBackupFolder() const -> const std::string& { return this->ambitusBackupFolder; }
+
+void Settings::setAmbitusBackupLast(int64_t when) {
+    this->ambitusBackupLast = std::to_string(when);
+    save();
+}
+
+auto Settings::getAmbitusBackupLast() const -> int64_t {
+    return g_ascii_strtoll(this->ambitusBackupLast.c_str(), nullptr, 10);
+}
 
 void Settings::setAmbitusNotebooksFolder(const std::string& folder) {
     if (this->ambitusNotebooksFolder == folder) {

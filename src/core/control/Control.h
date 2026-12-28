@@ -71,6 +71,7 @@ class XournalScheduler;
 class ZoomControl;
 namespace ambitus {
 class SummaPoller;
+class Backup;
 class LiveSave;
 }
 class ToolMenuHandler;
@@ -196,6 +197,8 @@ public:
     void resetSavedStatus();
     /// Ambitus: saves the notebook while it is written on (ambitus/LiveSave.h)
     ambitus::LiveSave& getLiveSave() { return *liveSave; }
+    /// Ambitus: the copies in another folder (ambitus/Backup.h)
+    ambitus::Backup& getBackup() { return *backup; }
     /// Ambitus: the file has the document, in the window or aside, as it was at that action (see UndoRedoHandler)
     void savedInBackground(const fs::path& file, std::uint64_t id);
 
@@ -596,6 +599,7 @@ private:
     /// Ambitus: answers the "Check" of Summa with the page on screen (ambitus/SummaPoll.h)
     std::unique_ptr<ambitus::SummaPoller> summaPoller;
     std::unique_ptr<ambitus::LiveSave> liveSave;
+    std::unique_ptr<ambitus::Backup> backup;
     size_t activeTab = ambitus::NO_TAB;
     /// the tabs as they were when the quit began, written once it goes through (see quit)
     std::optional<std::string> tabsAtQuit;

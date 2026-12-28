@@ -6,7 +6,8 @@
 #include <cairo.h>  // for cairo_create, cairo_destroy
 #include <glib.h>   // for g_warning, g_error
 
-#include "ambitus/Board.h"                // for isBoard, previewArea
+#include "ambitus/Backup.h"
+#include "ambitus/Board.h"  // for isBoard, previewArea
 #include "ambitus/LiveSave.h"
 #include "ambitus/Versions.h"
 #include "control/Control.h"              // for Control
@@ -52,6 +53,7 @@ void SaveJob::afterRun() {
         control->getDocument()->unlock_shared();
         control->getLiveSave().release(file);
         control->getLiveSave().seen(file);
+        control->getBackup().saved(file);
         callback(true);
     }
 }
