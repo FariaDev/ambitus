@@ -40,6 +40,8 @@ struct Tab {
 /// What the tab strip shows
 struct TabInfo {
     fs::path path;
+    /// the PDF under the pages, when the notebook has no file of its own yet
+    fs::path pdf;
     bool active = false;
     bool modified = false;
     /// the notebook shown beside the one in the window (read only)

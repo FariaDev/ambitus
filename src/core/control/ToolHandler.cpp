@@ -441,7 +441,8 @@ void ToolHandler::saveSettings() const {
     SElement& s = settings->getCustomElement("tools");
     s.clear();
 
-    s.setString("current", this->activeTool->getName());
+    // Ambitus: the tool that was picked, not the one that a button or a drag beside the page put in its place
+    s.setString("current", (this->toolbarSelectedTool ? this->toolbarSelectedTool : this->activeTool)->getName());
 
     for (auto&& tool: tools) {
         SElement& st = s.child(tool->getName());

@@ -209,10 +209,13 @@ void sendOtherPartToSumma(Control* ctrl) {
     sendChosen(ctrl, [other](Control* c) { return choosePage(c, false, other); });
 }
 
-std::string sendOtherPartLabel(Control* ctrl) {
-    return currentSendMode(ctrl) == summacrop::SendMode::Page ? _("Send only what is on screen to Summa") :
-                                                                _("Send the whole page to Summa");
+static std::string partLabel(bool wholePage) {
+    return wholePage ? _("Send the whole page to Summa") : _("Send only what is on screen to Summa");
 }
+
+std::string sendPartLabel(Control* ctrl) { return partLabel(currentSendMode(ctrl) == summacrop::SendMode::Page); }
+
+std::string sendOtherPartLabel(Control* ctrl) { return partLabel(currentSendMode(ctrl) != summacrop::SendMode::Page); }
 
 void setSendMode(Control* ctrl, summacrop::SendMode mode) {
     ctrl->getSettings()->setAmbitusSummaSend(summacrop::sendModeId(mode));

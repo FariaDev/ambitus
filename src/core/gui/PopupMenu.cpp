@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "ambitus/Commands.h"
+#include "util/GtkUtil.h"
 
 namespace ambitus {
 
@@ -114,10 +115,7 @@ std::string PopupMenu::shortcutOf(const char* action, GVariant* target) const {
     if (key == 0) {
         return "";
     }
-    gchar* label = gtk_accelerator_get_label(key, mods);
-    std::string out = label;
-    g_free(label);
-    return out;
+    return xoj::util::gtk::shortcutLabel(key, mods);
 }
 
 GtkWidget* PopupMenu::newPopover(GtkWidget* relativeTo, GtkPositionType position) {

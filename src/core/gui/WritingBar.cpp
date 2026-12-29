@@ -218,9 +218,7 @@ std::string shortcutOf(GtkWidget* w, TipInfo const& info) {
         GdkModifierType mods = GdkModifierType(0);
         gtk_accelerator_parse(accels[0], &key, &mods);
         if (key != 0) {
-            gchar* label = gtk_accelerator_get_label(key, mods);
-            out = label;
-            g_free(label);
+            out = xoj::util::gtk::shortcutLabel(key, mods);
         }
     }
     g_strfreev(accels);

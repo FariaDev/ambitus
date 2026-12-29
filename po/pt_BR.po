@@ -120,6 +120,10 @@ msgid "There were some errors while loading the file. Some information might hav
 "Error messages:\n"
 "<tt>{1}</tt>"
 msgstr ""
+"Houve erros ao abrir o arquivo e parte do conteúdo pode ter se perdido. Não salve por cima do arquivo antigo antes de conferir se está tudo aí.\n"
+"\n"
+"Mensagens de erro:\n"
+"<tt>{1}</tt>"
 
 #: ../src/core/control/Control.cpp:1665
 msgid "File version mismatch"
@@ -141,7 +145,7 @@ msgstr "Erro ao abrir o arquivo PNG \"{1}\""
 
 #: ../src/core/control/Control.cpp:1745
 msgid "Error reading template file \"{1}\""
-msgstr ""
+msgstr "Erro ao ler o modelo \"{1}\""
 
 #: ../src/core/control/Control.cpp:1764
 msgid "Failed to determine if path exists \"{1}\": {2}"
@@ -150,7 +154,8 @@ msgstr ""
 #: ../src/core/control/Control.cpp:1765
 msgid "That file does not exist:\n"
 "\"{1}\""
-msgstr ""
+msgstr "Este arquivo não existe:\n"
+"\"{1}\""
 
 #: ../src/core/control/Control.cpp:1877
 msgid "The attached background file could not be found. It might have been moved, renamed or deleted."
@@ -350,7 +355,7 @@ msgstr "O arquivo de plano de fundo anexado \"{1}\" não pôde ser encontrado. E
 
 #: ../src/core/control/XournalMain.cpp:173
 msgid "Error loading document: {1}"
-msgstr ""
+msgstr "Erro ao abrir o documento: {1}"
 
 #: ../src/core/control/XournalMain.cpp:174
 msgid ""
@@ -364,15 +369,15 @@ msgstr ""
 
 #: ../src/core/control/XournalMain.cpp:206
 msgid "Error exporting image: {1}"
-msgstr ""
+msgstr "Erro ao exportar a imagem: {1}"
 
 #: ../src/core/control/XournalMain.cpp:235
 msgid "Error saving document: {1}"
-msgstr ""
+msgstr "Erro ao salvar o documento: {1}"
 
 #: ../src/core/control/XournalMain.cpp:265
 msgid "Error exporting PDF: {1}"
-msgstr ""
+msgstr "Erro ao exportar o PDF: {1}"
 
 #: ../src/core/control/XournalMain.cpp:371
 msgid "<span foreground='red' size='x-large'>Missing the needed UI file:\n"
@@ -761,20 +766,22 @@ msgstr "Erro do analisador de XML: {1}"
 
 #: ../src/core/control/xojfile/LoadHandler.cpp:618
 msgid "Failed to read from compressed file"
-msgstr ""
+msgstr "Não foi possível ler o arquivo compactado"
 
 #: ../src/core/control/xojfile/LoadHandler.cpp:627
 msgid "Invalid XML data read"
-msgstr ""
+msgstr "O arquivo tem dados inválidos"
 
 #: ../src/core/control/xojfile/LoadHandler.cpp:641
 msgid "Document is not complete.\n"
 "We have tried recovering the data that could be read, but the last element may have been discarded, and the end of the file is likely missing."
 msgstr ""
+"O documento não está completo.\n"
+"Recuperamos o que foi possível ler, mas o último item pode ter se perdido e o fim do arquivo provavelmente está faltando."
 
 #: ../src/core/control/xojfile/LoadHandler.cpp:648
 msgid "Document is corrupted (no document tag found in file)"
-msgstr ""
+msgstr "O documento está danificado (o arquivo não tem a marca de documento)"
 
 #: ../src/core/control/xojfile/LoadHandler.cpp:651
 msgid "Document is corrupted (no pages found in file)"
@@ -814,7 +821,7 @@ msgstr ""
 
 #: ../src/core/control/xojfile/XmlParser.cpp:327
 msgid "PDF background filename is empty"
-msgstr ""
+msgstr "Falta o nome do PDF de fundo"
 
 #: ../src/core/control/xojfile/XmlParser.cpp:347
 msgid "Discarding unused audio timestamp element. Filename: {1}"
@@ -2182,7 +2189,7 @@ msgstr "Código de erro: {1}"
 
 #: ../src/util/PathUtil.cpp:124
 msgid "Could not open file: {1}"
-msgstr ""
+msgstr "Não foi possível abrir o arquivo: {1}"
 
 #: ../src/util/PathUtil.cpp:131
 msgid "Error reading \"{1}\":\n"
@@ -2689,11 +2696,11 @@ msgstr "Configurações do editor"
 
 #: ../ui/linkDialog.glade:63
 msgid "Text:"
-msgstr ""
+msgstr "Texto:"
 
 #: ../ui/linkDialog.glade:181
 msgid "URL:"
-msgstr ""
+msgstr "Endereço:"
 
 #: ../ui/linkDialog.glade:200
 msgid "http://"
@@ -5018,19 +5025,19 @@ msgid "Convert handwriting to text"
 msgstr "Converter escrita em texto"
 
 msgid "Converting uses Summa: open Summa and try again."
-msgstr "A conversão usa o Summa: abra o Summa e tente de novo."
+msgstr "A conversão usa a Summa: abra a Summa e tente de novo."
 
 msgid "Switch on “Search the handwriting too” in the settings of Summa to convert."
-msgstr "Ligue “Buscar também na escrita à mão” nas Configurações do Summa para converter."
+msgstr "Ligue “Buscar também na escrita à mão” nas Configurações da Summa para converter."
 
 msgid "The model chosen in Summa does not read images, or is free."
-msgstr "O modelo escolhido no Summa não lê imagem ou é gratuito."
+msgstr "O modelo escolhido na Summa não lê imagem ou é gratuito."
 
 msgid "The quota of the model is over for now."
 msgstr "A cota do modelo acabou por agora."
 
 msgid "Summa is reading another page. Try again in a moment."
-msgstr "O Summa está lendo outra página. Tente de novo em instantes."
+msgstr "A Summa está lendo outra página. Tente de novo em instantes."
 
 msgid "The reading failed. Try again."
 msgstr "A leitura falhou. Tente de novo."
@@ -5143,37 +5150,37 @@ msgid "{1}, {2}"
 msgstr "{1}, {2}"
 
 msgid "Send page to Summa"
-msgstr "Mandar página ao Summa"
+msgstr "Enviar página à Summa"
 
 msgid "Summa is not open. Open Summa and try again."
-msgstr "O Summa não está aberto. Abra o Summa e tente de novo."
+msgstr "A Summa não está aberta. Abra a Summa e tente de novo."
 
 msgid "This Summa does not take pages from Ambitus yet. Update Summa."
-msgstr "Este Summa ainda não recebe páginas do Ambitus. Atualize o Summa."
+msgstr "Esta Summa ainda não recebe páginas do Ambitus. Atualize a Summa."
 
 msgid "Summa did not find the notebook on disk."
-msgstr "O Summa não achou o caderno no disco."
+msgstr "A Summa não achou o caderno no disco."
 
 msgid "The window of Summa is not ready. Try again."
-msgstr "A janela do Summa não está pronta. Tente de novo."
+msgstr "A janela da Summa não está pronta. Tente de novo."
 
 msgid "The page could not be sent to Summa."
-msgstr "Não deu para mandar a página ao Summa."
+msgstr "Não deu para enviar a página à Summa."
 
 msgid "handwritten"
 msgstr "escrito à mão"
 
 msgid "The handwriting is searched while Summa is open."
-msgstr "A escrita à mão entra na busca enquanto o Summa está aberto."
+msgstr "A escrita à mão entra na busca enquanto a Summa está aberta."
 
 msgid "To search the handwriting too, switch on the reading of notebooks in Summa."
-msgstr "Para buscar também na escrita à mão, ligue a leitura dos cadernos no Summa."
+msgstr "Para buscar também na escrita à mão, ligue a leitura dos cadernos na Summa."
 
 msgid "The handwriting is not read: the model chosen in Summa does not read images, or is free."
-msgstr "A escrita à mão não é lida: o modelo escolhido no Summa não lê imagem ou é gratuito."
+msgstr "A escrita à mão não é lida: o modelo escolhido na Summa não lê imagem ou é gratuito."
 
 msgid "The handwriting is not read with the Claude engine of Summa yet."
-msgstr "Com o motor Claude do Summa a escrita à mão ainda não é lida."
+msgstr "Com o motor Claude da Summa a escrita à mão ainda não é lida."
 
 msgid "The reading of the handwriting stopped: the quota of the model is over for now."
 msgstr "A leitura da escrita à mão parou: a cota do modelo acabou por agora."
@@ -5372,7 +5379,7 @@ msgid "Convert to text"
 msgstr "Converter em texto"
 
 msgid "Send to Summa"
-msgstr "Enviar ao Summa"
+msgstr "Enviar à Summa"
 
 msgid "Copy the page"
 msgstr "Copiar a página"
@@ -5391,7 +5398,7 @@ msgstr "Trazer para frente"
 
 msgctxt "Selection bar"
 msgid "Send to back"
-msgstr "Mandar para trás"
+msgstr "Enviar para trás"
 
 msgctxt "Page menu"
 msgid "Cut"
@@ -5427,7 +5434,7 @@ msgstr "Espaço vertical"
 
 msgctxt "Page menu"
 msgid "Send page to Summa"
-msgstr "Enviar a página ao Summa"
+msgstr "Enviar a página à Summa"
 
 msgctxt "Page menu"
 msgid "Delete page"
@@ -5530,7 +5537,7 @@ msgid "Infinite"
 msgstr "Infinito"
 
 msgid "from Summa"
-msgstr "do Summa"
+msgstr "da Summa"
 
 msgid "Continue where you left off"
 msgstr "Continuar de onde parou"
@@ -5646,7 +5653,7 @@ msgid "Notebooks folder"
 msgstr "Pasta dos cadernos"
 
 msgid "the same as Summa"
-msgstr "a mesma do Summa"
+msgstr "a mesma da Summa"
 
 msgid "every minute"
 msgstr "a cada minuto"
@@ -5726,19 +5733,19 @@ msgid "Accent color"
 msgstr "Cor de acento"
 
 msgid "the same as Summa, if it is open; not available yet"
-msgstr "a mesma do Summa, se ele estiver aberto; ainda não disponível"
+msgstr "a mesma da Summa, se ela estiver aberta; ainda não disponível"
 
 msgid "the same as Summa; change it there"
-msgstr "a mesma do Summa; mude lá"
+msgstr "a mesma da Summa; mude lá"
 
 msgid "applies the next time Ambitus opens"
 msgstr "vale na próxima vez que o Ambitus abrir"
 
 msgid "Bridge with Summa"
-msgstr "Ponte com o Summa"
+msgstr "Ponte com a Summa"
 
 msgid "“Send to Summa”, Check from the page"
-msgstr "“Mandar ao Summa”, Conferir pela página"
+msgstr "“Enviar à Summa”, Conferir pela página"
 
 msgid "Search handwriting too"
 msgstr "Buscar também na escrita à mão"
@@ -5756,13 +5763,13 @@ msgid "Choose a folder"
 msgstr "Escolha uma pasta"
 
 msgid "added to the library; Summa keeps its own"
-msgstr "entra na biblioteca; o Summa guarda a dele"
+msgstr "entra na biblioteca; a Summa guarda a dela"
 
 msgid "Folder of the notebooks"
 msgstr "Pasta dos cadernos"
 
 msgid "The bridge with Summa is off. Switch it on in the settings."
-msgstr "A ponte com o Summa está desligada. Ligue em Configurações."
+msgstr "A ponte com a Summa está desligada. Ligue em Configurações."
 
 msgctxt "setup step"
 msgid "Welcome"
@@ -5828,10 +5835,10 @@ msgid "Where do your notebooks live?"
 msgstr "Onde ficam os seus cadernos?"
 
 msgid "Summa is here."
-msgstr "O Summa está aqui."
+msgstr "A Summa está aqui."
 
 msgid "Summa is not here."
-msgstr "O Summa não está aqui."
+msgstr "A Summa não está aqui."
 
 msgid "you can change it later"
 msgstr "dá para trocar depois"
@@ -5840,10 +5847,10 @@ msgid "All of this can be changed later, in Settings."
 msgstr "Dá para mudar tudo isso depois, em Configurações."
 
 msgid "The same folder as Summa"
-msgstr "A mesma pasta do Summa"
+msgstr "A mesma pasta da Summa"
 
 msgid "the subjects of Summa become the folders of the library"
-msgstr "as matérias do Summa viram as pastas da biblioteca"
+msgstr "as matérias da Summa viram as pastas da biblioteca"
 
 msgid "recommended"
 msgstr "recomendado"
@@ -5873,7 +5880,7 @@ msgid "Each new notebook can change this. This is only the default."
 msgstr "Cada caderno novo pode trocar. Isto é só o padrão."
 
 msgid "Summa is the study desk that reads your notebooks and tutors you. It is not installed on this computer, so there is nothing to set up here: Ambitus works without it."
-msgstr "O Summa é a mesa de estudo que lê os seus cadernos e faz de tutor. Ele não está instalado neste computador, então não há o que ajustar aqui: o Ambitus funciona sem ele."
+msgstr "A Summa é a mesa de estudo que lê os seus cadernos e faz de tutora. Ela não está instalada neste computador, então não há o que ajustar aqui: o Ambitus funciona sem ela."
 
 msgid "If you install it later, the bridge is in Settings."
 msgstr "Se você instalar depois, a ponte fica em Configurações."
@@ -5915,7 +5922,7 @@ msgid "Keep draft"
 msgstr "Guardar rascunho"
 
 msgid "It becomes a normal notebook, which Summa reads too."
-msgstr "Vira um caderno normal, que o Summa também lê."
+msgstr "Vira um caderno normal, que a Summa também lê."
 
 msgid "Keep"
 msgstr "Guardar"
@@ -5975,25 +5982,25 @@ msgid "+ New page"
 msgstr "+ Nova página"
 
 msgid "Send the whole page to Summa"
-msgstr "Mandar a página inteira ao Summa"
+msgstr "Enviar a página inteira à Summa"
 
 msgid "Send only what is on screen to Summa"
-msgstr "Mandar só o que está na tela ao Summa"
+msgstr "Enviar à Summa só o que está na tela"
 
 msgid "Excerpt sent to Summa"
-msgstr "Trecho enviado ao Summa"
+msgstr "Trecho enviado à Summa"
 
 msgid "Send the whole page"
-msgstr "Mandar a página inteira"
+msgstr "Enviar a página inteira"
 
 msgid "Selection sent to Summa"
-msgstr "Seleção enviada ao Summa"
+msgstr "Seleção enviada à Summa"
 
 msgid "Page sent to Summa"
-msgstr "Página enviada ao Summa"
+msgstr "Página enviada à Summa"
 
 msgid "What goes to Summa"
-msgstr "O que vai ao Summa"
+msgstr "O que vai à Summa"
 
 msgid "when sending and in Check; a lasso selection always goes alone"
 msgstr "ao mandar e no Conferir; uma seleção do laço sempre vai sozinha"
@@ -6221,7 +6228,7 @@ msgid "Check"
 msgstr "Conferir"
 
 msgid "Send to Summa, to check the work"
-msgstr "Enviar para o Summa, para conferir a conta"
+msgstr "Enviar para a Summa, para conferir a conta"
 
 msgid "Show only the page"
 msgstr "Mostrar só a folha"

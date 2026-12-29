@@ -466,10 +466,8 @@ auto PenInputHandler::actionEnd(InputEvent const& event) -> bool {
          * Use the last active page if you can't find a page under the cursor position.
          * This is a workaround for input leaving the page while being active and then stopping outside.
          */
-        if (!currentPage) {
-            if (!this->lastHitEvent) {
-                return false;
-            }
+        // Ambitus: with no page touched so far, the end below still runs: it gives back the tool that the hand replaced
+        if (!currentPage && this->lastHitEvent) {
             currentPage = getPageAtCurrentPosition(this->lastHitEvent);
         }
 

@@ -180,4 +180,14 @@ void fixActionableInitialSensitivity(GtkActionable* w) {
 }
 
 #endif
+std::string shortcutLabel(guint key, GdkModifierType mods) {
+    gchar* text = gtk_accelerator_get_label(key, mods);
+    std::string out = text ? text : "";
+    g_free(text);
+    if (constexpr std::string_view WORD = "Backslash";
+        out.size() >= WORD.size() && out.compare(out.size() - WORD.size(), WORD.size(), WORD) == 0) {
+        out.replace(out.size() - WORD.size(), WORD.size(), "\\");
+    }
+    return out;
+}
 };  // namespace xoj::util::gtk

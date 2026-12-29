@@ -125,8 +125,9 @@ void PageMenu::open(const InputEvent& e) {
         menu.addItem(box, "xopp-vertical-space", C_("Page menu", "Open space"), "select-tool",
                      makeGVariant(TOOL_VERTICAL_SPACE));
         menu.addSeparator(box);
-        menu.addItem(box, "xopp-send", C_("Page menu", "Send page to Summa"), "send-page-to-summa", nullptr);
+        menu.addItem(box, "xopp-send", sendPartLabel(control).c_str(), "send-page-to-summa", nullptr);
         menu.addItem(box, nullptr, sendOtherPartLabel(control).c_str(), "send-other-part-to-summa", nullptr);
+        menu.addSeparator(box);
         menu.addItem(box, "xopp-trash-danger", C_("Page menu", "Delete page"), "delete-page", nullptr, true);
     }
     menu.popup();

@@ -11,6 +11,7 @@
 #pragma once
 
 #include <optional>
+#include <string>
 
 #include <gtk/gtk.h>
 
@@ -52,4 +53,6 @@ void setRadioButtonActionName(GtkRadioButton* btn, const char* actionNamespace, 
  */
 void fixActionableInitialSensitivity(GtkActionable* w);
 #endif
+/// Ambitus: the name of a shortcut for the person: gtk_accelerator_get_label, with "\\" instead of "Backslash"
+std::string shortcutLabel(guint key, GdkModifierType mods);
 };  // namespace xoj::util::gtk

@@ -461,7 +461,8 @@ void MainWindow::tabsChanged() {
     for (auto& t: control->getTabs()) {
         ambitus::TabItem it;
         if (t.path.empty()) {
-            it.title = _("Untitled");
+            // a PDF that was just opened goes by its own name
+            it.title = t.pdf.empty() ? std::string(_("Untitled")) : std::string(char_cast(t.pdf.stem().u8string()));
         } else {
             const std::string stem = std::string(char_cast(t.path.stem().u8string()));
             it.title = ambitus::drafts::isDraft(t.path) ? ambitus::drafts::tabLabel(stem) : stem;

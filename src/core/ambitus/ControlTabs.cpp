@@ -73,8 +73,9 @@ void Control::ensureActiveTab() {
     doc->lock_shared();
     fs::path path = doc->getFilepath();
     bool empty = doc->getPageCount() == 0;
+    const bool pdf = !doc->getPdfFilepath().empty();
     doc->unlock_shared();
-    if (empty || (path.empty() && !undoRedo->isChanged())) {
+    if (empty || (path.empty() && !pdf && !undoRedo->isChanged())) {
         return;  // nothing worth a tab (the blank document of the start, the library after the last tab)
     }
     for (auto& tab: tabs) {
@@ -379,10 +380,16 @@ auto Control::getTabs() const -> std::vector<ambitus::TabInfo> {
         if (info.active) {
             doc->lock_shared();
             info.path = doc->getFilepath();
+            if (info.path.empty()) {
+                info.pdf = doc->getPdfFilepath();
+            }
             doc->unlock_shared();
             info.modified = undoRedo->isChanged();
         } else {
             info.path = tabs[i].path;
+            if (info.path.empty() && tabs[i].doc) {
+                info.pdf = tabs[i].doc->getPdfFilepath();
+            }
             info.modified = tabs[i].undo.isChanged();
         }
         infos.push_back(std::move(info));

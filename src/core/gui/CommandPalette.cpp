@@ -11,6 +11,7 @@
 #include <string>
 
 #include "control/ToolEnums.h"
+#include "util/GtkUtil.h"
 #include "util/i18n.h"
 
 namespace ambitus {
@@ -340,10 +341,7 @@ std::string CommandPalette::shortcutOf(const Command& c) const {
     if (accel.empty() || (gtk_accelerator_parse(accel.c_str(), &key, &mods), key == 0)) {
         return "";
     }
-    gchar* label = gtk_accelerator_get_label(key, mods);
-    std::string out = label;
-    g_free(label);
-    return out;
+    return xoj::util::gtk::shortcutLabel(key, mods);
 }
 
 void CommandPalette::open(bool beside) {
