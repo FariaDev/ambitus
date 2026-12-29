@@ -20,6 +20,7 @@
 #include "control/jobs/ImageExport.h"
 #include "control/jobs/ProgressListener.h"
 #include "control/settings/Settings.h"
+#include "gui/MainWindow.h"
 #include "library/InkReader.h"
 #include "model/Document.h"
 #include "model/PageRef.h"
@@ -30,6 +31,7 @@
 #include "util/PathUtil.h"     // for fromGFilename, toGFilename
 #include "util/StringUtils.h"  // for char_cast
 #include "util/Util.h"         // for execInUiThread, DPI_NORMALIZATION_FACTOR
+#include "util/i18n.h"
 #include "util/raii/GObjectSPtr.h"
 #include "view/DocumentView.h"
 #include "view/background/BackgroundView.h"
@@ -215,6 +217,17 @@ void answerOpen(const std::shared_ptr<SummaPoller::Shared>& shared, const librar
                 }
             }
         }
+    }
+    if (result.error == library::OpenError::NoNotebook || result.error == library::OpenError::NoPage) {
+        // Summa says it too, but it may have opened Ambitus for this, which is then in front of it with another
+        // notebook
+        const bool page = result.error == library::OpenError::NoPage;
+        Util::execInUiThread([shared, ctrl, page] {
+            if (auto* win = shared->alive ? ctrl->getWindow() : nullptr) {
+                win->showToast(page ? _("The page that Summa asked for is not in this notebook anymore.") :
+                                      _("The notebook that Summa asked for was not found."));
+            }
+        });
     }
     library::postPageAnswer(bridge, library::openAnswerJson(reply.id, result), shared->cancel.get());
 }

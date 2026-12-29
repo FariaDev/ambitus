@@ -155,8 +155,12 @@ public:
 
     /// Ambitus: a short notice over the page that goes away by itself (see ambitus::Toast)
     void showToast(const std::string& text, bool busy = false);
-    /// Ambitus: a card with an action ("Undo") and the seconds left to use it
-    void showToastAction(const std::string& text, const std::string& actionLabel, std::function<void()> callback);
+    /// Ambitus: a card with an action ("Undo") and the seconds left to use it; with `ofNotebook` it goes away when
+    /// another notebook comes to the screen
+    void showToastAction(const std::string& text, const std::string& actionLabel, std::function<void()> callback,
+                         bool ofNotebook = true);
+    /// Ambitus: another notebook takes the place of the one on screen
+    void notebookLeft();
     /// Ambitus: an error card that stays until closed; the technical detail goes to its "Copy the detail" button
     /// Ambitus: files came or went without the library knowing
     void refreshLibrary();

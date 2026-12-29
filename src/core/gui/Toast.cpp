@@ -185,8 +185,10 @@ void Toast::show(const std::string& text, bool busy) {
     }
 }
 
-void Toast::showAction(const std::string& text, const std::string& actionLabel, std::function<void()> callback) {
+void Toast::showAction(const std::string& text, const std::string& actionLabel, std::function<void()> callback,
+                       bool ofNotebook) {
     present(Kind::Action, text);
+    actionOfNotebook = ofNotebook;
     gtk_button_set_label(GTK_BUTTON(actionButton), actionLabel.c_str());
     onAction = std::move(callback);
     startClock(toast::ACTION_MS, true);
@@ -208,6 +210,12 @@ void Toast::hide() {
     // without a transition, child-revealed does not change after the revealer is off: hide it here
     if (!animationsOn(revealer)) {
         gtk_widget_hide(revealer);
+    }
+}
+
+void Toast::notebookLeft() {
+    if (onAction && actionOfNotebook) {
+        hide();
     }
 }
 

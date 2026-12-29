@@ -1562,6 +1562,9 @@ void Control::askToOpenFile() {
 
 void Control::replaceDocument(std::unique_ptr<Document> doc, int scrollToPage) {
     this->closeDocument();
+    if (this->win) {
+        this->win->notebookLeft();
+    }
 
     fs::path filepath = doc->getFilepath();
     liveSave->release(filepath);

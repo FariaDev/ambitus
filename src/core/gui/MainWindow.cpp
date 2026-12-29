@@ -587,9 +587,15 @@ void MainWindow::showToast(const std::string& text, bool busy) {
 }
 
 void MainWindow::showToastAction(const std::string& text, const std::string& actionLabel,
-                                 std::function<void()> callback) {
+                                 std::function<void()> callback, bool ofNotebook) {
     if (toast) {
-        toast->showAction(text, actionLabel, std::move(callback));
+        toast->showAction(text, actionLabel, std::move(callback), ofNotebook);
+    }
+}
+
+void MainWindow::notebookLeft() {
+    if (toast) {
+        toast->notebookLeft();
     }
 }
 

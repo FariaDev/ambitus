@@ -47,12 +47,16 @@ public:
     /// The strip: shows text and goes away by itself; busy adds a spinner and keeps it up until the next show or hide
     void show(const std::string& text, bool busy = false);
     /// The card with an action and the count: clicking the action closes the card and calls callback
-    void showAction(const std::string& text, const std::string& actionLabel, std::function<void()> callback);
+    /// ofNotebook: the action is about the notebook on screen, so the card goes away with it (notebookLeft)
+    void showAction(const std::string& text, const std::string& actionLabel, std::function<void()> callback,
+                    bool ofNotebook = true);
     /// The error card: stays until closed; the detail is not in the text, a button copies it to the clipboard
     void showError(const std::string& text, const std::string& detail);
     /// The room that the bar of the tools takes at the bottom of the area
     void setRoomBelow(int px) { roomBelow = px; }
     void hide();
+    /// Another notebook takes the place of the one on screen: an action on the old one must not reach the new one
+    void notebookLeft();
 
 private:
     enum class Kind { Strip, Action, Error };
@@ -80,6 +84,7 @@ private:
     int64_t deadline = 0;  ///< monotonic, in microseconds
     bool counting = false;
     std::function<void()> onAction;
+    bool actionOfNotebook = false;
     std::string detail;
 };
 

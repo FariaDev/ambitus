@@ -6501,3 +6501,9 @@ msgstr "A pasta da cópia de segurança não foi encontrada. As cópias continua
 
 msgid "Could not copy a notebook to the backup folder. Trying again."
 msgstr "Não deu para copiar um caderno para a pasta da cópia de segurança. Vou tentar de novo."
+
+msgid "The page that Summa asked for is not in this notebook anymore."
+msgstr "A página que a Summa pediu não está mais neste caderno."
+
+msgid "The notebook that Summa asked for was not found."
+msgstr "O caderno que a Summa pediu não foi encontrado."

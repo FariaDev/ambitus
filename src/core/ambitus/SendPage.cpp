@@ -53,14 +53,17 @@ using Choose = std::function<summacrop::Pick(Control*)>;
 
 void sendChosen(Control* ctrl, Choose choose);
 
-/// The toast after a page went: an excerpt is offered whole, for the one who wanted all of it
-void toastSent(Control* ctrl, const summacrop::Pick& what, bool cropSent) {
+/// The toast after a page went: an excerpt is offered whole, for the one who wanted all of it (while the notebook it
+/// came from is on screen)
+void toastSent(Control* ctrl, const summacrop::Pick& what, bool cropSent, bool onScreen) {
     auto* win = ctrl->getWindow();
     if (!win) {
         return;
     }
     if (cropSent && what.fromSelection) {
         win->showToast(_("Selection sent to Summa"));
+    } else if (cropSent && !onScreen) {
+        win->showToast(_("Excerpt sent to Summa"));
     } else if (cropSent) {
         const size_t page = what.page;
         win->showToastAction(_("Excerpt sent to Summa"), _("Send the whole page"), [ctrl, page] {
@@ -114,10 +117,11 @@ void send(Control* ctrl, const Choose& choose) {
                 }
                 return;
             }
-            if (auto* win = ctrl->getWindow(); win && ctrl->getDocument()->getFilepath() == file) {
+            const bool onScreen = ctrl->getDocument()->getFilepath() == file;
+            if (auto* win = ctrl->getWindow(); win && onScreen) {
                 win->flyToSumma(what.page, what.crop, png);
             }
-            toastSent(ctrl, what, cropSent);
+            toastSent(ctrl, what, cropSent, onScreen);
         });
     }).detach();
 }

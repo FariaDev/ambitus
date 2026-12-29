@@ -701,10 +701,11 @@ void ExportPdfCard::startExport(const fs::path& file) {
         if (win) {
             // opened already: the folder is what is left to show; otherwise the PDF itself
             if (openAfter) {
-                win->showToastAction(_("PDF exported."), _("Open folder"),
-                                     [window, dir = file.parent_path()] { openPath(window, dir); });
+                win->showToastAction(
+                        _("PDF exported."), _("Open folder"),
+                        [window, dir = file.parent_path()] { openPath(window, dir); }, false);
             } else {
-                win->showToastAction(_("PDF exported."), _("Open"), [window, file] { openPath(window, file); });
+                win->showToastAction(_("PDF exported."), _("Open"), [window, file] { openPath(window, file); }, false);
             }
         }
     });
