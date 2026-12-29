@@ -261,6 +261,12 @@ LibraryView::LibraryView(fs::path storeFile, fs::path indexFile, Actions a):
     });
 
     refresh();
+    // nothing opened yet, but there are notebooks: they are what to show first
+    if (recentEntries().empty() && !entriesFor({SourceKind::All}).empty()) {
+        current = {SourceKind::All};
+        fillSide();
+        fillGrid();
+    }
 }
 
 LibraryView::~LibraryView() {

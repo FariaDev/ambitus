@@ -546,6 +546,8 @@ popover.amb-coverpop button.amb-swatch { padding: 2px; min-width: 0; min-height:
 popover.amb-coverpop .amb-ghost { min-height: 32px; }
 popover.amb-coverpop .amb-ghost { padding: 0 10px; border-radius: 8px; color: @amb_text2; }
 popover.amb-coverpop .amb-ghost:hover { background: @amb_hover; color: @amb_text; }
+#mainWindow.darkMode popover.amb-coverpop .amb-ghost { color: @amb_dk_text2; }
+#mainWindow.darkMode popover.amb-coverpop .amb-ghost:hover { background: @amb_dk_hover; color: @amb_dk_text; }
 
 /* busca nos cadernos */
 #library .amb-lib-subtitle {
