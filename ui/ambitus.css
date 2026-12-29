@@ -25,6 +25,7 @@
 @define-color amb_selected #dfdfdf;
 @define-color amb_fg_strong #0e0e0e;
 @define-color amb_danger #dc2626;
+@define-color amb_dk_danger #f87171;
 @define-color amb_accent #303030;
 @define-color amb_on_accent #ffffff;
 
@@ -995,7 +996,8 @@ popover.amb-dlg-pop { padding: 4px; }
 .amb-dlg button.amb-dlg-primary:focus,
 .amb-dlg button.amb-dlg-ghost:focus { box-shadow: 0 0 0 2px @amb_bg, 0 0 0 4px @amb_text; }
 
-#mainWindow.darkMode .amb-dlg entry.amb-cmd-entry.amb-dlg-bad { border-color: @amb_danger; }
+#mainWindow.darkMode .amb-dlg entry.amb-cmd-entry.amb-dlg-bad { border-color: @amb_dk_danger; }
+#mainWindow.darkMode .amb-dlg label.amb-dlg-problem { color: @amb_dk_danger; }
 #mainWindow.darkMode .amb-dlg button.amb-dlg-field { background-color: @amb_dk_raised; color: @amb_dk_text; }
 #mainWindow.darkMode .amb-dlg button.amb-dlg-field:hover { background-color: @amb_dk_selected; }
 #mainWindow.darkMode .amb-dlg button.amb-dlg-field:focus { border-color: @amb_dk_accent; }
@@ -1434,7 +1436,7 @@ popover.amb-ctxpop .amb-selpop-key {
 }
 popover.amb-ctxpop button.amb-selpop-danger { color: @amb_danger; }
 #mainWindow.darkMode popover.amb-ctxpop .amb-selpop-key { color: @amb_dk_text3; }
-#mainWindow.darkMode popover.amb-ctxpop button.amb-selpop-danger { color: @amb_danger; }
+#mainWindow.darkMode popover.amb-ctxpop button.amb-selpop-danger { color: @amb_dk_danger; }
 
 /* "+ Página" da barra inferior: o botão e a setinha do papel (o menu é o .amb-selpop de cima) */
 #mainWindow toolbar box.amb-addpage { border: 1px solid @amb_border; border-radius: 8px; }

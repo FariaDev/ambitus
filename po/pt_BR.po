@@ -4875,6 +4875,9 @@ msgstr "Mover para a lixeira"
 msgid "Could not open {1}: {2}"
 msgstr "Não foi possível abrir {1}: {2}"
 
+msgid "Layer deleted, with what was written on it."
+msgstr "Camada apagada, com o que estava escrito nela."
+
 msgid "Close the notebook first"
 msgstr "Feche o caderno antes"
 

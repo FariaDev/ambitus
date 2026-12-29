@@ -12,7 +12,8 @@
 #pragma once
 
 #include <cstddef>  // for size_t
-#include <memory>   // for unique_ptr
+#include <memory>
+#include <string>  // for unique_ptr
 #include <vector>   // for vector
 
 #include <gtk/gtk.h>  // for GtkWidget, GtkAllocation
@@ -21,6 +22,10 @@
 #include "model/DocumentChangeType.h"         // for DocumentChangeType
 #include "util/Util.h"
 #include "util/raii/GObjectSPtr.h"
+
+namespace ambitus {
+class PopupMenu;
+}
 
 class PdfCache;
 class SidebarLayout;
@@ -111,12 +116,11 @@ protected:
     /// The widget within the scrollable area with the page miniatures
     xoj::util::GObjectSPtr<GtkFixed> miniaturesContainer;
 
-    /**
-     * The context menu to display when a miniature is right-clicked.
-     * This must be populated by the derived classes constructors.
-     * It must be a GtkPopover parented (gtk_widget_set_parent()) by this->miniaturesContainer
-     */
-    xoj::util::GObjectSPtr<GtkMenu> contextMenu;
+    /// Ambitus: the menu shown when a miniature is right-clicked (see setContextMenu), and the action in the danger
+    /// colour
+    xoj::util::GObjectSPtr<GMenuModel> contextMenuModel;
+    std::string contextDanger;
+    std::unique_ptr<ambitus::PopupMenu> contextMenu;
 
     /**
      * The currently selected entry in the sidebar, starting from 0

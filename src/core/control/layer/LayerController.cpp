@@ -219,7 +219,18 @@ void LayerController::deleteCurrentLayer() {
         win->getXournal()->layerChanged(pId);
     }
 
-    control->getUndoRedoHandler()->addUndoAction(std::make_unique<RemoveLayerUndoAction>(this, p, l, lId - 1));
+    auto removal = std::make_unique<RemoveLayerUndoAction>(this, p, l, lId - 1);
+    const UndoAction* removed = removal.get();
+    control->getUndoRedoHandler()->addUndoAction(std::move(removal));
+
+    // Ambitus: with one layer, as most pages have, all the writing goes with it: the notice says so and brings it back
+    if (win) {
+        win->showToastAction(_("Layer deleted, with what was written on it."), _("Undo"), [ctrl = control, removed] {
+            if (ctrl->getUndoRedoHandler()->lastUndoAction() == removed) {
+                ctrl->getUndoRedoHandler()->undo();
+            }
+        });
+    }
 
     fireRebuildLayerMenu();
 }

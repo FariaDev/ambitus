@@ -1,8 +1,8 @@
 #include "SidebarPreviewBase.h"
 
 #include <cstdlib>  // for abs, size_t
+#include <map>
 #include <string>
-#include <vector>
 
 #include <glib-object.h>  // for g_object_ref, G_CALLBACK, g_sig...
 #include <glib.h>         // for g_idle_add
@@ -11,12 +11,12 @@
 #include "control/PdfCache.h"  // for PdfCache
 #include "gui/Builder.h"       // for Builder
 #include "gui/MainWindow.h"    // for MainWindow
+#include "gui/PopupMenu.h"     // for PopupMenu
 #include "model/Document.h"    // for Document
 #include "util/Util.h"         // for npos
 #include "util/glib_casts.h"   // for wrap_for_once_v
 #include "util/gtk4_helper.h"
-#include "util/raii/GObjectSPtr.h"   // for GObjectSPtr
-#include "util/raii/GVariantSPtr.h"  // for GVariantSPtr
+#include "util/raii/GObjectSPtr.h"  // for GObjectSPtr
 
 #include "SidebarLayout.h"            // for SidebarLayout
 #include "SidebarPreviewBaseEntry.h"  // for SidebarPreviewBaseEntry
@@ -61,50 +61,53 @@ SidebarPreviewBase::SidebarPreviewBase(Control* control, const char* menuId, con
     gtk_widget_show_all(mainBox.get());
 }
 
-/// Ambitus: the action of each item of a menu model, in the order GTK makes its menu items. GTK 3 keeps no action name
-/// on those items, so they are matched by their place: the sections of the model give the separators (not items).
-static void collectItemActions(GMenuModel* model, std::vector<std::string>& actions) {
-    const int n = g_menu_model_get_n_items(model);
-    for (int i = 0; i < n; ++i) {
-        xoj::util::GObjectSPtr<GMenuLinkIter> links(g_menu_model_iterate_item_links(model, i), xoj::util::adopt);
-        bool hasLinks = false;
-        while (g_menu_link_iter_next(links.get())) {
-            xoj::util::GObjectSPtr<GMenuModel> sub(g_menu_link_iter_get_value(links.get()), xoj::util::adopt);
-            if (sub) {
-                collectItemActions(sub.get(), actions);
-                hasLinks = true;
-            }
-        }
-        if (!hasLinks) {
-            xoj::util::GVariantSPtr action(
-                    g_menu_model_get_item_attribute_value(model, i, "action", G_VARIANT_TYPE_STRING), xoj::util::adopt);
-            actions.emplace_back(action ? g_variant_get_string(action.get(), nullptr) : "");
-        }
-    }
-}
-
 void SidebarPreviewBase::setContextMenu(const char* menuId, const char* dangerAction) {
     Builder builder(control->getGladeSearchPath(), XML_FILE);
-    GMenuModel* menu = G_MENU_MODEL(builder.getObject(menuId));
-    contextMenu.reset(GTK_MENU(gtk_menu_new_from_model(menu)), xoj::util::adopt);
-    gtk_menu_attach_to_widget(contextMenu.get(), mainBox.get(), nullptr);
+    contextMenuModel.reset(G_MENU_MODEL(builder.getObject(menuId)), xoj::util::ref);
+    contextDanger = dangerAction ? dangerAction : "";
+}
 
-    if (dangerAction) {
-        // Ambitus: the item of the action is drawn in the danger colour (see the menu items of ambitus.css)
-        std::vector<std::string> actions;
-        collectItemActions(menu, actions);
-        GList* items = gtk_container_get_children(GTK_CONTAINER(contextMenu.get()));
-        size_t item = 0;
-        for (GList* l = items; l != nullptr; l = l->next) {
-            if (GTK_IS_SEPARATOR_MENU_ITEM(l->data)) {
-                continue;
+/// Ambitus: the icon of an action of the menu; null when it has none
+static const char* iconOf(const std::string& action) {
+    static const std::map<std::string, const char*> icons = {
+            {"win.new-page-after", "xopp-file-plus"},  {"win.new-page-before", "xopp-file-plus"},
+            {"win.duplicate-page", "xopp-edit-copy"},  {"win.new-page-from-template", "xopp-page-template"},
+            {"win.mark-page", "xopp-bookmark"},        {"win.delete-page", "xopp-trash-danger"},
+            {"win.layer-delete", "xopp-trash-danger"}, {"win.layer-copy", "xopp-edit-copy"},
+    };
+    auto it = icons.find(action);
+    return it == icons.end() ? nullptr : it->second;
+}
+
+/// Ambitus: the items of the model in the menu; its sections are parted by a line
+static void fillMenu(ambitus::PopupMenu& menu, GtkWidget* box, GMenuModel* model, const std::string& danger) {
+    const int n = g_menu_model_get_n_items(model);
+    for (int i = 0; i < n; ++i) {
+        xoj::util::GObjectSPtr<GMenuModel> section(g_menu_model_get_item_link(model, i, G_MENU_LINK_SECTION),
+                                                   xoj::util::adopt);
+        if (section) {
+            if (i > 0) {
+                menu.addSeparator(box);
             }
-            if (item < actions.size() && actions[item] == dangerAction) {
-                gtk_style_context_add_class(gtk_widget_get_style_context(GTK_WIDGET(l->data)), "amb-danger");
-            }
-            item++;
+            fillMenu(menu, box, section.get(), danger);
+            continue;
         }
-        g_list_free(items);
+        gchar* label = nullptr;
+        gchar* action = nullptr;
+        g_menu_model_get_item_attribute(model, i, "label", "s", &label);
+        g_menu_model_get_item_attribute(model, i, "action", "s", &action);
+        if (label && action) {
+            const std::string name = action;
+            GVariant* target = g_menu_model_get_item_attribute_value(model, i, "target", nullptr);
+            // the menu takes the names of the actions of the window without "win."
+            menu.addItem(box, iconOf(name), label, name.rfind("win.", 0) == 0 ? action + 4 : action, target,
+                         name == danger);
+            if (target) {
+                g_variant_unref(target);
+            }
+        }
+        g_free(label);
+        g_free(action);
     }
 }
 
@@ -198,5 +201,23 @@ void SidebarPreviewBase::pageDeleted(size_t page) {}
 void SidebarPreviewBase::pageInserted(size_t page) {}
 
 void SidebarPreviewBase::openPreviewContextMenu(GdkEvent* currentEvent) {
-    gtk_menu_popup_at_pointer(contextMenu.get(), currentEvent);
+    // where the pointer is, in the coordinates of the column
+    GtkWidget* from = gtk_get_event_widget(currentEvent);
+    double x = 0;
+    double y = 0;
+    int left = 0;
+    int top = 0;
+    if (!contextMenuModel || !from || !gdk_event_get_coords(currentEvent, &x, &y) ||
+        !gtk_widget_translate_coordinates(from, mainBox.get(), static_cast<int>(x), static_cast<int>(y), &left, &top)) {
+        return;
+    }
+    if (!contextMenu) {
+        contextMenu = std::make_unique<ambitus::PopupMenu>([this] { return control->getGtkWindow(); });
+    }
+    constexpr int WIDTH = 250;
+    GtkWidget* box = contextMenu->begin(mainBox.get(), GTK_POS_RIGHT, WIDTH);
+    const GdkRectangle at = {left, top, 1, 1};
+    gtk_popover_set_pointing_to(contextMenu->popover(), &at);
+    fillMenu(*contextMenu, box, contextMenuModel.get(), contextDanger);
+    contextMenu->popup();
 }
