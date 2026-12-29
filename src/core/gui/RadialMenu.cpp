@@ -103,6 +103,7 @@ RadialMenu::RadialMenu(Control* control, XournalView* xournal, GtkOverlay* overl
 }
 
 RadialMenu::~RadialMenu() {
+    stopWatching();
     stopAnimation();
     InputContext::ambitusPreHandler = nullptr;
 }
@@ -175,12 +176,14 @@ void RadialMenu::openAt(double x, double y) {
     arc.clear();
     gtk_widget_show(layer);
     gtk_widget_grab_focus(layer);
+    watchOutside();
     // an entrance that comes while the ring is still fading out starts from the opacity it has then
     animateTo(1, motion::BASE_US, true);
     gtk_widget_queue_draw(layer);
 }
 
 void RadialMenu::close() {
+    stopWatching();
     bool wasOpen = open;
     open = false;
     held = false;
@@ -193,6 +196,37 @@ void RadialMenu::close() {
         animateTo(0, motion::FAST_US, false);
     } else if (wasOpen) {
         hideLayer();
+    }
+}
+
+void RadialMenu::watchOutside() {
+    if (outsideHook) {
+        return;
+    }
+    // the ring only gets the clicks over the pages: one on the title bar or on the pages column closes it too, and
+    // still does what it was meant to do
+    outsideHook = g_signal_add_emission_hook(
+            g_signal_lookup("button-press-event", GTK_TYPE_WIDGET), 0,
+            +[](GSignalInvocationHint*, guint, const GValue* params, gpointer d) -> gboolean {
+                auto* self = static_cast<RadialMenu*>(d);
+                auto* e = static_cast<GdkEvent*>(g_value_get_boxed(params + 1));
+                GtkWidget* target = e ? gtk_get_event_widget(e) : nullptr;
+                if (!target || target == self->layer || target == self->xournal->getWidget()) {
+                    return true;
+                }
+                self->outsideHook = 0;  // goes away with the return
+                if (self->open) {
+                    self->close();
+                }
+                return false;
+            },
+            this, nullptr);
+}
+
+void RadialMenu::stopWatching() {
+    if (outsideHook) {
+        g_signal_remove_emission_hook(g_signal_lookup("button-press-event", GTK_TYPE_WIDGET), outsideHook);
+        outsideHook = 0;
     }
 }
 

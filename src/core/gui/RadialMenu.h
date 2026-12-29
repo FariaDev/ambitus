@@ -92,6 +92,9 @@ private:
     void stopAnimation();
     /// The end of the exit: takes the layer off the screen
     void hideLayer();
+    /// Closes the ring at a click outside of the pages, that its layer does not get
+    void watchOutside();
+    void stopWatching();
     /// Whether the position holds the tool in use (with the shape recognizer, the pen is "shapes")
     bool isActive(size_t index) const;
     /// An action that the window has disabled does nothing; tools are always enabled
@@ -123,6 +126,7 @@ private:
     double opacity = 0;
     double zoom = 1;
     guint tick = 0;
+    gulong outsideHook = 0;
     gint64 animStart = -1;
     gint64 animLen = 0;
     double animFrom = 0;

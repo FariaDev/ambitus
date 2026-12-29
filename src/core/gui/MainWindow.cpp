@@ -288,11 +288,16 @@ MainWindow::MainWindow(GladeSearchpath* gladeSearchPath, Control* control, GtkAp
             this);
 
     // "watch over" all key events
-    auto keyPropagate = +[](GtkWidget* w, GdkEvent* e, gpointer) {
+    auto keyPropagate = +[](GtkWidget* w, GdkEvent* e, gpointer self) {
+        // Ambitus: on Wayland the window can end up with nothing focused, and the keys of the tools went nowhere
+        auto* win = static_cast<MainWindow*>(self);
+        if (!gtk_window_get_focus(GTK_WINDOW(w)) && win->xournal && !win->isLibraryShown()) {
+            gtk_widget_grab_focus(win->xournal->getWidget());
+        }
         return gtk_window_propagate_key_event(GTK_WINDOW(w), (GdkEventKey*)(e));
     };
-    g_signal_connect(this->window, "key-press-event", G_CALLBACK(keyPropagate), nullptr);
-    g_signal_connect(this->window, "key-release-event", G_CALLBACK(keyPropagate), nullptr);
+    g_signal_connect(this->window, "key-press-event", G_CALLBACK(keyPropagate), this);
+    g_signal_connect(this->window, "key-release-event", G_CALLBACK(keyPropagate), this);
 
     updateScrollbarSidebarPosition();
 
