@@ -266,6 +266,9 @@ Section "Xournal++" SecXournalpp
 	WriteRegStr SHCTX "Software\Classes\Applications\xournalpp.exe" "FriendlyAppName" "Xournal++"
 	WriteRegExpandStr SHCTX "Software\Classes\Applications\xournalpp.exe" "DefaultIcon" '"$INSTDIR\bin\xournalpp-wrapper.exe",0'
 	WriteRegStr SHCTX "Software\Microsoft\Windows\CurrentVersion\App Paths\xournalpp.exe" "" '"$INSTDIR\bin\xournalpp-wrapper.exe"'
+	; Ambitus: the name that Summa opens it by ("ambitus.exe"), to come back to the page that was sent. The full path,
+	; with no quotes, as Windows documents the value
+	WriteRegStr SHCTX "Software\Microsoft\Windows\CurrentVersion\App Paths\ambitus.exe" "" "$INSTDIR\bin\xournalpp-wrapper.exe"
 
 	; Add file type information
 	!insertmacro RegisterExt ".xopp" "Xournal++.File"
@@ -341,6 +344,7 @@ Section "Uninstall"
 	DeleteRegKey SHCTX "Software\Xournal++"
 	DeleteRegKey SHCTX "Software\Classes\Applications\xournalpp.exe"
 	DeleteRegKey SHCTX "Software\Microsoft\Windows\CurrentVersion\App Paths\xournalpp.exe"
+	DeleteRegKey SHCTX "Software\Microsoft\Windows\CurrentVersion\App Paths\ambitus.exe"
 	DeleteRegKey SHCTX "Software\Microsoft\Windows\CurrentVersion\Uninstall\Xournal++"
 
 	!insertmacro DeleteProgId "Xournal++.File"
