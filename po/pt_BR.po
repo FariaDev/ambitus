@@ -4862,6 +4862,24 @@ msgstr "Pastas"
 msgid "Remove from library"
 msgstr "Tirar da biblioteca"
 
+msgid "Move to the trash"
+msgstr "Mover para a lixeira"
+
+msgid "Could not open {1}: {2}"
+msgstr "Não foi possível abrir {1}: {2}"
+
+msgid "Close the notebook first"
+msgstr "Feche o caderno antes"
+
+msgid "Could not move it to the trash."
+msgstr "Não foi possível mover para a lixeira."
+
+msgid "Notebook moved to the trash"
+msgstr "Caderno movido para a lixeira"
+
+msgid "Board moved to the trash"
+msgstr "Quadro movido para a lixeira"
+
 msgid "All notebooks"
 msgstr "Todos os cadernos"
 

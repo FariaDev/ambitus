@@ -45,6 +45,13 @@ constexpr int NAV_WIDTH = 260;      // the nav of the prototype is 220 in its sm
 constexpr int CONTENT_MAX = 720;    // .settings-content of the Summa
 constexpr int CONTENT_GUTTER = 96;  // 48 px at each side of the rows
 constexpr int FOLDER_FIELD = 300;
+// in a small window the veil, the nav and the sides of the rows give their room to the rows
+constexpr int NARROW_WINDOW = 1080;
+constexpr int NARROW_MARGIN = 12;
+constexpr int NARROW_NAV_WIDTH = 200;
+constexpr int NARROW_GUTTER = 48;
+constexpr int NARROW_FOLDER_FIELD = 180;
+constexpr int CONTENT_MIN = 360;
 
 enum Section : size_t { NOTEBOOKS, PEN, TOOLS, APPEARANCE, SUMMA, SECTIONS };
 
@@ -173,6 +180,11 @@ void SettingsCard::build(GtkOverlay* overlay) {
     gtk_widget_set_margin_start(card, MARGIN + 8);
     gtk_widget_set_margin_end(card, MARGIN + 8);
     gtk_container_add(GTK_CONTAINER(veil), card);
+    g_signal_connect(clicks, "size-allocate", G_CALLBACK(+[](GtkWidget*, GdkRectangle* a, SettingsCard* self) {
+                         self->cardWidth = a->width;
+                         self->fitLater();
+                     }),
+                     this);
 
     gtk_box_pack_start(GTK_BOX(card), buildNav(), false, false, 0);
     gtk_box_pack_start(GTK_BOX(card), buildPane(), true, true, 0);
@@ -211,10 +223,48 @@ void SettingsCard::build(GtkOverlay* overlay) {
     gtk_overlay_add_overlay(overlay, revealer);
 }
 
+void SettingsCard::fitLater() {
+    // GTK drops a size that is asked for while it hands out the sizes: it goes right after, before the drawing
+    if (!fitSource) {
+        fitSource = g_idle_add_full(
+                GDK_PRIORITY_REDRAW - 5,
+                +[](gpointer d) -> gboolean {
+                    auto* self = static_cast<SettingsCard*>(d);
+                    self->fitSource = 0;
+                    self->fit();
+                    return G_SOURCE_REMOVE;
+                },
+                this, nullptr);
+    }
+}
+
+void SettingsCard::fit() {
+    const bool narrow = cardWidth < NARROW_WINDOW;
+    const int margin = narrow ? NARROW_MARGIN : MARGIN;
+    const int sides = narrow ? NARROW_MARGIN : MARGIN + 8;
+    gtk_widget_set_margin_top(card, margin);
+    gtk_widget_set_margin_bottom(card, margin);
+    gtk_widget_set_margin_start(card, sides);
+    gtk_widget_set_margin_end(card, sides);
+    gtk_widget_set_size_request(navBox, narrow ? NARROW_NAV_WIDTH : NAV_WIDTH, -1);
+    for (GtkWidget* field: folderFields) {
+        gtk_widget_set_size_request(field, narrow ? NARROW_FOLDER_FIELD : FOLDER_FIELD, -1);
+    }
+    // the rows keep the width of the Summa, or the window's if it is narrower
+    if (paneWidth > 0) {
+        const int gutter = narrow ? NARROW_GUTTER : CONTENT_GUTTER;
+        // as margins: centered, the rows would take the width that their longest text asks for
+        const int side = (paneWidth - std::clamp(paneWidth - gutter, CONTENT_MIN, CONTENT_MAX)) / 2;
+        gtk_widget_set_margin_start(content, std::max(0, side));
+        gtk_widget_set_margin_end(content, std::max(0, side));
+    }
+}
+
 GtkWidget* SettingsCard::buildNav() {
     GtkWidget* nav = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     addClass(nav, "amb-set-nav");
     gtk_widget_set_size_request(nav, NAV_WIDTH, -1);
+    navBox = nav;
 
     gtk_box_pack_start(GTK_BOX(nav), label(_("Settings"), "amb-set-title"), false, false, 0);
 
@@ -281,19 +331,14 @@ GtkWidget* SettingsCard::buildPane() {
 
     paneScroll = gtk_scrolled_window_new(nullptr, nullptr);
     addClass(paneScroll, "amb-set-scroll");
-    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(paneScroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(paneScroll), GTK_POLICY_EXTERNAL, GTK_POLICY_AUTOMATIC);
     content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     addClass(content, "amb-set-content");
-    gtk_widget_set_halign(content, GTK_ALIGN_CENTER);
     gtk_widget_set_valign(content, GTK_ALIGN_START);
     gtk_container_add(GTK_CONTAINER(paneScroll), content);
-    // the rows keep the width of the Summa, or the window's if it is narrower
     g_signal_connect(paneScroll, "size-allocate", G_CALLBACK(+[](GtkWidget*, GdkRectangle* a, SettingsCard* self) {
-                         const int w = std::clamp(a->width - CONTENT_GUTTER, 360, CONTENT_MAX);
-                         if (w != self->contentWidth) {
-                             self->contentWidth = w;
-                             gtk_widget_set_size_request(self->content, w, -1);
-                         }
+                         self->paneWidth = a->width;
+                         self->fitLater();
                      }),
                      this);
     gtk_box_pack_start(GTK_BOX(pane), paneScroll, true, true, 0);
@@ -434,6 +479,7 @@ void SettingsCard::buildNotebooks() {
     gtk_box_pack_start(GTK_BOX(line), folderLabel, true, true, 0);
     gtk_container_add(GTK_CONTAINER(folderButton), line);
     gtk_widget_set_size_request(folderButton, FOLDER_FIELD, -1);
+    folderFields.push_back(folderButton);
     clickOf(folderButton, [this] { chooseFolder(); });
     addRow(NOTEBOOKS, _("Notebooks folder"), _("the same as Summa"), folderButton);
     folderRowIndex = rows.size() - 1;
@@ -727,6 +773,10 @@ void SettingsCard::dismantle() {
 
 void SettingsCard::onRevealerDestroyed() {
     revealer = nullptr;
+    if (fitSource) {
+        g_source_remove(fitSource);
+        fitSource = 0;
+    }
     ctrl->getBackup().setListener({});
     if (openCard == this) {
         openCard = nullptr;
@@ -783,6 +833,7 @@ void SettingsCard::buildBackup() {
     gtk_box_pack_start(GTK_BOX(both), button, true, true, 0);
     gtk_box_pack_start(GTK_BOX(both), backupOff, false, false, 0);
     gtk_widget_set_size_request(both, FOLDER_FIELD, -1);
+    folderFields.push_back(both);
     addRow(NOTEBOOKS, _("Backup in another folder"), "…", both);
     backupRowIndex = rows.size() - 1;
     updateBackupLine();

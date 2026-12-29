@@ -696,8 +696,8 @@ headerbar.amb-titlebar button.amb-tb-check:hover { background: shade(@amb_accent
 headerbar.amb-titlebar button.amb-tb-check image { margin-right: 4px; }
 
 /* macOS: os botões da janela são os do sistema, por cima da barra; as abas começam depois deles */
-headerbar.amb-titlebar.amb-mac .amb-tabs-scroll { margin-left: 78px; }
-headerbar.amb-titlebar.amb-mac.amb-fullscreen .amb-tabs-scroll { margin-left: 0; }
+headerbar.amb-titlebar.amb-mac .amb-tabs-all { margin-left: 78px; }
+headerbar.amb-titlebar.amb-mac.amb-fullscreen .amb-tabs-all { margin-left: 0; }
 /* a sombra é a do macOS, por fora da janela; com a do GTK os botões do sistema ficam fora da parte visível */
 window.amb-mac-window decoration { margin: 0; box-shadow: none; border-radius: 10px; }
 

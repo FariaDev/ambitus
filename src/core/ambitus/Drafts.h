@@ -51,6 +51,10 @@ std::string displayName(const std::string& stem);
 /// file itself did not move; nothing moves then.
 bool moveWithSideFiles(const fs::path& from, const fs::path& to);
 
+/// Sends a notebook (or a draft) to the trash of the system, with its backup and autosave files. Empty when it went;
+/// the reason otherwise, and nothing moves then.
+std::string moveToTrash(const fs::path& notebook);
+
 /// Moves the draft to subjectFolder/name.xopp (with the backup and autosave files that are beside it). Refuses when
 /// the destination exists; copies and removes when the rename crosses disks. The new path, or nothing.
 std::optional<fs::path> keep(const fs::path& draft, const fs::path& subjectFolder, const std::string& name);

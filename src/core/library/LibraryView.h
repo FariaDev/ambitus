@@ -69,6 +69,10 @@ public:
         std::function<void()> newDraft;
         /// rename a notebook or a board: the card of the window asks for the new name (not for drafts)
         std::function<void(const fs::path&)> rename;
+        /// send a notebook, a board or a draft to the trash of the system
+        std::function<void(const fs::path&)> trash;
+        /// whether a notebook is in a tab of the window
+        std::function<bool(const fs::path&)> isOpen;
         /// whether the search may read the handwriting through Summa (the settings); unset: it may
         std::function<bool()> searchInk;
         /// a notebook beside the one in the window (its cover menu says "Open beside" while there is one in the window)
@@ -153,6 +157,8 @@ private:
     GtkWidget* makeHit(const SearchHit& hit, const Entry& e);
     /// The menu of a cover (right button, Menu key): Rename, Change cover, Show in folder
     void openCoverMenu(GtkWidget* tile, const Entry& e);
+    /// The menu of a folder of the side column; false when the row is not of a folder
+    static gboolean openFolderMenu(LibraryView* self, GtkListBoxRow* row);
     void openCoverPopover(GtkWidget* tile, const Entry& e);
     /// The "Continue where you left off" card for the first recent notebook
     GtkWidget* makeResumeCard(const Entry& e);
@@ -187,6 +193,7 @@ private:
 
     GtkWidget* root = nullptr;
     GtkWidget* side = nullptr;
+    GtkGesture* sidePress = nullptr;
     GtkWidget* search = nullptr;
     GtkWidget* title = nullptr;
     GtkWidget* body = nullptr;

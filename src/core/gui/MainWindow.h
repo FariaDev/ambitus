@@ -267,6 +267,7 @@ private:
     /// Ambitus: the "Rename" card of a notebook or board (the library, a tab, the "⋯" menu)
     void openRenameCard(const fs::path& file);
     /// Ambitus: moves the file of an open or closed notebook to the new name (see ambitus::rename)
+    void trashNotebook(const fs::path& file);
     void renameNotebook(const fs::path& file, const std::string& name);
     /// Ambitus: saves the notebook when it is open with changes (its tab comes to the front); done(true) otherwise
     void saveOpenNotebook(const fs::path& file, std::function<void(bool)> done);

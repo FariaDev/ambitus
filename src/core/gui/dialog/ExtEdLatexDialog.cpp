@@ -13,6 +13,7 @@
 #include "control/settings/LatexSettings.h"
 #include "gui/Builder.h"
 #include "gui/GladeSearchpath.h"
+#include "util/OutsidePrograms.h"
 #include "util/PathUtil.h"         // for readString
 #include "util/XojMsgBox.h"        // for XojMsgBox
 #include "util/i18n.h"             // for FS, _, _F, N_
@@ -118,6 +119,8 @@ void ExtEdLatexDialog::openEditor() {
 
     xoj::util::GObjectSPtr<GSubprocessLauncher> launcher(g_subprocess_launcher_new(G_SUBPROCESS_FLAGS_NONE),
                                                          xoj::util::adopt);
+
+    xoj::outside::clean(launcher.get());
 
     Color textColor = texCtrl->control->getToolHandler()->getTool(TOOL_LATEX).getColor();
     std::string colorStr = Util::rgb_to_hex_string(textColor).substr(1);

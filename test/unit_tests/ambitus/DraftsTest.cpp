@@ -191,3 +191,10 @@ TEST_F(DraftsTest, anInfiniteDraftIsABoardOfTheStartSize) {
     // and it is still a draft: the folder says so, not the page
     EXPECT_TRUE(isDraft(folder() / "Draft 2026-11-17 14-32.xopp"));
 }
+
+TEST_F(DraftsTest, aNotebookThatCannotGoToTheTrashKeepsItsSideFiles) {
+    const fs::path file = subject / "Lista 1.xopp";
+    write(subject / "Lista 1.xopp~", "backup");
+    EXPECT_FALSE(moveToTrash(file).empty());  // there is no such notebook
+    EXPECT_TRUE(fs::exists(subject / "Lista 1.xopp~"));
+}

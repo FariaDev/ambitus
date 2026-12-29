@@ -10,6 +10,7 @@
 #include <poppler.h>  // for g_object_unref
 
 #include "control/settings/LatexSettings.h"  // for LatexSettings
+#include "util/OutsidePrograms.h"
 #include "util/PathUtil.h"                   // for getLongPath
 #include "util/PlaceholderString.h"          // for PlaceholderString
 #include "util/Util.h"                       // for Util
@@ -129,6 +130,7 @@ auto LatexGenerator::asyncRun(const fs::path& texDir, const std::string& texFile
 
     auto flags = static_cast<GSubprocessFlags>(G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_MERGE);
     xoj::util::GObjectSPtr<GSubprocessLauncher> launcher(g_subprocess_launcher_new(flags), xoj::util::adopt);
+    xoj::outside::clean(launcher.get());
     g_subprocess_launcher_set_cwd(launcher.get(), Util::GFilename(texDir).c_str());
     auto* proc = g_subprocess_launcher_spawnv(launcher.get(), argv.get(), out_ptr(err));
 

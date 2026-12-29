@@ -22,6 +22,7 @@
 #include "model/Document.h"
 #include "model/XojPage.h"
 #include "pdf/base/XojPdfPage.h"
+#include "util/OutsidePrograms.h"
 #include "util/PathUtil.h"
 #include "util/StringUtils.h"
 #include "util/XojMsgBox.h"
@@ -106,8 +107,9 @@ void openPath(GtkWindow* window, const fs::path& p) {
     auto file = Util::toGFile(p);
     char* uri = g_file_get_uri(file.get());
     GError* err = nullptr;
-    if (uri && !gtk_show_uri_on_window(window, uri, GDK_CURRENT_TIME, &err)) {
-        g_warning("Could not open %s: %s", uri, err ? err->message : "?");
+    if (uri && !xoj::outside::showUri(window, uri, &err)) {
+        XojMsgBox::showErrorToUser(window,
+                                   FS(_F("Could not open {1}: {2}") % p.u8string() % (err ? err->message : "?")));
     }
     g_clear_error(&err);
     g_free(uri);

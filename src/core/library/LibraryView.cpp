@@ -11,8 +11,11 @@
 #include "ambitus/ScreenReader.h"              // for name
 #include "control/settings/MetadataManager.h"  // for MetadataManager
 #include "gui/PopupMenu.h"                     // for PopupMenu, the menu of a cover
+#include "util/OutsidePrograms.h"
 #include "util/PathUtil.h"                     // for fromGFilename, toGFilename, toUri
 #include "util/StringUtils.h"                  // for char_cast, StringUtils
+#include "util/Util.h"                         // for execInUiThread
+#include "util/XojMsgBox.h"                    // for XojMsgBox
 #include "util/XojPreviewExtractor.h"          // for XojPreviewExtractor
 #include "util/i18n.h"                         // for _
 
@@ -48,7 +51,7 @@ std::shared_ptr<GWeakRef> weakRef(GtkWidget* w) {
     });
 }
 
-/// Shows the notebook in its folder: on macOS the file is selected in Finder; elsewhere the folder opens
+/// Shows the notebook (or a folder of the library): on macOS it is selected in Finder; elsewhere the folder opens
 void showInFolder(GtkWidget* from, const fs::path& file) {
 #ifdef __APPLE__
     (void)from;
@@ -61,15 +64,18 @@ void showInFolder(GtkWidget* from, const fs::path& file) {
         g_error_free(err);
     }
 #else
-    auto uri = Util::toUri(file.parent_path());
+    std::error_code ec;
+    auto uri = Util::toUri(fs::is_directory(file, ec) ? file : file.parent_path());
     if (!uri) {
         return;
     }
     g_debug("Show in folder: %s", uri->c_str());
     GtkWidget* top = gtk_widget_get_toplevel(from);
     GError* err = nullptr;
-    if (!gtk_show_uri_on_window(GTK_IS_WINDOW(top) ? GTK_WINDOW(top) : nullptr, uri->c_str(), GDK_CURRENT_TIME, &err)) {
-        g_warning("Show in folder: %s", err ? err->message : "unknown error");
+    if (!xoj::outside::showUri(GTK_IS_WINDOW(top) ? GTK_WINDOW(top) : nullptr, uri->c_str(), &err)) {
+        XojMsgBox::showErrorToUser(
+                GTK_IS_WINDOW(top) ? GTK_WINDOW(top) : nullptr,
+                FS(_F("Could not open {1}: {2}") % utf8(file.parent_path()) % (err ? err->message : "?")));
         g_clear_error(&err);
     }
 #endif
@@ -260,6 +266,7 @@ LibraryView::LibraryView(fs::path storeFile, fs::path indexFile, Actions a):
 LibraryView::~LibraryView() {
     *alive = false;
     *stopInk = true;
+    g_clear_object(&sidePress);
     for (auto* m: {&previews, &images}) {
         for (auto& [_, pb]: *m) {
             if (pb) {
@@ -311,6 +318,15 @@ void LibraryView::buildSide() {
                          if (!(s == self->current)) {
                              self->showSource(s);
                          }
+                     }),
+                     this);
+    // right click on a folder: its menu. The list box takes the buttons over its rows, so the click is read on it
+    sidePress = gtk_gesture_multi_press_new(side);
+    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(sidePress), GDK_BUTTON_SECONDARY);
+    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(sidePress), GTK_PHASE_CAPTURE);
+    g_signal_connect(sidePress, "pressed",
+                     G_CALLBACK(+[](GtkGestureMultiPress*, int, double, double y, LibraryView* self) {
+                         openFolderMenu(self, gtk_list_box_get_row_at_y(GTK_LIST_BOX(self->side), static_cast<int>(y)));
                      }),
                      this);
     gtk_container_add(GTK_CONTAINER(scroll), side);
@@ -634,39 +650,10 @@ void LibraryView::fillSide() {
             GtkWidget* row =
                     addRow({SourceKind::Folder, i}, store.folders()[i].name, "xopp-folder", "", folderBooks[i].size());
             gtk_widget_set_tooltip_text(row, utf8(store.folders()[i].path).c_str());
-            // right click: remove the folder from the library (the files stay)
-            g_signal_connect(
-                    row, "button-press-event",
-                    G_CALLBACK(+[](GtkWidget* r, GdkEventButton* ev, LibraryView* self) -> gboolean {
-                        if (ev->type != GDK_BUTTON_PRESS || ev->button != GDK_BUTTON_SECONDARY) {
-                            return false;
-                        }
-                        GtkWidget* menu = gtk_menu_new();
-                        GtkWidget* item = gtk_menu_item_new_with_label(_("Remove from library"));
-                        g_object_set_data(G_OBJECT(item), "amb-index", g_object_get_data(G_OBJECT(r), "amb-index"));
-                        g_signal_connect(item, "activate", G_CALLBACK(+[](GtkWidget* it, LibraryView* self) {
-                                             auto i = GPOINTER_TO_SIZE(g_object_get_data(G_OBJECT(it), "amb-index"));
-                                             if (i < self->store.folders().size()) {
-                                                 self->store.removeFolder(self->store.folders()[i].path);
-                                                 self->store.save();
-                                                 self->current = {SourceKind::Recent};
-                                                 // the row being destroyed is ours: rebuild later
-                                                 g_idle_add(
-                                                         +[](gpointer d) -> gboolean {
-                                                             static_cast<LibraryView*>(d)->refresh();
-                                                             return G_SOURCE_REMOVE;
-                                                         },
-                                                         self);
-                                             }
-                                         }),
-                                         self);
-                        gtk_container_add(GTK_CONTAINER(menu), item);
-                        gtk_widget_show_all(menu);
-                        gtk_menu_attach_to_widget(GTK_MENU(menu), r, nullptr);
-                        gtk_menu_popup_at_pointer(GTK_MENU(menu), reinterpret_cast<GdkEvent*>(ev));
-                        return true;
-                    }),
-                    this);
+            g_signal_connect(row, "popup-menu", G_CALLBACK(+[](GtkWidget* r, LibraryView* self) -> gboolean {
+                                 return openFolderMenu(self, GTK_LIST_BOX_ROW(r));
+                             }),
+                             this);
         }
     }
     gtk_widget_show_all(side);
@@ -1114,7 +1101,9 @@ auto LibraryView::makeTile(const Entry& e) -> GtkWidget* {
 
     // the page cover shows no title, so the name goes under it
     GtkWidget* nameLabel = label(e.nb.name, "amb-nb-name");
-    gtk_widget_set_size_request(nameLabel, COVER_W, -1);
+    gtk_widget_set_size_request(nameLabel, width, -1);
+    // a long name asks for no width of its own, or it would widen every column of the grid
+    gtk_label_set_max_width_chars(GTK_LABEL(nameLabel), 1);
     gtk_widget_set_no_show_all(nameLabel, board || store.cover(path).style != CoverStyle::Page);
     gtk_container_add(GTK_CONTAINER(box), nameLabel);
     std::string meta = relativeDate(e.nb.modified);
@@ -1123,6 +1112,7 @@ auto LibraryView::makeTile(const Entry& e) -> GtkWidget* {
     }
     GtkWidget* metaLabel = label(meta, "amb-nb-meta");
     gtk_widget_set_size_request(metaLabel, width, -1);
+    gtk_label_set_max_width_chars(GTK_LABEL(metaLabel), 1);
     gtk_container_add(GTK_CONTAINER(box), metaLabel);
     gtk_container_add(GTK_CONTAINER(button), box);
 
@@ -1348,6 +1338,36 @@ void LibraryView::resumeReady(const ResumeKey& key, size_t total, const std::str
     }
 }
 
+gboolean LibraryView::openFolderMenu(LibraryView* self, GtkListBoxRow* row) {
+    if (!row ||
+        GPOINTER_TO_INT(g_object_get_data(G_OBJECT(row), "amb-kind")) - 1 != static_cast<int>(SourceKind::Folder)) {
+        return false;
+    }
+    const auto i = GPOINTER_TO_SIZE(g_object_get_data(G_OBJECT(row), "amb-index"));
+    if (i >= self->store.folders().size()) {
+        return false;
+    }
+    const fs::path path = self->store.folders()[i].path;
+    GtkWidget* box = self->coverMenu->begin(GTK_WIDGET(row), GTK_POS_BOTTOM, COVER_MENU_W);
+    self->coverMenu->addCallItem(box, "xopp-folder", _("Show in folder"),
+                                 [self, path] { showInFolder(self->root, path); });
+    // the files stay where they are: only the library forgets the folder
+    self->coverMenu->addCallItem(box, "xopp-x", _("Remove from library"), [self, path] {
+        // the menu hangs from a row that the refresh destroys: it goes on the next turn of the main loop
+        Util::execInUiThread([self, path, alive = self->alive] {
+            if (!*alive) {
+                return;
+            }
+            self->store.removeFolder(path);
+            self->store.save();
+            self->current = {SourceKind::Recent};
+            self->refresh();
+        });
+    });
+    self->coverMenu->popup();
+    return true;
+}
+
 void LibraryView::openCoverMenu(GtkWidget* tile, const Entry& e) {
     const fs::path path = e.nb.path;
     GtkWidget* box = coverMenu->begin(tile, GTK_POS_RIGHT, COVER_MENU_W);
@@ -1380,6 +1400,20 @@ void LibraryView::openCoverMenu(GtkWidget* tile, const Entry& e) {
     }
     coverMenu->addSeparator(box);
     coverMenu->addCallItem(box, "xopp-folder", _("Show in folder"), [this, path] { showInFolder(root, path); });
+    if (actions.trash) {
+        coverMenu->addSeparator(box);
+        GtkWidget* item = coverMenu->addCallItem(box, "xopp-trash-danger", _("Move to the trash"), [this, path] {
+            if (actions.trash) {
+                actions.trash(path);
+            }
+        });
+        addClass(item, "amb-selpop-danger");
+        // an open notebook would be written again by the next save
+        if (actions.isOpen && actions.isOpen(path)) {
+            gtk_widget_set_sensitive(item, false);
+            gtk_widget_set_tooltip_text(item, _("Close the notebook first"));
+        }
+    }
     coverMenu->popup();
 }
 

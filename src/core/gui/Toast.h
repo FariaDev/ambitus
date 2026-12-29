@@ -40,7 +40,8 @@ class Toast {
 public:
     /// area: the widget of the pages; the notice is centered at the bottom of it, over the page and above the status
     /// bar
-    Toast(GtkOverlay* overlay, GtkWidget* area);
+    /// other: the widget that takes the place of the pages (the library); used while the pages are not on screen
+    Toast(GtkOverlay* overlay, GtkWidget* area, GtkWidget* other = nullptr);
     ~Toast();
 
     /// The strip: shows text and goes away by itself; busy adds a spinner and keeps it up until the next show or hide
@@ -63,6 +64,7 @@ private:
 
     GtkOverlay* overlay = nullptr;
     GtkWidget* area = nullptr;
+    GtkWidget* other = nullptr;
     int roomBelow = 0;
     gulong positionId = 0;
     GtkWidget* revealer = nullptr;

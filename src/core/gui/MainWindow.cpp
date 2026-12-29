@@ -144,6 +144,11 @@ MainWindow::MainWindow(GladeSearchpath* gladeSearchPath, Control* control, GtkAp
         actions.newNotebook = [this](const fs::path& folder) { showNewNotebook(folder); };
         actions.newDraft = [this] { newDraft(); };
         actions.rename = [this](const fs::path& p) { openRenameCard(p); };
+        actions.trash = [this](const fs::path& p) { trashNotebook(p); };
+        actions.isOpen = [control](const fs::path& p) {
+            const auto tabs = control->getTabs();
+            return std::any_of(tabs.begin(), tabs.end(), [&p](const auto& tab) { return tab.path == p; });
+        };
         actions.newBoard = [this, control](const fs::path& folder) {
             fs::path file;
             if (!folder.empty()) {
@@ -214,7 +219,7 @@ MainWindow::MainWindow(GladeSearchpath* gladeSearchPath, Control* control, GtkAp
     g_signal_connect_after(sideSplit, "size-allocate",
                            G_CALLBACK(+[](GtkWidget*, GdkRectangle*, MainWindow* self) { self->placeWritingBar(); }),
                            this);
-    this->toast = std::make_unique<ambitus::Toast>(overlay, winXournal);
+    this->toast = std::make_unique<ambitus::Toast>(GTK_OVERLAY(windowOverlay), winXournal, library->getWidget());
     writingBar->setOnPlaced([this] { updateBarRoom(); });
 
     showAllButton = gtk_button_new_with_label(_("Show everything"));
@@ -1241,6 +1246,20 @@ void MainWindow::renameNotebook(const fs::path& file, const std::string& name) {
         }
         control->followRenamedFile(file, *to);
     });
+}
+
+void MainWindow::trashNotebook(const fs::path& file) {
+    const bool board = library && library->isBoard(file);
+    const std::string error = ambitus::drafts::moveToTrash(file);
+    if (!error.empty()) {
+        showToastError(_("Could not move it to the trash."), error);
+        return;
+    }
+    RecentManager::removeRecentFileFilename(file);
+    if (library) {
+        library->refresh();
+    }
+    showToast(board ? _("Board moved to the trash") : _("Notebook moved to the trash"));
 }
 
 void MainWindow::saveOpenNotebook(const fs::path& file, std::function<void(bool)> done) {

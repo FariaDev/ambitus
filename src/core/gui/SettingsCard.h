@@ -124,7 +124,14 @@ private:
     GtkFileChooserNative* chooser = nullptr;
     GtkWidget* focusBack = nullptr;  ///< what had the focus before; weak
     guint dismantleSource = 0;
-    int contentWidth = 0;
+    /// The margins, the nav and the rows follow the width of the window
+    void fitLater();
+    void fit();
+    guint fitSource = 0;
+    int cardWidth = 0;  ///< of the whole window, veil included
+    int paneWidth = 0;
+    GtkWidget* navBox = nullptr;
+    std::vector<GtkWidget*> folderFields;  ///< the fields with a path: they shrink with the rows
     bool settingSegmented = false;  ///< a segmented control is being set by the code, not clicked
     bool dismantling = false;
 };

@@ -84,10 +84,18 @@ TitleBar::TitleBar(GtkWindow* window, GMenuModel* menu): moreMenu([window] { ret
                          return true;
                      }),
                      nullptr);
+    g_signal_connect_after(strip, "size-allocate",
+                           G_CALLBACK(+[](GtkWidget*, GdkRectangle*, TitleBar* self) { self->revealActiveTab(); }),
+                           this);
     // a new width moves the tabs: the active one stays in sight
     g_signal_connect(gtk_scrolled_window_get_hadjustment(GTK_SCROLLED_WINDOW(scroller)), "changed",
                      G_CALLBACK(+[](GtkAdjustment*, TitleBar* self) { self->revealActiveTab(); }), this);
-    gtk_header_bar_pack_start(GTK_HEADER_BAR(bar), scroller);
+    GtkWidget* allTabs = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
+    addClass(allTabs, "amb-tabs-all");
+    home = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_box_pack_start(GTK_BOX(allTabs), home, false, false, 0);
+    gtk_box_pack_start(GTK_BOX(allTabs), scroller, true, true, 0);
+    gtk_header_bar_pack_start(GTK_HEADER_BAR(bar), allTabs);
 
     GtkWidget* plus = gtk_button_new_from_icon_name("xopp-plus", GTK_ICON_SIZE_MENU);
     gtk_actionable_set_action_name(GTK_ACTIONABLE(plus), "win.library");
@@ -357,14 +365,34 @@ void TitleBar::setTabs(std::vector<TabItem> newItems) {
     colorCheck();
 }
 
+/// The active tab is in bold: the others keep the room of the bold name, or they would move at every click
+static void keepRoomForBold(GtkWidget* label) {
+    int width[2] = {0, 0};
+    const PangoWeight weights[2] = {PANGO_WEIGHT_NORMAL, PANGO_WEIGHT_SEMIBOLD};
+    for (int i = 0; i < 2; i++) {
+        PangoLayout* layout = gtk_widget_create_pango_layout(label, gtk_label_get_text(GTK_LABEL(label)));
+        PangoAttrList* attrs = pango_attr_list_new();
+        pango_attr_list_insert(attrs, pango_attr_weight_new(weights[i]));
+        pango_layout_set_attributes(layout, attrs);
+        pango_layout_get_pixel_size(layout, &width[i], nullptr);
+        pango_attr_list_unref(attrs);
+        g_object_unref(layout);
+    }
+    gtk_widget_set_margin_end(label, std::max(0, width[1] - width[0]));
+}
+
 void TitleBar::rebuildTabs() {
-    gtk_container_foreach(GTK_CONTAINER(strip), [](GtkWidget* w, gpointer) { gtk_widget_destroy(w); }, nullptr);
+    for (GtkWidget* box: {home, strip}) {
+        gtk_container_foreach(GTK_CONTAINER(box), [](GtkWidget* w, gpointer) { gtk_widget_destroy(w); }, nullptr);
+    }
+    std::vector<GtkWidget*> plainNames;
 
     activeTab = nullptr;
     libraryTab = gtk_button_new();
     GtkWidget* lbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_container_add(GTK_CONTAINER(lbox), gtk_image_new_from_icon_name("xopp-book", GTK_ICON_SIZE_MENU));
-    gtk_container_add(GTK_CONTAINER(lbox), gtk_label_new(_("Library")));
+    GtkWidget* libraryName = gtk_label_new(_("Library"));
+    gtk_container_add(GTK_CONTAINER(lbox), libraryName);
     gtk_container_add(GTK_CONTAINER(libraryTab), lbox);
     gtk_actionable_set_action_name(GTK_ACTIONABLE(libraryTab), "win.library");
     addClass(libraryTab, "amb-tab");
@@ -376,9 +404,10 @@ void TitleBar::rebuildTabs() {
                      nullptr);
     if (!editorShown) {
         addClass(libraryTab, "active");
-        activeTab = libraryTab;
+    } else {
+        plainNames.push_back(libraryName);
     }
-    gtk_box_pack_start(GTK_BOX(strip), libraryTab, false, false, 0);
+    gtk_box_pack_start(GTK_BOX(home), libraryTab, false, false, 0);
 
     for (size_t i = 0; i < items.size(); i++) {
         const auto& it = items[i];
@@ -424,6 +453,9 @@ void TitleBar::rebuildTabs() {
                                                             8, g_utf8_strlen(gtk_label_get_text(GTK_LABEL(label)), -1))));
         gtk_container_add(GTK_CONTAINER(box), label);
         g_object_set_data(G_OBJECT(tab), "amb-name", label);
+        if (activeTab != tab) {
+            plainNames.push_back(label);
+        }
 
         if (it.closable) {
             GtkWidget* x = gtk_button_new_from_icon_name("xopp-x", GTK_ICON_SIZE_MENU);
@@ -494,7 +526,11 @@ void TitleBar::rebuildTabs() {
         gtk_box_pack_start(GTK_BOX(strip), tab, false, false, 0);
     }
 
+    gtk_widget_show_all(home);
     gtk_widget_show_all(strip);
+    for (GtkWidget* label: plainNames) {
+        keepRoomForBold(label);
+    }
     revealActiveTab();
 }
 
@@ -508,14 +544,14 @@ void TitleBar::revealActiveTab() {
             +[](gpointer d) -> gboolean {
                 auto* self = static_cast<TitleBar*>(d);
                 self->revealId = 0;
-                if (!self->activeTab) {
+                GtkAdjustment* scroll = gtk_scrolled_window_get_hadjustment(GTK_SCROLLED_WINDOW(self->scroller));
+                // a tab just made has no place yet: moving the strip now would lose where it was
+                if (!self->activeTab || gtk_widget_get_allocated_width(self->activeTab) <= 1) {
                     return G_SOURCE_REMOVE;
                 }
                 int x = 0;
                 if (gtk_widget_translate_coordinates(self->activeTab, self->strip, 0, 0, &x, nullptr)) {
-                    gtk_adjustment_clamp_page(
-                            gtk_scrolled_window_get_hadjustment(GTK_SCROLLED_WINDOW(self->scroller)), x,
-                            x + gtk_widget_get_allocated_width(self->activeTab));
+                    gtk_adjustment_clamp_page(scroll, x, x + gtk_widget_get_allocated_width(self->activeTab));
                 }
                 return G_SOURCE_REMOVE;
             },

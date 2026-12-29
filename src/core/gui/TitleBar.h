@@ -122,6 +122,7 @@ private:
     GtkWidget* activeTab = nullptr;
     guint revealId = 0;
     GtkWidget* libraryTab = nullptr;
+    GtkWidget* home = nullptr;  ///< holds the tab of the library, which stays in sight when the others scroll
     std::vector<TabItem> items;
     std::function<void(size_t)> onActivate;
     std::function<void(size_t)> onBeside;

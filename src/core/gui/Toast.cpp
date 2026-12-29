@@ -38,7 +38,7 @@ GtkWidget* cardButton(const char* cssClass) {
 }
 }  // namespace
 
-Toast::Toast(GtkOverlay* overlay, GtkWidget* area): overlay(overlay), area(area) {
+Toast::Toast(GtkOverlay* overlay, GtkWidget* area, GtkWidget* other): overlay(overlay), area(area), other(other) {
     revealer = gtk_revealer_new();
     gtk_revealer_set_transition_type(GTK_REVEALER(revealer), GTK_REVEALER_TRANSITION_TYPE_CROSSFADE);
 
@@ -129,9 +129,11 @@ gboolean Toast::onChildPosition(GtkOverlay* overlay, GtkWidget* w, GdkRectangle*
         return false;
     }
     int x = 0, y = 0;
-    const int areaW = gtk_widget_get_allocated_width(self->area);
-    const int areaH = gtk_widget_get_allocated_height(self->area);
-    if (areaW <= 0 || !gtk_widget_translate_coordinates(self->area, GTK_WIDGET(overlay), 0, 0, &x, &y)) {
+    const bool pages = !self->other || gtk_widget_get_mapped(self->area);
+    GtkWidget* area = pages ? self->area : self->other;
+    const int areaW = gtk_widget_get_allocated_width(area);
+    const int areaH = gtk_widget_get_allocated_height(area);
+    if (areaW <= 0 || !gtk_widget_translate_coordinates(area, GTK_WIDGET(overlay), 0, 0, &x, &y)) {
         return false;
     }
     GtkRequisition natural;
@@ -139,7 +141,7 @@ gboolean Toast::onChildPosition(GtkOverlay* overlay, GtkWidget* w, GdkRectangle*
     alloc->width = std::min(natural.width, areaW);
     alloc->height = natural.height;
     alloc->x = x + (areaW - alloc->width) / 2;
-    alloc->y = y + areaH - alloc->height - self->roomBelow;
+    alloc->y = y + areaH - alloc->height - (pages ? self->roomBelow : 0);
     return true;
 }
 
@@ -164,6 +166,7 @@ void Toast::present(Kind kind, const std::string& text) {
         gtk_widget_set_visible(count, kind == Kind::Action);
         gtk_widget_set_visible(copyButton, kind == Kind::Error);
     }
+    gtk_overlay_reorder_overlay(overlay, revealer, -1);  // over the cards that came later
     if (!gtk_widget_get_visible(revealer)) {
         gtk_revealer_set_transition_duration(GTK_REVEALER(revealer), animationsOn(revealer) ? toast::FADE_IN_MS : 0);
         gtk_widget_show(revealer);

@@ -12,9 +12,11 @@
 #include <system_error>
 #include <vector>
 
+#include <gio/gio.h>
 #include <glib.h>
 
 #include "ambitus/Board.h"
+#include "util/PathUtil.h"
 #include "util/i18n.h"
 
 namespace ambitus::drafts {
@@ -229,6 +231,34 @@ bool moveWithSideFiles(const fs::path& from, const fs::path& to) {
         ec.clear();
     }
     return true;
+}
+
+std::string moveToTrash(const fs::path& notebook) {
+    auto trash = [](const fs::path& p) -> std::string {
+        GFile* file = g_file_new_for_path(Util::toGFilename(p).c_str());
+        GError* err = nullptr;
+        std::string error;
+        if (!g_file_trash(file, nullptr, &err)) {
+            error = err ? err->message : "g_file_trash";
+            g_clear_error(&err);
+        }
+        g_object_unref(file);
+        return error;
+    };
+    // the notebook goes first: when it cannot go, its side files stay with it
+    if (std::string error = trash(notebook); !error.empty()) {
+        return error;
+    }
+    std::error_code ec;
+    for (const auto& side: sideFiles(notebook)) {
+        ec.clear();
+        if (fs::is_regular_file(side, ec)) {
+            if (const std::string error = trash(side); !error.empty()) {
+                g_warning("Trash of a side file: %s", error.c_str());
+            }
+        }
+    }
+    return {};
 }
 
 std::optional<fs::path> keep(const fs::path& draft, const fs::path& subjectFolder, const std::string& name) {

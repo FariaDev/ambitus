@@ -60,7 +60,7 @@ else
   gh_tag='latest'   # latest stable version
 fi
 
-export UPD_INFO="gh-releases-zsync|xournalpp|xournalpp|$gh_tag|$filename_pattern"
+export UPD_INFO="gh-releases-zsync|FariaDev|ambitus|$gh_tag|$filename_pattern"
 export VERBOSE=1
 
 # call through linuxdeploy

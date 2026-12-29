@@ -5,6 +5,7 @@
 #include <glib-object.h>  // for g_object_set_property, g_value_init, g_valu...
 #include <glib.h>         // for g_free, g_markup_escape_text, g_error_free
 
+#include "util/OutsidePrograms.h"
 #include "util/PopupWindowWrapper.h"
 #include "util/Util.h"
 #include "util/gtk4_helper.h"
@@ -205,12 +206,12 @@ void XojMsgBox::showHelp(GtkWindow* win) { openURL(win, XOJ_HELP); }
 
 void XojMsgBox::openURL(GtkWindow* win, const char* url) {
 #ifdef _WIN32
-    // gvfs is not in MSYS repositories, so we can't use gtk_show_uri_on_window.
+    // gvfs is not in MSYS repositories, so we can't use xoj::outside::showUri.
     // Instead, we use the native API.
     ShellExecute(nullptr, "open", url, nullptr, nullptr, SW_SHOW);
 #else
     GError* error = nullptr;
-    gtk_show_uri_on_window(win, url, gtk_get_current_event_time(), &error);
+    xoj::outside::showUri(win, url, &error);
 
     if (error) {
         std::string msg = FS(_F("Unable to open the link: {1}\n{2}") % url % error->message);
