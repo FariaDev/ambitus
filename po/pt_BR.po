@@ -6507,3 +6507,27 @@ msgstr "A página que a Summa pediu não está mais neste caderno."
 
 msgid "The notebook that Summa asked for was not found."
 msgstr "O caderno que a Summa pediu não foi encontrado."
+
+msgid "Handwritten notebooks"
+msgstr "Cadernos escritos à mão"
+
+msgid "Put Ambitus in the applications menu, so that Summa opens it by itself?"
+msgstr "Colocar o Ambitus no menu de aplicativos, para a Summa abri-lo sozinha?"
+
+msgid "Put"
+msgstr "Colocar"
+
+msgid "Ambitus is in the applications menu."
+msgstr "O Ambitus está no menu de aplicativos."
+
+msgid "Could not put Ambitus in the applications menu."
+msgstr "Não deu para colocar o Ambitus no menu de aplicativos."
+
+msgid "Could not take Ambitus out of the applications menu."
+msgstr "Não deu para tirar o Ambitus do menu de aplicativos."
+
+msgid "Ambitus in the applications menu"
+msgstr "Ambitus no menu de aplicativos"
+
+msgid "so that Summa opens Ambitus when it is closed"
+msgstr "para a Summa abrir o Ambitus quando ele estiver fechado"

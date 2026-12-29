@@ -568,6 +568,9 @@ public:
     /// Ambitus: the search of the library reads the handwriting too (through Summa); off by default, it leaves the PC
     void setAmbitusSearchInk(bool enabled);
     bool getAmbitusSearchInk() const;
+    /// Ambitus: the entry in the applications menu was offered already (ambitus/AppMenu.h)
+    void setAmbitusMenuOffered(bool offered);
+    bool getAmbitusMenuOffered() const;
 
     /// Ambitus: the column of the page thumbnails, open or closed; closed by default
     void setAmbitusStudioPages(bool enabled);
@@ -1245,6 +1248,7 @@ private:
     bool ambitusKeepVersions{};
     bool ambitusSummaBridge{};
     bool ambitusSearchInk{};
+    bool ambitusMenuOffered{};
     /// Ambitus: the column of the pages is open (the page in the title bar opens it)
     bool ambitusStudioPages{};
     bool ambitusOpenTabsFromLastTime{};

@@ -72,9 +72,9 @@ jobs:
           export VERSION=$(cat VERSION | sed '1q;d')
           export ARCH=$(cat VERSION | sed '4q;d')
           export FULL_VERSION_STRING="$VERSION${{ inputs.artifact_version_suffix }}"
-          export INSTALLER_FILENAME="xournalpp-$FULL_VERSION_STRING-windows-setup-$ARCH.exe"
+          export INSTALLER_FILENAME="ambitus-$FULL_VERSION_STRING-windows-setup-$ARCH.exe"
 
-          mv xournalpp-setup.exe "$INSTALLER_FILENAME"
+          mv ambitus-setup.exe "$INSTALLER_FILENAME"
           echo "artifact=$INSTALLER_FILENAME" >> $GITHUB_OUTPUT
 
           if [ ${{ inputs.publish_portable_version }} ]; then

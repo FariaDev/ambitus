@@ -28,6 +28,7 @@
 #include <fontconfig/fontconfig.h>  // for FcConfigAppFontAddDir
 #endif
 
+#include "ambitus/AppMenu.h"                 // for follow
 #include "ambitus/Folders.h"                 // for adoptXournalppFolders
 #include "ambitus/MacFonts.h"                // for registerFont
 #include "ambitus/Recovery.h"                // for untitledToDrafts
@@ -618,6 +619,7 @@ void on_startup(GApplication* application, XMPtr app_data) {
 
                 checkForEmergencySave(ctrl);
                 ambitus::recovery::untitledToDrafts(ctrl);
+                ambitus::appmenu::follow(ambitus::appmenu::places());
 
                 // There is a timing issue with the layout
                 // This fixes it, see #405

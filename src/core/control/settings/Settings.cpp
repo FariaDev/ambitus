@@ -256,6 +256,7 @@ void Settings::loadDefault() {
     this->ambitusKeepVersions = true;
     this->ambitusSummaBridge = true;
     this->ambitusSearchInk = false;
+    this->ambitusMenuOffered = false;
     this->ambitusStudioPages = false;
     this->ambitusOpenTabsFromLastTime = true;
     this->ambitusOpenTabs.clear();
@@ -764,6 +765,8 @@ void Settings::parseItem(xmlDocPtr doc, xmlNodePtr cur) {
         this->ambitusSummaBridge = xmlStrcmp(value, reinterpret_cast<const xmlChar*>("true")) == 0;
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusSearchInk")) == 0) {
         this->ambitusSearchInk = xmlStrcmp(value, reinterpret_cast<const xmlChar*>("true")) == 0;
+    } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusMenuOffered")) == 0) {
+        this->ambitusMenuOffered = xmlStrcmp(value, reinterpret_cast<const xmlChar*>("true")) == 0;
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusStudioPages")) == 0) {
         this->ambitusStudioPages = xmlStrcmp(value, reinterpret_cast<const xmlChar*>("true")) == 0;
     } else if (xmlStrcmp(name, reinterpret_cast<const xmlChar*>("ambitusOpenTabsFromLastTime")) == 0) {
@@ -1316,6 +1319,7 @@ void Settings::save() {
     SAVE_BOOL_PROP(ambitusKeepVersions);
     SAVE_BOOL_PROP(ambitusSummaBridge);
     SAVE_BOOL_PROP(ambitusSearchInk);
+    SAVE_BOOL_PROP(ambitusMenuOffered);
     SAVE_BOOL_PROP(ambitusStudioPages);
     SAVE_BOOL_PROP(ambitusOpenTabsFromLastTime);
     SAVE_STRING_PROP(ambitusOpenTabs);
@@ -2521,6 +2525,7 @@ AMBITUS_BOOL_SETTING(ToolKeys, ambitusToolKeys)
 AMBITUS_BOOL_SETTING(KeepVersions, ambitusKeepVersions)
 AMBITUS_BOOL_SETTING(SummaBridge, ambitusSummaBridge)
 AMBITUS_BOOL_SETTING(SearchInk, ambitusSearchInk)
+AMBITUS_BOOL_SETTING(MenuOffered, ambitusMenuOffered)
 AMBITUS_BOOL_SETTING(StudioPages, ambitusStudioPages)
 AMBITUS_BOOL_SETTING(BarComplete, ambitusBarComplete)
 AMBITUS_BOOL_SETTING(OpenTabsFromLastTime, ambitusOpenTabsFromLastTime)

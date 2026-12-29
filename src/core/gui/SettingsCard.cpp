@@ -14,6 +14,7 @@
 #include <sstream>
 #include <system_error>
 
+#include "ambitus/AppMenu.h"
 #include "ambitus/Backup.h"
 #include "ambitus/NewNotebook.h"
 #include "ambitus/ScreenReader.h"  // for name
@@ -646,6 +647,20 @@ void SettingsCard::buildSumma() {
             SUMMA, _("Search handwriting too"), _("pages with ink go to your model and become text for the search"),
             settings->getAmbitusSearchInk(), [this](bool on) { ctrl->getSettings()->setAmbitusSearchInk(on); },
             settings->getAmbitusSummaBridge());
+
+    // the packages have their entry already; only the AppImage needs the person to ask for it
+    if (const auto places = appmenu::places(); !places.appImage.empty()) {
+        addSwitch(SUMMA, _("Ambitus in the applications menu"), _("so that Summa opens Ambitus when it is closed"),
+                  appmenu::added(places), [this, places](bool on) {
+                      const std::string error = on ? appmenu::add(places) : appmenu::remove(places);
+                      if (!error.empty()) {
+                          ctrl->getWindow()->showToastError(
+                                  on ? _("Could not put Ambitus in the applications menu.") :
+                                       _("Could not take Ambitus out of the applications menu."),
+                                  error);
+                      }
+                  });
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

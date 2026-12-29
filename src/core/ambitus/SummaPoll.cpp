@@ -36,6 +36,7 @@
 #include "view/DocumentView.h"
 #include "view/background/BackgroundView.h"
 
+#include "AppMenu.h"
 #include "ReturnToPage.h"
 #include "SendPage.h"  // for choosePage, currentSendMode, wireCrop
 #include "filesystem.h"
@@ -217,6 +218,13 @@ void answerOpen(const std::shared_ptr<SummaPoller::Shared>& shared, const librar
                 }
             }
         }
+    }
+    if (result.error == library::OpenError::None) {
+        Util::execInUiThread([shared, ctrl] {
+            if (shared->alive && ctrl->getWindow()) {
+                appmenu::offer(ctrl);
+            }
+        });
     }
     if (result.error == library::OpenError::NoNotebook || result.error == library::OpenError::NoPage) {
         // Summa says it too, but it may have opened Ambitus for this, which is then in front of it with another
